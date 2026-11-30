@@ -83,6 +83,13 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
 10. **Superior Drummer 3** (2026-11-30): die Cubase-Drummap von Toontrack (`Superior Drummer 3 Full-MLI`) wird erkannt – erste Taste ist die
    General-MIDI-Taste (Trigger / Kopien auf 1–33 nur für den Import), Cymbal 2 / 4 / 5 / 3 = Crash hoch / mittel / China / Splash wie auf
    ihren GM-Tasten (`C.KNOWN`, `C.FIRST`, `C.mapKey` in `js/cubase.js`). Prüfen: stimmen die Becken mit dem geladenen Kit (▶)?
+11. **Seitenumbruch** (Wunsch 2026-11-30: wichtige Teile nicht durch einen Seitenwechsel trennen): Taktmenü / Panel „Neue Seite ab diesem
+   Takt“ (`h.pageBreak`, wie `lineBreak`: Takt 1 nie, im Stück und im Teilen-Link gespeichert); die Zeile beginnt eine neue Seite, ↡ hinter
+   dem Takt davor (nicht im PDF); unterbricht Mehrtaktpausen; MusicXML `<print new-page="yes"/>`; Bühnenansicht und Umblättern folgen den
+   Seiten von selbst. Prüfen: im PDF und auf der Bühne.
+   Frage dazu: warum wird eine Zeile vor einem Zeilenumbruch mal gestreckt, mal nicht? Regel (`computeLayout`): die letzte Zeile und eine
+   Zeile vor einem erzwungenen Umbruch höchstens so weit wie die Zeile davor (die erste: nur ab 70 % voll) – hängt also an der Zeile davor,
+   nicht an „Takte pro Zeile“ (das ändert nur, wie voll die Zeilen sind). Steht im Handbuch; bleibt so (Nutzer 2026-11-30: „musst du nicht ändern“).
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

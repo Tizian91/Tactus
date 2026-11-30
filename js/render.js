@@ -462,7 +462,7 @@
     // simile: runs of %-bars instead (one % with the number of bars above)
     const fits = simile ? (i) => i > 0 && bars[i].parts.every((p) => p.simile) && plain(i) // % in every shown track
       : (i) => plain(i) && bars[i].parts.every(({ track: t }) => !t.bars[i].simile && t.bars[i].voices.every((v) => v.every((ev) => !ev.notes.length)));
-    const opens = (i) => bars[i].showTs || bars[i].tempo || doc.bars[i].marker || doc.bars[i].repeatStart || doc.bars[i].lineBreak || doc.bars[i].mark;
+    const opens = (i) => bars[i].showTs || bars[i].tempo || doc.bars[i].marker || doc.bars[i].repeatStart || doc.bars[i].lineBreak || doc.bars[i].pageBreak || doc.bars[i].mark;
     const out = [];
     for (let i = 0; i < doc.bars.length;) {
       if (!fits(i)) { i++; continue; }
@@ -583,7 +583,7 @@
       let cur = [], used = 0;
       for (const b of shown) {
         const w = width(b);
-        if (cur.length && (doc.bars[b.i].lineBreak || doc.bars[b.i].mark === 'coda' || (per ? cur.length >= per : used + w > avail))) {
+        if (cur.length && (doc.bars[b.i].lineBreak || doc.bars[b.i].pageBreak || doc.bars[b.i].mark === 'coda' || (per ? cur.length >= per : used + w > avail))) {
           lines.push(cur);
           cur = [];
           used = 0;
@@ -601,7 +601,7 @@
         if (!mv) return;
         let k2 = (avail + keyMax - lineKey(ln[0]) - fx) / mv;
         // the last line, and a line ended by a forced break (new line, coda), is not stretched more than the one before
-        const nx = lines[k + 1] && doc.bars[lines[k + 1][0].i], forced = nx && (nx.lineBreak || nx.mark === 'coda');
+        const nx = lines[k + 1] && doc.bars[lines[k + 1][0].i], forced = nx && (nx.lineBreak || nx.pageBreak || nx.mark === 'coda');
         if ((k === lines.length - 1 || forced) && k2 > 1) k2 = Math.min(k2, prev || (fx + mv > 0.7 * avail ? k2 : 1));
         ln.forEach((b) => { if (!b.simileN) b.scale *= k2; });
         prev = k2;
@@ -636,7 +636,8 @@
           if (k === 0) s.above = Math.max(s.above, 9.8 * SP); // (the first line: room for the tempo under the title)
           s.below = belowOf(lastSv, under) * lg;
           const h = s.above + stackH + s.below;
-          if (yRel + h > PAGE_H - MARGIN && yRel > MARGIN + 1) {
+          // a new page: the line does not fit any more, or it starts with a page break (bar menu / panel: a part kept together)
+          if ((yRel + h > PAGE_H - MARGIN || (k > 0 && doc.bars[ln[0].i].pageBreak)) && yRel > MARGIN + 1) {
             pageNo++;
             pages.push({ y: pageNo * (PAGE_H + PAGE_GAP) });
             yRel = MARGIN;
@@ -1026,8 +1027,10 @@
       }
       // played more than twice: "3×" above the first staff
       if (b.re > 2) o.push(`<text class="repeat-count" x="${f(end - 0.2 * SP)}" y="${f(-0.8 * SP)}">${b.re}×</text>`);
-      // page view (not printed): a manual line break after this bar
-      if (page && !plain && doc.bars[lastOf + 1] && doc.bars[lastOf + 1].lineBreak) {
+      // page view (not printed): a manual page / line break after this bar
+      if (page && !plain && doc.bars[lastOf + 1] && doc.bars[lastOf + 1].pageBreak) {
+        o.push(`<text class="break-mark" x="${f(end + 0.5 * SP)}" y="${f(2.6 * SP)}"><title>${esc(TC.tr('manual page break'))}</title>↡</text>`);
+      } else if (page && !plain && doc.bars[lastOf + 1] && doc.bars[lastOf + 1].lineBreak) {
         o.push(`<text class="break-mark" x="${f(end + 0.5 * SP)}" y="${f(2.6 * SP)}"><title>${esc(TC.tr('manual line break'))}</title>↵</text>`);
       }
       const lineStart = i === s.first;

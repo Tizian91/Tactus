@@ -2104,6 +2104,13 @@
     TC.commit();
     if (!TC.render.isPage()) TC.ui.hint(tr('Line breaks show in the page view'));
   };
+  /** Page view: bar i starts a new page (a part kept together on one page). */
+  A.togglePageBreak = function (i = curBar()) {
+    if (i <= 0) return;
+    S.doc.bars[i].pageBreak = !S.doc.bars[i].pageBreak;
+    TC.commit();
+    if (!TC.render.isPage()) TC.ui.hint(tr('Page breaks show in the page view'));
+  };
   /** Page view: a new line after bar i (= from bar i + 1). */
   A.toggleBreakAfter = function (i = curBar()) {
     if (i < S.doc.bars.length - 1) A.toggleLineBreak(i + 1);
@@ -2644,6 +2651,7 @@
       { label: 'Chord', submenu: chordItems(i) },
       { label: 'Line break after this bar', checked: !!(S.doc.bars[i + 1] && S.doc.bars[i + 1].lineBreak), action: () => A.toggleBreakAfter(i), disabled: i === S.doc.bars.length - 1 },
       { label: 'New line from this bar', checked: !!h.lineBreak, action: () => A.toggleLineBreak(i), disabled: i === 0 },
+      { label: 'New page from this bar', checked: !!h.pageBreak, action: () => A.togglePageBreak(i), disabled: i === 0 },
       '-',
       { label: 'Insert bar before', action: () => A.insertBarBefore(i) },
       { label: 'Insert bar after', action: () => A.insertBarAfter(i) },

@@ -155,7 +155,8 @@
       bars.forEach((h, i) => {
         const L = TC.barTicks(h.ts);
         o.push(`<measure number="${i + 1}">`);
-        if (h.lineBreak && i > 0) o.push('<print new-system="yes"/>');
+        if (h.pageBreak && i > 0) o.push('<print new-page="yes"/>');
+        else if (h.lineBreak && i > 0) o.push('<print new-system="yes"/>');
         // left bar line: |: and the start of an ending
         const vStart = h.volta && vkey(bars[i - 1]) !== vkey(h);
         if (h.repeatStart || vStart) {

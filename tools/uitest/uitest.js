@@ -509,6 +509,12 @@ setTimeout(() => {
   TC.actions.toggleLineBreak(2);
   ok('new line from bar 3', PL().systems.some((s) => s.first === 2));
   TC.actions.undo();
+  TC.actions.togglePageBreak(2);
+  const pbSys = PL().systems.find((s) => s.first === 2);
+  ok('new page from bar 3: its line starts page 2, marked ↡', !!pbSys && pbSys.page === 1 && PL().pages.length >= 2 && [...document.querySelectorAll('#score .break-mark')].some((m) => m.textContent.includes('↡')) &&
+    TC.musicxml && TC.musicxml.build(S.doc).includes('<print new-page="yes"/>'));
+  TC.actions.undo();
+  ok('page break undone: bar 3 back on page 1', PL().bars[2].sys !== undefined && PL().systems[PL().bars[2].sys].page === 0);
   TC.actions.setBarsPerLine(2);
   ok('2 bars per line', PL().systems.every((s) => s.last - s.first + 1 <= 2) && PL().systems[0].last === 1);
   TC.actions.setBarNumbers('every');

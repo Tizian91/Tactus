@@ -28,6 +28,7 @@
  *                volta: null | [1]       ending (1st / 2nd time bar): played only in these passes, e.g. [1], [2], [1, 2]
  *                marker: ''               text above the bar (Verse, Chorus …)
  *                lineBreak: false        page view: this bar starts a new line
+ *                pageBreak: false        page view: this bar starts a new page (and so a new line)
  *                beam: null | [2, 2, 3]  beam groups in units of the lower number (7/8: eighths), null = default
  *                mark: '' | 'segno' | 'coda'   sign at the start: 𝄋 (D.S. jumps here), ⊕ (the coda starts here)
  *                end: '' | 'fine' | 'toCoda'   at the end: Fine (after a jump: the end), To Coda (after a jump: on to ⊕)
@@ -152,7 +153,7 @@
     return base + (pos < half ? (pos * split) / half : split + ((pos - half) * (pair - split)) / half);
   };
 
-  TC.newBarHeader = (ts) => ({ ts: ts ? ts.slice() : [4, 4], tempo: null, repeatStart: false, repeatEnd: 0, volta: null, marker: '', beam: null, lineBreak: false,
+  TC.newBarHeader = (ts) => ({ ts: ts ? ts.slice() : [4, 4], tempo: null, repeatStart: false, repeatEnd: 0, volta: null, marker: '', beam: null, lineBreak: false, pageBreak: false,
     mark: '', end: '', jump: '', jumpRep: false });
   /** Signs at the start of a bar, at its end, and the jumps back (D.C. / D.S.), see SC.playOrder. */
   // signs and jumps as in Guitar Pro: targets (𝄋 Segno, 𝄋𝄋 Segno Segno, ⊕ Coda, ⊕⊕ Double Coda, Fine) and jumps
@@ -394,6 +395,7 @@
         h.marker = str(b.marker);
         if (Array.isArray(b.beam) && b.beam.every((x) => Number.isInteger(x) && x > 0) && b.beam.reduce((a, c) => a + c, 0) === h.ts[0]) h.beam = b.beam.slice();
         h.lineBreak = !!b.lineBreak && i > 0;
+        h.pageBreak = !!b.pageBreak && i > 0;
         if (TC.MARKS.includes(b.mark)) h.mark = b.mark;
         if (TC.ENDS.includes(b.end)) h.end = b.end;
         if (TC.JUMPS.includes(b.jump)) { h.jump = b.jump; h.jumpRep = !!b.jumpRep; }
@@ -786,7 +788,7 @@
   };
   /** Bar headers alike for a repeat (time signature, tempo, signs, chords … - line breaks do not count). */
   const sameHeader = (a, b) => {
-    const strip = (h) => JSON.stringify(Object.assign({}, h, { lineBreak: false }));
+    const strip = (h) => JSON.stringify(Object.assign({}, h, { lineBreak: false, pageBreak: false }));
     return strip(a) === strip(b);
   };
   /** Does a bar carry repeat signs, endings or jumps already (no new repeat over it)? */
@@ -1394,7 +1396,7 @@
     let prevTempo = doc.meta.tempo;
     for (const o of order) {
       const h = TC.clone(doc.bars[o.bar]);
-      Object.assign(h, { repeatStart: false, repeatEnd: 0, volta: null, lineBreak: false, mark: '', end: '', jump: '', jumpRep: false });
+      Object.assign(h, { repeatStart: false, repeatEnd: 0, volta: null, lineBreak: false, pageBreak: false, mark: '', end: '', jump: '', jumpRep: false });
       h.tempo = headers.length && tempoOf[o.bar] !== prevTempo ? tempoOf[o.bar] : headers.length ? null : h.tempo;
       prevTempo = tempoOf[o.bar];
       headers.push(h);

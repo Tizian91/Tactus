@@ -438,6 +438,11 @@ Entschieden mit dem Nutzer (2026-11-25): Akkord-Regel „nur was auffällt“ mi
 - Gilt für angetippte Akkorde (`S.input.chordPos`, nicht im Stück gespeichert); „Töne“ (Dreiklang, Vierklang, Power) wirkt weiter – bei
   „Grundton + Quinte“ / „Nur Grundton“ nicht.
 - Code: `AC.chordNotes(…, { pos, high })`, `guitarVoicing(…, high)`, `A.setChordPos`. Tests: `test_accomp.js`, Klick-Test.
+- **Klarer gemacht** (Rückmeldung 2026-11-30: unklar, was sich ausschließt und was sich kombiniert): in einer Reihe gilt ein Knopf, die Reihen
+  (Griff, Töne, Lage) kombinieren sich. Wahlen, die eine andere aufhebt, sind grau mit dem Grund im Tooltip und als Hinweis darunter:
+  „Nur Grundton“ / „Grundton + Quinte“ → Töne; Power auf der Gitarre → Griff und Lage; Bass → Dreiklang / Vierklang. Der erste Töne-Knopf
+  hieß fälschlich „Wie gesetzt“ (doppelter Schlüssel `'As written'` in `js/i18n.js`, die Pausenbereinigung überschrieb ihn) – jetzt
+  „wie Symbol“ (`'As the symbol'`). Handbuch: Tabelle Instrument × Reihe.
 - Später möglich: Lage auch für Power-Akkorde auf der Gitarre (höher am Hals); die Akkord-Muster (`AC.write`, zurzeit nicht in der
   Oberfläche) mit Lage.
 

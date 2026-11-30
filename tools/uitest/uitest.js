@@ -1351,7 +1351,13 @@ setTimeout(() => {
           click(0, 2880, 4, { track: G() });
           const pwEv = G().bars[0].voices[0].find((e) => e.tick === 2880);
           ok('chords: "Power" in the panel - root, fifth, octave on the A string (C3 G3 C4)', !!pwBtn && !!pwEv && pwEv.notes.map((x) => x.pitch).sort((a, b) => a - b).join() === '48,55,60');
+          TC.refresh();
+          const offGrip = document.querySelector('#panel-notes [data-action="setChordTight"]'), offPos = document.querySelector('#panel-notes [data-action="setChordPos"]');
+          ok('chords: Power on a guitar greys out grip and position (with a word why)', !!offGrip && offGrip.disabled && !!offPos && offPos.disabled && /E- oder A-Saite|E or A string/.test(document.querySelector('#panel-notes [data-sec="chordtap"]').textContent));
           TC.actions.setChordSize('');
+          TC.refresh();
+          const sym = document.querySelector('#panel-notes [data-action="setChordSize"][data-value=""]');
+          ok('chords: "Tones" first button reads "as the symbol", grip enabled again', !!sym && /wie Symbol|As the symbol/.test(sym.textContent) && !document.querySelector('#panel-notes [data-action="setChordTight"]').disabled);
           // a grid of its own: quarter chords on the second sixteenth
           TC.actions.setValue(4);
           TC.refresh();

@@ -438,19 +438,29 @@
     // where the chord lies: a guitar open / up the neck; voice, keys, pad (a piano's left hand) as tapped, bass low …
     const pk = TC.accomp.positionKind(t), posList = pk && TC.accomp.POSITIONS[pk];
     const posNow = posList && posList.some(([v]) => v === (S.input.chordPos || '')) ? S.input.chordPos || '' : '';
+    // rows are combined (one choice each); a choice another row overrides is greyed out, with a word why (js/accomp.js AC.chordNotes)
+    const guitar = TC.accomp.isGuitar(t), bass = t.inst === 'bass', power = (S.input.chordSize || '') === '5';
+    const ownTones = pk === 'keys' && (posNow === 'root' || posNow === 'fifth');
+    const offBtn = (html, why) => (why ? html.replace('<button ', '<button disabled ').replace(/ title="[^"]*"|(?=>)/, ` title="${esc(why)}"`) : html);
+    const sizeWhy = (v) => (ownTones ? tr('No effect with "Root only" / "Root + fifth"') : bass && (v === '3' || v === '4') ? tr('No effect on a bass: it plays one tone (Power: root + fifth)') : '');
+    const gripWhy = guitar && power ? tr('No effect with a power chord') : '';
+    const note = ownTones ? tr('Tones: no effect with "{pos}" (it gives its own tones).', { pos: tr(posList.find(([v]) => v === posNow)[1]) })
+      : guitar && power ? tr('Grip and position: no effect with a power chord (always on the E or A string).')
+        : bass ? tr('Bass: one tone, the bass of the chord - only "Power" changes it (root + fifth).') : '';
     return `<section data-sec="chordtap"><h3>${tr('Chords')}</h3><div class="row"><label>${tr('A tap sets')}</label><div class="seg">
         ${btn('setChordMode', '', tr('Tone'), m === '', tr('A tap writes one tone'))}
         ${btn('setChordMode', 'n', tr('Chord'), m === 'n', tr('A tap writes the chord of the chord symbols there'))}
         ${btn('setChordMode', 'd', '↓', m === 'd', tr('A chord struck down'))}
         ${btn('setChordMode', 'u', '↑', m === 'u', tr('A chord struck up'))}</div></div>
-      ${m && TC.accomp.isGuitar(t) ? `<div class="row"><label>${tr('Grip')}</label><div class="seg">
-        ${btn('setChordTight', 'false', tr('Full'), !S.input.chordTight, tr('All strings from the bass up - full, for strumming'))}
-        ${btn('setChordTight', 'true', tr('Tight (4 strings)'), !!S.input.chordTight, tr('Four strings in the middle, one tone each - slim, for picking or short chords'))}</div></div>` : ''}
-      ${m ? `<div class="row"><label>${tr('Tones')}</label><div class="seg wrap">${[['', 'As written', 'The chord of the symbol as it is'], ['3', 'Triad', 'Root, third, fifth (7, 6, add9 … left out)'],
+      ${m && guitar ? `<div class="row"><label>${tr('Grip')}</label><div class="seg">
+        ${offBtn(btn('setChordTight', 'false', tr('Full'), !S.input.chordTight, tr('All strings from the bass up - full, for strumming')), gripWhy)}
+        ${offBtn(btn('setChordTight', 'true', tr('Tight (4 strings)'), !!S.input.chordTight, tr('Four strings in the middle, one tone each - slim, for picking or short chords')), gripWhy)}</div></div>` : ''}
+      ${m ? `<div class="row"><label>${tr('Tones')}</label><div class="seg wrap">${[['', 'As the symbol', 'The chord of the symbol as it is'], ['3', 'Triad', 'Root, third, fifth (7, 6, add9 … left out)'],
         ['4', 'Four-note chord', 'With the seventh: its own, else the one of the scale (C in C major: Cmaj7, G: G7)'], ['5', 'Power', 'Root, fifth, octave (a guitar: on its E or A string)']]
-        .map(([v, l, h]) => btn('setChordSize', v, tr(l), (S.input.chordSize || '') === v, tr(h))).join('')}</div></div>` : ''}
+        .map(([v, l, h]) => offBtn(btn('setChordSize', v, tr(l), (S.input.chordSize || '') === v, tr(h)), sizeWhy(v))).join('')}</div></div>` : ''}
       ${m && posList ? `<div class="row"><label>${tr('Position')}</label><div class="seg${posList.length > 2 ? ' wrap' : ''}">${posList
-        .map(([v, l, h]) => btn('setChordPos', v, tr(l), posNow === v, tr(h))).join('')}</div></div>` : ''}
+        .map(([v, l, h]) => offBtn(btn('setChordPos', v, tr(l), posNow === v, tr(h)), gripWhy)).join('')}</div></div>` : ''}
+      ${m && note ? `<p class="hint tight">${esc(note)}</p>` : ''}
       <p class="hint tight">${tr(m ? 'Tap: the chord of the chord symbols there (panel "Bar · score" → Chords) - a guitar: a grip; else from the tapped tone up. Hold it, then down / up: its stroke.' : 'Chord: a tap writes the whole chord of the chord symbols there.')}</p>
     </section>`;
   }

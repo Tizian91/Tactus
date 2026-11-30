@@ -72,7 +72,15 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    unten) – geben die Lagen die Griffe / Begleitungen, die man erwartet?
 8. ~~**Akkord-Teppich / Flächen kommen zu spät**~~ ✅ (geändert 2026-11-26, Rückmeldung 2026-11-30: „kommt jetzt viel besser“) – Ein- und
    Ausschwingen hängen beim Abspielen am Tempo (Einschwingen höchstens 1/8 Schlag, Ausklingen höchstens 1/3 Schlag; `AU.tone`, `js/audio.js`).
-9. **Superior Drummer 3** (2026-11-30): die Cubase-Drummap von Toontrack (`Superior Drummer 3 Full-MLI`) wird erkannt – erste Taste ist die
+9. **Radierer und Länge ziehen ruhiger** (Rückmeldung 2026-11-30: Radieren hakt bei vollen Seiten; eine Note bis zum Taktende ziehen springt
+   oft in den nächsten Takt, dessen Breite sich dann ändert). Ursache: jeder Schritt baute das ganze Layout neu – Takte werden schmaler, wenn
+   ihre feinste Note verschwindet oder eine Pause entsteht, Takte rutschen in andere Zeilen, die Noten wandern unter dem Finger weg.
+   Geändert: beim Wischen und beim Länge-Ziehen behält jeder Takt Breite und Zeile (`RD.freeze`, `S.drag.freeze`; `computeLayout` → `place`),
+   neu gesetzt erst beim Loslassen; der Radierer zeichnet höchstens einmal pro Bild (`requestAnimationFrame`). Länge ziehen geht **höchstens bis
+   zum Taktende** (Statuszeile „bis zum Taktende – länger: mit Haltebogen“); länger über den Taktstrich: Note im nächsten Takt + „⁀ Haltebogen
+   zur nächsten Note“; eine schon übergebundene Note behält beim Ziehen ihre Länge. Prüfen: hakt der Radierer auf einer vollen Seite noch?
+   (Gezeichnet wird weiterhin das ganze Blatt – falls ja: nur die betroffenen Zeilen neu zeichnen.)
+10. **Superior Drummer 3** (2026-11-30): die Cubase-Drummap von Toontrack (`Superior Drummer 3 Full-MLI`) wird erkannt – erste Taste ist die
    General-MIDI-Taste (Trigger / Kopien auf 1–33 nur für den Import), Cymbal 2 / 4 / 5 / 3 = Crash hoch / mittel / China / Splash wie auf
    ihren GM-Tasten (`C.KNOWN`, `C.FIRST`, `C.mapKey` in `js/cubase.js`). Prüfen: stimmen die Becken mit dem geladenen Kit (▶)?
 

@@ -590,7 +590,7 @@
       S.hover = { bar: t.bar, tick: t.tick, line: t.line, pitch: t.pitch, acc: t.acc, len: t.len, stop: !!t.stop, label: targetName(t, true) };
       I.hoverKey = null;
       TC.render.drawHover();
-      TC.ui.status(`${where(t)} · ${targetName(t)} · ${lengthName(t.len, t.bar)}${t.stop ? ' · ' + tr('up to the next note') : ''} · ${tr('sideways: longer · release: write')}`);
+      TC.ui.status(`${where(t)} · ${targetName(t)} · ${lengthName(t.len, t.bar)}${t.stop ? ' · ' + tr('up to the next note') : t.atEnd ? ' · ' + tr('to the end of the bar - longer: a tie (⁀)') : ''} · ${tr('sideways: longer · release: write')}`);
       if (sound && S.settings.sound) TC.audio.previewTone(t.pitch, TC.curTrack());
       return;
     }
@@ -619,7 +619,7 @@
     }
     const len = dragLength(track, start.bar, start.tick, p);
     const t = Object.assign({ kind: 'place', bar: start.bar, tick: start.tick, track }, len, pt);
-    if (d.t && d.t.line === t.line && d.t.len === t.len && !!d.t.stop === t.stop) return;
+    if (d.t && d.t.line === t.line && d.t.len === t.len && !!d.t.stop === t.stop && !!d.t.atEnd === !!t.atEnd) return;
     const newSound = !d.t || d.t.pitch !== t.pitch;
     d.t = t;
     showAim(t, newSound);
@@ -630,13 +630,20 @@
    * pointer (also in a later bar: tied across the bar lines), at least the note value of the panel - but it
    * stops at the next note of its voice (stop: true, the preview shows where). { len, stop }.
    */
-  function dragLength(track, bi, tick, p) {
+  function dragLength(track, bi, tick, p, keep = 0) {
     const RD = TC.render, SC = TC.score, grid = RD.layout.grid;
-    let len = TC.inputTicks(S.input);
+    let len = TC.inputTicks(S.input), atEnd = false;
     const bar = p && RD.barAt(p.x);
-    if (bar && bar.i >= bi) len = Math.max(len, SC.absTick(S.doc, bar.i, RD.snapTick(bar, p.x)) + grid - SC.absTick(S.doc, bi, tick));
+    // dragged at most to the end of its bar (Rückmeldung 2026-11-30: across the bar line it jumped into the next bar) - longer
+    // with a tie set by hand; keep: a note already tied on that far keeps its length
+    const cap = Math.max(TC.barTicks(S.doc.bars[bi].ts) - tick, keep);
+    if (bar && bar.i >= bi) {
+      const want = SC.absTick(S.doc, bar.i, RD.snapTick(bar, p.x)) + grid - SC.absTick(S.doc, bi, tick);
+      atEnd = want > cap;
+      len = Math.max(len, Math.min(want, cap));
+    }
     const room = SC.melodyRoom(S.doc, track, bi, melVoice(), tick);
-    return len > room ? { len: room, stop: true } : { len, stop: false };
+    return len > room ? { len: room, stop: true } : { len, stop: false, atEnd };
   }
 
   /** "2 quarters", "1 bar + 1 quarter" … for the status bar. */
@@ -1038,8 +1045,18 @@
   // eraser
 
   function startErase(e) {
-    S.drag = { mode: 'erase', id: e.pointerId, n: 0, last: I.toWorld(e.clientX, e.clientY) };
+    // (the bars keep their widths and lines while wiping: js/render.js RD.freeze)
+    S.drag = { mode: 'erase', id: e.pointerId, n: 0, last: I.toWorld(e.clientX, e.clientY), freeze: TC.render.freeze() };
     eraseMove(e);
+  }
+  /** Drawn at most once per frame while wiping (a pen sends far more moves than the screen shows). */
+  let eraseFrame = 0;
+  function eraseDraw() {
+    if (eraseFrame) return;
+    eraseFrame = requestAnimationFrame(() => {
+      eraseFrame = 0;
+      if (S.drag && S.drag.mode === 'erase') TC.render.draw();
+    });
   }
   function eraseMove(e) {
     const d = S.drag, w = I.toWorld(e.clientX, e.clientY), R = TC.render.ERASE_R;
@@ -1055,7 +1072,7 @@
       d.n += TC.score.removeNotes(S.doc, [...ids]);
       ids.forEach((id) => S.selection.delete(id));
       S.rev++;
-      TC.render.draw();
+      eraseDraw();
       TC.ui.status(tr('{n} note(s) deleted', { n: d.n }));
     }
     const p = I.toLocal(e.clientX, e.clientY);
@@ -1063,6 +1080,8 @@
     setHover(p ? { sys: p.sys.i, trk: p.track.id, erase: { x: p.x, y: p.y, on: true } } : null);
   }
   function finishErase(d) {
+    d.freeze = null; // (laid out anew: the bars take their widths again)
+    if (eraseFrame) { cancelAnimationFrame(eraseFrame); eraseFrame = 0; }
     if (d.n) TC.commit();
     else TC.refresh();
   }
@@ -1287,8 +1306,12 @@
    * the next bars, stopping at the next note. Every step starts again from the score as it was.
    */
   function beginLen(e) {
-    const d = S.drag, orig = JSON.stringify(S.doc.tracks);
-    S.drag = { mode: 'len', id: d.id, sx: d.sx, sy: d.sy, t: d.t, hit: d.hit, noteId: d.hit.note.id, len: null, orig,
+    const d = S.drag, orig = JSON.stringify(S.doc.tracks), SC = TC.score;
+    // a note tied on already past its bar: it may keep that length (shorter: yes, longer than its bar: not by dragging)
+    const chain = SC.tieChain(S.doc, d.hit.note.id), first = chain[0], last = chain[chain.length - 1];
+    const keep = first && last ? SC.absTick(S.doc, last.bar, last.ev.tick + last.ev.dur) - SC.absTick(S.doc, first.bar, first.ev.tick) : 0;
+    // (the bars keep their widths and lines while dragging: js/render.js RD.freeze)
+    S.drag = { mode: 'len', id: d.id, sx: d.sx, sy: d.sy, t: d.t, hit: d.hit, noteId: d.hit.note.id, len: null, orig, keep, freeze: TC.render.freeze(),
       undo: () => { S.doc.tracks = JSON.parse(orig); }, changed: () => JSON.stringify(S.doc.tracks) !== orig };
     lenMove(e);
   }
@@ -1298,7 +1321,7 @@
     const h = SC.tieChain(S.doc, d.noteId)[0]; // (from the first note of its chain)
     if (!h) return;
     SC.removeNotes(S.doc, SC.tiedOn(S.doc, h.ev.notes.map((n) => n.id))); // its tied notes do not stop it
-    const want = dragLength(h.track, h.bar, h.ev.tick, p);
+    const want = dragLength(h.track, h.bar, h.ev.tick, p, d.keep);
     d.len = want.len;
     d.hit = Object.assign({}, d.hit, h);
     const got = SC.setMelodyLength(S.doc, h.track, h.bar, h.voice, h.ev, want.len);
@@ -1307,9 +1330,10 @@
     S.hover = { bar: d.t.bar, headId: d.t.head.id, hx: d.t.head.x, hy: d.t.head.y, label: `${hitName(h, true)} – ${tr('Esc: back')}` };
     I.hoverKey = null;
     TC.render.drawHover();
-    TC.ui.status(`${where(d.t)} · ${tr('Length')}: ${lengthName(got, h.bar)}${want.stop ? ' · ' + tr('up to the next note') : ''}`);
+    TC.ui.status(`${where(d.t)} · ${tr('Length')}: ${lengthName(got, h.bar)}${want.stop ? ' · ' + tr('up to the next note') : want.atEnd ? ' · ' + tr('to the end of the bar - longer: a tie (⁀)') : ''}`);
   }
   function finishMelodyEdit(d) {
+    d.freeze = null; // (laid out anew)
     if (d.changed()) TC.commit();
     else TC.refresh();
   }

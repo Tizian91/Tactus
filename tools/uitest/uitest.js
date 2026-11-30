@@ -451,7 +451,9 @@ setTimeout(() => {
   TC.actions.setTool('erase');
   mouse('pointerdown', at(nb3, 0, -1));
   [480, 960, 1440, 1920].forEach((t) => mouse('pointermove', at(nb3, t, -1)));
+  const eraseFrozen = !!(S.drag && S.drag.mode === 'erase' && S.drag.freeze && S.drag.freeze.bars.length === S.doc.bars.length);
   mouse('pointerup', at(nb3, 1920, -1));
+  ok('eraser: the bars keep their widths and lines while wiping, laid out anew after', eraseFrozen && !S.drag);
   ok('eraser wiped the hi-hats, the snare stays ' + voice(nb3, 0).join(' '), voice(nb3, 0).join() === '960:480:38');
   TC.actions.undo();
   ok('eraser: one undo step', voice(nb3, 0).length === 4);
@@ -1343,6 +1345,19 @@ setTimeout(() => {
           mouse('pointerup', [sx4, sy3], { ctrlKey: true });
           const longEv = G().bars[0].voices[0].find((e) => e.tick === 1920);
           ok('chords: held and dragged sideways - the whole chord longer (' + (longEv && longEv.dur) + ' ' + lenMode + ')', !!longEv && longEv.notes.length === 5 && longEv.dur > 480);
+          // dragged on into the next bar: it stops at the end of its bar (longer: a tie by hand), the bars keep their widths meanwhile
+          TC.actions.undo();
+          TC.refresh();
+          const notesIn1 = () => ((G().bars[1] && G().bars[1].voices[0]) || []).reduce((a, e) => a + e.notes.length, 0), n1 = notesIn1();
+          const sx5 = vr.left + vw.x + (TC.render.tickX(TC.render.layout.bars[1], 960) + (gh2.wx - TC.render.tickX(TC.render.layout.bars[0], 0))) * vw.zoom;
+          mouse('pointerdown', [sx3, sy3], { ctrlKey: true });
+          mouse('pointermove', [sx3 + 25, sy3], { ctrlKey: true });
+          mouse('pointermove', [sx5, sy3], { ctrlKey: true });
+          const lenFrozen = !!(S.drag && S.drag.mode === 'len' && S.drag.freeze), lenStatus = document.getElementById('status') ? document.getElementById('status').textContent : '';
+          mouse('pointerup', [sx5, sy3], { ctrlKey: true });
+          const capEv = G().bars[0].voices[0].find((e) => e.tick === 1920);
+          ok('chords: dragged on past the bar line - stops at the end of its bar, no tie into the next (' + (capEv && capEv.dur) + ', bars ' + S.doc.bars.length + ', ' + lenStatus + ')',
+            lenFrozen && !!capEv && capEv.dur === 1920 && !capEv.notes.some((n) => n.tie) && notesIn1() === n1);
           S.selection.clear();
           TC.actions.setChordMode('d');
           TC.refresh();

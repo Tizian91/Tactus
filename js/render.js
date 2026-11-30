@@ -133,6 +133,20 @@
     selg.innerHTML = rect(x, y, Math.abs(r.x2 - r.x1), Math.abs(r.y2 - r.y1), 'sel-frame');
   };
 
+  /**
+   * The widths and lines of the bars as drawn now - put on a drag (S.drag.freeze), the layout keeps them while it lasts
+   * (eraser, dragging a length): the notes stay where they are under the pointer. Laid out anew when the drag ends.
+   */
+  RD.freeze = function () {
+    const L = RD.layout;
+    if (!L) return null;
+    return {
+      n: L.bars.length, page: L.page, tracks: RD.shownTracks(S.doc).length,
+      bars: L.bars.map((b) => ({ scale: b.scale, tsW: b.tsW, ksW: b.ksW, multi: b.multi, hidden: b.hidden, simileN: b.simileN })),
+      lines: L.systems.map((s) => L.bars.filter((b) => b.sys === s.i && b.hidden === undefined).map((b) => b.i)),
+    };
+  };
+
   /** The drawn noteheads with their position in view coordinates (all lines of the page view, all staves). */
   RD.headsInView = function () {
     const L = RD.layout;
@@ -525,6 +539,17 @@
     });
     const fixed = (b) => b.tsW + HEAD_OFF + 0.2 * SP + (b.re ? REP_W : 0);
     const width = (b) => fixed(b) + b.L * b.scale;
+    // melody staves: every line starts with the key signature (after the clef); a change at the start of a line is drawn there
+    const lineKey = (b) => Math.max(0, ...b.parts.map((p) => (p.pitch ? keyWidth({ to: p.pitch.fifths }) : 0)));
+
+    // while wiping with the eraser / dragging a length (S.drag.freeze, RD.freeze): every bar keeps its width and its
+    // line - the notes stay under the pointer instead of the bars narrowing and jumping to other lines
+    const fz = S.drag && S.drag.freeze;
+    if (fz && fz.n === bars.length && fz.page === page && fz.tracks === tracks.length) {
+      bars.forEach((b, i) => Object.assign(b, fz.bars[i]));
+      const lines = fz.lines.map((ix) => ix.map((i) => bars[i]));
+      return place(lines);
+    }
 
     // page view: empty bars in a row become one multi-bar rest (▬ with the number above)
     // … and %-bars in a row one % with their number
@@ -544,8 +569,6 @@
     const shown = bars.filter((b) => b.hidden === undefined);
 
     // line breaks: as many bars as fit (or the chosen number), a bar may start a new line
-    // melody staves: every line starts with the key signature (after the clef); a change at the start of a line is drawn there
-    const lineKey = (b) => Math.max(0, ...b.parts.map((p) => (p.pitch ? keyWidth({ to: p.pitch.fifths }) : 0)));
     const atLineStart = (b) => {
       b.tsW -= b.ksW;
       b.ksW = 0;
@@ -585,60 +608,65 @@
       });
     }
 
-    // positions
-    const systems = [], pages = [];
-    let ux = 0, yRel = MARGIN + headerHeight(doc.meta), pageNo = 0;
-    if (page) pages.push({ y: 0 });
-    lines.forEach((ln, k) => {
-      const s = { i: k, ox: ux, first: ln[0].i, last: ln[ln.length - 1].i, keyW: lineKey(ln[0]) };
-      ux += CLEF_W + s.keyW;
-      for (const b of ln) {
-        b.sys = k;
-        b.x = ux;
-        b.x0 = ux + b.tsW; // content start
-        b.w = width(b);
-        ux += b.w;
-      }
-      s.end = ux;
-      if (page) {
-        const text = k === 0 || ln.some((b) => b.marker || b.tempo || b.mark || b.end || b.jump || b.scaleText); // the first line carries the tempo
-        const under = S.doc.page.counts || ln.some((b) => hasSticking(b.parts[lastSv.k])); // (of the lowest staff)
-        // the space between two lines (above the first staff, below the last one): ⚙ → Page, % of the basic space
-        const lg = (doc.page.lineGap || 100) / 100;
-        s.above = ((text ? 9.8 : 7.2) + (ln.some((b) => b.chords.length) ? 2.2 : 0)) * SP * lg; // (chord symbols: a row more)
-        if (k === 0) s.above = Math.max(s.above, 9.8 * SP); // (the first line: room for the tempo under the title)
-        s.below = belowOf(lastSv, under) * lg;
-        const h = s.above + stackH + s.below;
-        if (yRel + h > PAGE_H - MARGIN && yRel > MARGIN + 1) {
-          pageNo++;
-          pages.push({ y: pageNo * (PAGE_H + PAGE_GAP) });
-          yRel = MARGIN;
+    return place(lines);
+
+    /** Lines, bars and pages placed (x of each bar, y of each line); RD.layout. */
+    function place(lines) {
+      // positions
+      const systems = [], pages = [];
+      let ux = 0, yRel = MARGIN + headerHeight(doc.meta), pageNo = 0;
+      if (page) pages.push({ y: 0 });
+      lines.forEach((ln, k) => {
+        const s = { i: k, ox: ux, first: ln[0].i, last: ln[ln.length - 1].i, keyW: lineKey(ln[0]) };
+        ux += CLEF_W + s.keyW;
+        for (const b of ln) {
+          b.sys = k;
+          b.x = ux;
+          b.x0 = ux + b.tsW; // content start
+          b.w = width(b);
+          ux += b.w;
         }
-        s.page = pageNo;
-        s.tx = MARGIN - s.ox;
-        s.ty = pages[pageNo].y + yRel + s.above;
-        yRel += h;
-      } else {
-        s.tx = 0;
-        s.ty = 0;
-        s.above = s.below = Infinity;
+        s.end = ux;
+        if (page) {
+          const text = k === 0 || ln.some((b) => b.marker || b.tempo || b.mark || b.end || b.jump || b.scaleText); // the first line carries the tempo
+          const under = S.doc.page.counts || ln.some((b) => hasSticking(b.parts[lastSv.k])); // (of the lowest staff)
+          // the space between two lines (above the first staff, below the last one): ⚙ → Page, % of the basic space
+          const lg = (doc.page.lineGap || 100) / 100;
+          s.above = ((text ? 9.8 : 7.2) + (ln.some((b) => b.chords.length) ? 2.2 : 0)) * SP * lg; // (chord symbols: a row more)
+          if (k === 0) s.above = Math.max(s.above, 9.8 * SP); // (the first line: room for the tempo under the title)
+          s.below = belowOf(lastSv, under) * lg;
+          const h = s.above + stackH + s.below;
+          if (yRel + h > PAGE_H - MARGIN && yRel > MARGIN + 1) {
+            pageNo++;
+            pages.push({ y: pageNo * (PAGE_H + PAGE_GAP) });
+            yRel = MARGIN;
+          }
+          s.page = pageNo;
+          s.tx = MARGIN - s.ox;
+          s.ty = pages[pageNo].y + yRel + s.above;
+          yRel += h;
+        } else {
+          s.tx = 0;
+          s.ty = 0;
+          s.above = s.below = Infinity;
+        }
+        systems.push(s);
+        ux += SYS_GAP;
+      });
+      // the bars inside a multi-bar rest share its place (clicks, cursor: the rest stands for each of them)
+      for (const b of bars) {
+        if (b.hidden === undefined) continue;
+        const h = bars[b.hidden];
+        Object.assign(b, { sys: h.sys, x: h.x, x0: h.x0, w: h.w, scale: (h.L * h.scale) / b.L });
       }
-      systems.push(s);
-      ux += SYS_GAP;
-    });
-    // the bars inside a multi-bar rest share its place (clicks, cursor: the rest stands for each of them)
-    for (const b of bars) {
-      if (b.hidden === undefined) continue;
-      const h = bars[b.hidden];
-      Object.assign(b, { sys: h.sys, x: h.x, x0: h.x0, w: h.w, scale: (h.L * h.scale) / b.L });
+      const last = systems[systems.length - 1];
+      RD.layout = {
+        bars, systems, pages, page, grid, margin: MARGIN, heads: [], lyrInfo, map: [], mapSys: 0, mapTrack: null, staves: sv, stackH,
+        width: page ? PAGE_W : last.end,
+        add: { x: last.end + 1.5 * SP, y: 0, w: 3 * SP, h: 4 * SP },
+      };
+      return RD.layout;
     }
-    const last = systems[systems.length - 1];
-    RD.layout = {
-      bars, systems, pages, page, grid, margin: MARGIN, heads: [], lyrInfo, map: [], mapSys: 0, mapTrack: null, staves: sv, stackH,
-      width: page ? PAGE_W : last.end,
-      add: { x: last.end + 1.5 * SP, y: 0, w: 3 * SP, h: 4 * SP },
-    };
-    return RD.layout;
   };
 
   /**

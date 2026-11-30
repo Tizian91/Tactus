@@ -400,6 +400,7 @@
     eighths: 'Achtel',
     bars: 'Takte',
     'up to the next note': 'bis zur nächsten Note',
+    'to the end of the bar - longer: a tie (⁀)': 'bis zum Taktende – länger: mit Haltebogen (⁀)',
     'Octave up': 'Oktave höher',
     'Octave down': 'Oktave tiefer',
     'An octave higher (Ctrl+↑)': 'Eine Oktave höher (Strg+↑)',

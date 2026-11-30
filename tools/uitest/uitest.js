@@ -1286,6 +1286,64 @@ setTimeout(() => {
           ok('guitar: from the menu entries (treble 8 below, 6 strings), tuned Drop C in the panel - strings shown, range from C2 (' + tunHint + ')',
             !!dropSel && !!downSel && gtr2.inst === 'guitar' && gtr2.clef === 'treble8' && gtr2.voice === 'gtr6' && JSON.stringify(gtr2.tuning) === '{"drop":true,"down":2}' &&
             /C G C F A D/.test(tunHint) && TC.check.rangeOf(S.doc, gtr2).range[0] === 36);
+          // ways of playing without a keyswitch profile (Tactus' own): a note selected - its place chosen in "Way of playing"
+          // and "Chords" (an off-beat eighth too), P.M. set right there, drawn under the staff
+          const gn = TC.newPitchNote(52, null, {});
+          TC.score.place(S.doc, gtr2, 0, 0, 1440, 480, gn);
+          TC.commit();
+          S.selection = new Set([gn.id]);
+          TC.selectBar(0);
+          TC.panel.update(true);
+          const pmBtn0 = document.querySelector('#panel-notes [data-action="setKs"][data-value="muted"]');
+          const wayOn = document.querySelector('#panel-notes [data-sec="way"] [data-action="setChordSlot"].active');
+          const chordOn = document.querySelector('[data-sec="chords"] [data-action="setChordSlot"].active');
+          if (pmBtn0) pmBtn0.click();
+          TC.refresh();
+          ok('ways of playing without a keyswitch profile: P.M. offered on a guitar; the selected note\'s place chosen (way: ' + (wayOn && wayOn.dataset.value) + ', chords: ' + (chordOn && chordOn.dataset.value) + '); P.M. set there, drawn',
+            !gtr2.ksw && !!pmBtn0 && !!wayOn && wayOn.dataset.value === '1440' && (!chordOn || chordOn.dataset.value === '1440') && JSON.stringify(gtr2.bars[0].ks) === '[{"t":1440,"k":"muted"}]' &&
+            [...document.querySelectorAll('#score .ks-mark')].some((m) => m.textContent === 'P.M.'));
+          // a hairpin to the next sign: p at the selected note, f in bar 2 - the p's menu (right click) → "Hairpin to the next sign (p → f)"
+          const gn2 = TC.newPitchNote(55, null, {});
+          TC.score.place(S.doc, gtr2, 1, 0, 0, 960, gn2);
+          TC.commit();
+          S.selection = new Set([gn.id]); TC.actions.setDyn('p');
+          S.selection = new Set([gn2.id]); TC.actions.setDyn('f');
+          S.selection.clear();
+          TC.actions.selectDyn(gtr2.id, 0, 1440, 'v');
+          TC.refresh();
+          const pSign = document.querySelector(`#score [data-dyn="${gtr2.id}|0|1440|v"]`), sr = pSign && pSign.getBoundingClientRect();
+          // (the menu a right click / a held finger opens on the sign - js/interaction.js onContextMenu → A.dynMenu)
+          if (pSign) TC.actions.dynMenu(sr.left + 2, sr.top + 2);
+          const panelOffers = !!document.querySelector('[data-action="wedgeToNext"]');
+          const wItem = [...document.querySelectorAll('#context-menu .menu-item')].find((m) => /^(Gabel bis zum nächsten Zeichen|Hairpin to the next sign) \(p → f\)$/.test(m.querySelector('.menu-label').textContent));
+          if (wItem) wItem.click();
+          const wd = (gtr2.bars[0].dyn || []).find((x) => x.w);
+          ok('hairpin to the next sign: the p\'s menu - p < f up to the f (2400 ticks), selected ' + JSON.stringify([!!pSign, !!wItem, gtr2.bars[0].dyn, gtr2.bars[1].dyn, [...document.querySelectorAll('#context-menu .menu-label')].map((m) => m.textContent).slice(0, 3)]),
+            !!pSign && panelOffers && !!wItem && !!wd && wd.t === 1440 && wd.w === 'cresc' && wd.len === 2400 && !!TC.actions.dynSelected() && TC.actions.dynSelected().w);
+          // P.M. over the selected notes: from the first, "let ring" after the last; its end dragged one beat on
+          S.selection = new Set([gn.id, gn2.id]);
+          TC.selectBar(0);
+          TC.panel.update(true);
+          const pmB = document.querySelector('#panel-notes [data-action="setKs"][data-value="muted"]');
+          if (pmB) pmB.click();
+          TC.refresh();
+          const ksOver = JSON.stringify([gtr2.bars[0].ks, gtr2.bars[1].ks]), grips = document.querySelectorAll(`#score [data-ksh^="e|${gtr2.id}|"], #score [data-ksh^="s|${gtr2.id}|"]`).length;
+          // its start grip dragged with the pointer to the start of bar 1 (snaps like a hairpin's ends)
+          const sGrip = document.querySelector(`#score [data-ksh^="s|${gtr2.id}|"]`);
+          let ksDragShown = false;
+          if (sGrip) {
+            const r0 = sGrip.getBoundingClientRect(), y = r0.top + r0.height / 2, vr = vp.getBoundingClientRect(), v = S.doc.view, b0 = TC.render.layout.bars[0];
+            const x = vr.left + v.x + (TC.render.tickX(b0, 0) + TC.render.layout.systems[b0.sys].tx) * v.zoom + 2;
+            const ev = (type, cx) => new PointerEvent(type, { clientX: cx, clientY: y, button: 0, buttons: 1, bubbles: true, pointerId: 19, pointerType: 'mouse' });
+            sGrip.dispatchEvent(ev('pointerdown', r0.left + r0.width / 2));
+            vp.dispatchEvent(ev('pointermove', x));
+            ksDragShown = !!document.querySelector('#overlay .dyn-drag');
+            vp.dispatchEvent(ev('pointerup', x));
+          }
+          const ksDragged = JSON.stringify(gtr2.bars[0].ks);
+          TC.actions.moveKsSpan(gtr2.id, 'mute', 'e', 0, 3840 + 960, 3840 + 1920);
+          ok('P.M. over the selected notes (from the first, let ring after the last), grips drawn; its start dragged to beat 1 (' + ksDragged + '), its end a beat on ' + ksOver + ' → ' + JSON.stringify(gtr2.bars[1].ks),
+            ksOver === '[[{"t":1440,"k":"muted"}],[{"t":960,"k":"open"}]]' && grips === 2 && ksDragShown && ksDragged === '[{"t":0,"k":"muted"}]' && JSON.stringify(gtr2.bars[1].ks) === '[{"t":1920,"k":"open"}]');
           while (TC.history.undoStack.length > undoGtr) TC.actions.undo();
           // piano: "+ Track…" in the panel → "Piano (two staves)" - two staves with a brace, one entry in the list; a tap into
           // the lower staff writes the left hand
@@ -1450,6 +1508,15 @@ setTimeout(() => {
           if (pmBtn) pmBtn.click();
           ok('keyswitches: P.M. from the note panel - in the bar, written above the staff with its line', !!pmBtn && JSON.stringify(it.bars[0].ks) === '[{"t":0,"k":"muted"}]' &&
             [...document.querySelectorAll('.score .ks-mark')].some((x) => x.textContent === 'P.M.') && !!document.querySelector('.score .ks-line'));
+          // Tactus' own ways Iron has no key for (legato …): still offered, coloured, explained; set: drawn coloured (not sent)
+          TC.panel.update(true);
+          const bendBtn = document.querySelector('#panel-notes [data-action="setKs"][data-value="legato"]');
+          const legend = document.querySelector('#panel-notes [data-sec="way"] .found-dot.nokey');
+          if (bendBtn) bendBtn.click();
+          TC.refresh();
+          ok('keyswitches: a way of playing Iron has no key for (legato) - offered in colour with its legend, set: drawn in colour ' + JSON.stringify([!!bendBtn, bendBtn && bendBtn.className, !!legend, it.bars[0].ks, [...document.querySelectorAll('.score .ks-mark')].map((x) => x.className.baseVal + ':' + x.textContent)]),
+            !!bendBtn && bendBtn.classList.contains('nokey') && !pmBtn.classList.contains('nokey') && !!legend && it.bars[0].ks.some((m) => m.k === 'legato') &&
+            [...document.querySelectorAll('.score .ks-mark.nokey')].some((x) => x.textContent === 'legato'));
           // the MIDI export dialog: a melody track shows what goes along (its keyswitch profile) instead of a drum map
           TC.actions.exportMidiDialog();
           const exd2 = document.querySelector('.midi-export-backdrop'), exRows = exd2 ? [...exd2.querySelectorAll('.export-row')] : [];

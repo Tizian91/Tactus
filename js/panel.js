@@ -390,7 +390,7 @@
       return `<section data-sec="chords"><h3>${tr('Chords')}</h3><p class="hint">${tr('Tap a bar (above or below the lines): set its chords here.')}</p>${pad}</section>`;
     }
     const sc = TC.score.harmonyScale(S.doc, i), sev = !!S.settings.chordSev, list = TC.score.chordsIn(S.doc, i);
-    const ts = S.doc.bars[i].ts, slots = TC.score.chordSlots(S.doc, i, TC.gridTicks(S.input)), slot = slots.includes(S.chordSlot) ? S.chordSlot : 0;
+    const ts = S.doc.bars[i].ts, slots = TC.actions.slots(i), slot = TC.actions.slotOf(i);
     const at = (t) => list.find((x) => x.t === t), here = at(slot);
     const name = (ch) => Pi.chordName(ch, de());
     // where: the places of the click grid (note value of the panel: eighths 1 + 2 + …), each with its chord;
@@ -482,9 +482,9 @@
    */
   function ksSection() {
     const t = TC.curTrack(), i = S.selBar, KS = TC.ksw;
-    if (!KS || !t.ksw) return '';
+    if (!KS || !KS.profile(t)) return ''; // (no VST profile: Tactus' own ways of playing of its instrument)
     if (i === null || !S.doc.bars[i]) return `<section data-sec="way"><h3>${tr('Way of playing')}</h3><p class="hint">${tr('Tap a bar: muted, dead notes, a slide … from a place in it.')}</p></section>`;
-    const ts = S.doc.bars[i].ts, slots = TC.score.chordSlots(S.doc, i, TC.gridTicks(S.input)), slot = slots.includes(S.chordSlot) ? S.chordSlot : 0;
+    const ts = S.doc.bars[i].ts, slots = TC.actions.slots(i), slot = TC.actions.slotOf(i);
     const list = (t.bars[i] && t.bars[i].ks) || [], at = (x) => list.filter((m) => m.t === x);
     const label = (m) => { const k = KS.keyOf(t, m.k); return k ? KS.label(k) : '?'; };
     const short = (x) => { const c = TC.rhythm.countLabel(x, ts).split(' '); return c.length > 1 ? c[1] : c[0]; };
@@ -493,7 +493,9 @@
     const here = new Set(at(slot).map((m) => m.k));
     const group = (kind, title, g) => {
       const keys = KS.scoreKeys(t).filter((k) => k.kind === kind && (g === undefined || (k.group || '') === g));
-      return keys.length ? `<div class="row"><label>${tr(title)}</label></div><div class="ks-pal">${keys.map((k) => btn('setKs', k.id, esc(KS.label(k)), here.has(k.id), tr(k.name))).join('')}</div>` : '';
+      // (with a VST profile: Tactus' own ways it has no key for - coloured, see below)
+      return keys.length ? `<div class="row"><label>${tr(title)}</label></div><div class="ks-pal">${keys.map((k) => btn('setKs', k.id, esc(KS.label(k)), here.has(k.id),
+        tr(k.name) + (k.noKey ? ' – ' + tr('no key in the profile: written and played by Tactus\' sound, not sent to the VST') : ''), k.noKey ? 'nokey' : '')).join('')}</div>` : '';
     };
     // the ways of playing by their group (one of a group holds at a time; picking is its own)
     const groups = [...new Set(KS.scoreKeys(t).filter((k) => k.kind === 'art').map((k) => k.group || ''))];
@@ -501,7 +503,9 @@
     return `<section data-sec="way"><h3>${tr('Way of playing')} · ${tr('Bar {n}', { n: i + 1 })}</h3>
       ${where}
       ${groups.map((g) => group('art', GROUP[g] || g, g)).join('')}${group('once', 'Before the note here')}${group('event', 'Here')}
-      <p class="hint tight">${esc(tr('Keyswitches of {name} - written under the staff, sent to the VST before the notes. ↓ / ↑ strokes: its own stroke keys.', { name: t.ksw.name }))}</p>
+      ${t.ksw && KS.scoreKeys(t).some((k) => k.noKey) ? `<p class="hint tight"><span class="found-dot nokey"></span> ${esc(tr('No key in {name}: written and played by Tactus\' sound only - give it a key in an own profile (panel → Track → Sound).', { name: t.ksw.name }))}</p>` : ''}
+      <p class="hint tight">${esc(t.ksw ? tr('Keyswitches of {name} - written under the staff, sent to the VST before the notes. ↓ / ↑ strokes: its own stroke keys.', { name: t.ksw.name })
+        : tr('Written under the staff (staccato … at the notes) and played by Tactus\' sounds. A VST gets them with a keyswitch profile (panel → Track → Sound).'))}</p>
     </section>`;
   }
 
@@ -521,6 +525,14 @@
     const all = `${check('toggleDynAll', !!S.dynAll, tr('For all tracks'))}
       <p class="hint tight">${esc(S.dynAll ? tr('Plays all tracks softer / louder from here on.') : tr('Plays "{track}" softer / louder from here on.', { track: SC.instrumentOf(S.doc, t).name }))} ${tr('The notes stay as written (ghost, accent).')}</p>`;
     // the switch: up to the start of the target note or its end
+    // a hairpin up to the next sign of the track (p … f: <) - from the selected sign or note; from: the level sounding here
+    const toNext = (fromV) => {
+      const nx = AC.nextSignFrom();
+      if (!nx || L.indexOf(fromV) === nx.lvl) return '';
+      const up = nx.lvl > L.indexOf(fromV);
+      return `<div class="btn-row">${btn('wedgeToNext', undefined, `<span class="dyn-txt">${esc(fromV)}</span> ${up ? '&lt;' : '&gt;'} <span class="dyn-txt">${esc(L[nx.lvl])}</span> ${tr('Hairpin to the next sign')}`, false,
+        tr('Louder / softer up to the next sign - drag its ends after'), 'wide')}</div>`;
+    };
     const targetSeg = (atEnd, title) => `<div class="row"><label>${tr('up to')}</label><div class="seg">
         ${btn('setWedgeToEnd', 0, tr('start of the target note'), !atEnd, title)}${btn('setWedgeToEnd', 1, tr('end of the target note'), atEnd, title)}</div></div>`;
 
@@ -529,6 +541,7 @@
       return `<section data-sec="dyn" class="has-sel"><h3>${tr('Dynamics')} · <span class="dyn-txt">${esc(sel.d.v)}</span></h3>
         <p class="hint tight">${esc(where(sel.bar, sel.t))} · ${tr('drag the sign in the score to move it (it snaps to the notes)')}</p>
         <div class="dyn-pal">${L.map((v) => btn('setDyn', v, `<span class="dyn-txt">${v}</span>`, sel.d.v === v, tr('{v} from here on', { v }))).join('')}</div>
+        ${toNext(sel.d.v)}
         <div class="btn-row">${btn('clearDyn', 'v', '🗑 ' + tr('Remove'), false, tr('Remove'), 'danger')}${btn('selectNone', undefined, tr('Deselect'), false, 'Esc')}</div>
         ${all}</section>`;
     }
@@ -563,6 +576,7 @@
       ${p.bare ? `<p class="hint tight">${tr('At the start of the bar - tap a note for another place.')}</p>` : ''}
       <div class="dyn-pal">${levels}</div>
       ${here ? `<div class="btn-row">${btn('clearDyn', 'v', '✕ ' + esc(here.v), false, tr('Remove'))}</div>` : ''}
+      ${p.bare ? '' : toNext(L[SC.levelAt(S.doc, t, p.bar, p.t)])}
       ${wedgeRows}
       ${wedge ? `<p class="hint tight">${tr('Here')}: ${sign(wedge.w)} ${btn('clearDyn', 'w', '✕ ' + sign(wedge.w), false, tr('Remove'))}</p>` : ''}
       ${all}</section>`;
@@ -1076,7 +1090,7 @@
     const lang = S.settings.lang;
     const keyN = JSON.stringify([S.tool, S.input, S.settings.sound, hit && hit.note, hit && hit.ev.dur, hit && hit.note.pitch !== undefined && JSON.stringify(TC.score.chordTies(S.doc, hit.track, hit.bar, hit.voice, hit.ev) || {}, ['gap', 'all', 'targets']), S.selection.size && TC.actions.selectedValue(), lang, TC.curTrack().kitPreset, [...TC.drums.kit()].join(), TC.curTrack().id, TC.curTrack().kit, TC.curTrack().kind, TC.curTrack().inst, TC.curTrack().ksw && TC.curTrack().ksw.keys.length, S.selBar !== null && JSON.stringify((TC.curTrack().bars[S.selBar] || {}).ks || 0),
       // (dynamics: the selected bar, its places and what the track has there)
-      S.selBar, S.selBarEnd, S.chordSlot, S.dynAll, S.wedgeDraft, S.dynSel, [...S.selection].join(), hit && hit.ev.notes.map((n) => n.stroke || '').join(), TC.gridTicks(S.input), S.selBar !== null && S.doc.bars[S.selBar] && S.doc.bars[S.selBar].ts, JSON.stringify(TC.curTrack().bars.map((b) => b.dyn || 0))]); // (a hairpin ends in a later bar)
+      S.selBar, S.selBarEnd, S.chordSlot, S.chordSlotFor, S.dynAll, S.wedgeDraft, S.dynSel, [...S.selection].join(), hit && hit.ev.notes.map((n) => n.stroke || '').join(), TC.gridTicks(S.input), S.selBar !== null && S.doc.bars[S.selBar] && S.doc.bars[S.selBar].ts, JSON.stringify(TC.curTrack().bars.map((b) => b.dyn || 0))]); // (a hairpin ends in a later bar)
     if ((force || keyN !== lastNotes) && !(!force && typing(notesRoot))) {
       lastNotes = keyN;
       const cur = hit ? hit.note.art : S.input.art;
@@ -1090,7 +1104,7 @@
     const cur = TC.curTrack(), curBar = S.selBar !== null && cur.bars[S.selBar];
     const keyS = JSON.stringify([S.selBar, S.selBarEnd, S.selBar !== null && S.doc.bars[S.selBar], S.selBar !== null && !!(S.doc.bars[S.selBar + 1] || {}).lineBreak, S.doc.meta, lang,
       cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
-      S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
+      S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, S.chordSlotFor, [...S.selection].join(), TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
     if ((force || keyS !== lastSet) && !(!force && typing(setRoot))) {
       lastSet = keyS;
       const scroll = setRoot.scrollTop;

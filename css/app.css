@@ -305,6 +305,11 @@ input.ksw-note { width: 46px; }
 .score .ks-mark { font-size: 11px; font-style: italic; font-weight: 600; fill: var(--ink); }
 .score .ks-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; }
 .score .ks-end { stroke: var(--ink); stroke-width: 1; }
+.score .ks-grip { fill: transparent; cursor: ew-resize; pointer-events: all; }
+.score .ks-grip:hover { fill: var(--accent-soft); }
+.score .ks-mark.nokey { fill: #1a9aa0; } /* (no key in the VST profile: not printed) */
+.ks-pal button.nokey { border-color: #1a9aa0; color: #1a9aa0; }
+.ks-pal button.nokey.active { background: #1a9aa0; color: #fff; }
 .out-list { margin: 2px 0 4px; padding-left: 18px; font-size: 12px; }
 .out-list li { margin: 1px 0; }
 .score .title { font-size: 26px; font-weight: 600; fill: var(--text); }
@@ -578,6 +583,7 @@ body.perform .score .play-cursor { stroke: var(--accent); stroke-width: 4; trans
 .found-dot.chk-chord { background: #e8762a; }
 .found-dot.chk-scale { background: #2b7de0; }
 .found-dot.chk-range { background: #9a4fd8; }
+.found-dot.nokey { background: #1a9aa0; display: inline-block; vertical-align: -1px; } /* (a way of playing without a key in the VST profile) */
 .score .chk { fill: none; stroke-width: 2.2; pointer-events: none; }
 .score .chk.chord { stroke: #e8762a; fill: #e8762a; fill-opacity: 0.12; }
 .score .chk.scale { stroke: #2b7de0; }

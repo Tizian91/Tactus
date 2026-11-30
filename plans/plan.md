@@ -106,6 +106,27 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
      `strings` / `trackRange` / `tuningName` / `stringsText`; Noten prüfen rechnet ab der tiefsten Saite (`CK.rangeOf`). Der alte Umfang
      „6 Saiten, Drop D“ (`gtrDropD`) wird beim Laden 6 Saiten + Drop. MusicXML-Import: Stimmung aus `<staff-tuning>` der Tabulatur.
    - Prüfen: findet man jedes Instrument? Fehlt eins (Ukulele, Mandoline, Banjo …)? Grundlage für die spätere Tabulatur (Saiten + Stimmung).
+     Nutzer 2026-12-01: fehlt gerade keins – Instrumente bei Bedarf dazunehmen (ein Eintrag in `AC.PRESETS`).
+13. **Spielweisen ohne VST, Stelle vorausgewählt, Gabel bis zum nächsten Zeichen, P.M. ziehen** (Wünsche 2026-12-01).
+   - **Stelle:** eine ausgewählte Note → ihre Stelle ist bei „Spielweise · Takt“ und „Akkorde · Takt“ gewählt (auch feiner als das Raster;
+     `A.slotNote` / `slots` / `slotOf`); eine danach im Panel getippte Stelle gilt (`S.chordSlotFor`).
+   - **Spielweisen ohne Keyswitch-Profil:** `KS.profile(track)` = das Profil der Spur, sonst Tactus' eigenes ohne Tasten (`KS.BUILTIN`: Gitarre /
+     Bass – let ring, P.M., ½ M., Dead, Legato, Slides, **Bending, Hammer-on / Pull-off, Vibrato** (neu im Katalog, ein VST kann sie später
+     belegen), Stop; Streicher (Klang 40 … 51) mit Pizz.; sonst ord., Staccato, Staccatissimo, Tenuto, Akzent, Marcato, Tremolo, Legato).
+     Gezeichnet, im Panel, in MusicXML wie mit Profil; gesendet wird nichts (keine Taste).
+   - **Klang:** `KS.ways` (was an einer Note gilt), `KS.SOUND` / `soundOf` → `hit.how` (js/playback.js) → `AU.tone(…, how)`: nur Tactus' eigener
+     Klang (ein VST bekommt seine Taste): P.M. kurz + dunkel, ½ M., Dead Klick, Staccato ½, Staccatissimo ¼, Akzent / Marcato lauter, Pizz.
+     gezupft, Vibrato, Bending (Ganzton), Slides gleiten hinein, Hammer-on ohne Anschlag, Legato bindet. Noch nicht: Tremolo, Triller; der
+     MIDI-Export ohne Profil kürzt Staccato (noch) nicht.
+   - **Gabel bis zum nächsten Zeichen:** Zeichen rechtsklicken (`A.dynMenu`) oder Panel-Knopf, auch von einer Note aus (`A.wedgeToNext`).
+   - **P.M. / Legato ziehen:** Griffe am Text und am Haken der Linie (`data-ksh`, Ziehen wie die Gabel-Griffe, `A.moveKsSpan`); mehrere Noten
+     ausgewählt + P.M. = über diese Noten (danach let ring). Ziehen lohnt bei allem mit Strecke: Gabeln, P.M. / ½ M. / Dead / Legato /
+     Picking – später Triller tr~~~ und Klavier-Pedal; Punkte (Slide, Stop, Staccato, einzelne Zeichen) nicht.
+   - **Mit VST-Profil** (Nutzer 2026-12-01: „Vorschlag gut“, farbig statt Text): die eingebauten Spielweisen, für die das Profil keine Taste hat,
+     bleiben (`KS.keyOf` / `scoreKeys`: `noKey`) – im Panel und im Notenbild türkis (`#1a9aa0`, nicht im PDF), Legende im Abschnitt
+     Spielweise; geschrieben und mit Tactus-Klang gespielt, nicht gesendet. Ein Profil, das später gewählt wird, verliert nichts. Jede Spielweise
+     des Katalogs bekommt eine Taste im eigenen Profil (Profil-Editor: alle nach Gruppen).
+   - Prüfen: klingen P.M. / Staccato / Bending mit den Tactus-Klängen gut? Finden sich Griffe der Linie auf dem Tablet (Fingergröße)?
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

@@ -55,6 +55,7 @@
     let best = null;
     for (const s of d.snaps) {
       if (d.which === 'e' ? s.abs <= d.a0 : s.end || (d.which === 's' && s.abs >= d.e0)) continue;
+      if (d.mode === 'ksh' && d.which === 'e' && s.end && S.doc.bars[s.bar + 1]) continue; // (a line ends on the next bar's start instead)
       if (!best || Math.abs(s.x - p.x) < Math.abs(best.x - p.x)) best = s;
     }
     d.to = best;
@@ -329,6 +330,16 @@
       return;
     }
     if (S.drag) return; // another pointer is busy (pen and finger at once)
+    // the start / end of a way of playing's line (P.M. - - -┘, legato …): dragged onto the notes like a hairpin's ends
+    const kz = !A().isPerforming() && toolOf(e) !== 'erase' && e.target && e.target.closest ? e.target.closest('[data-ksh]') : null;
+    if (kz) {
+      const [which, tid, a0, g, e0] = kz.getAttribute('data-ksh').split('|'), tk = S.doc.tracks.find((x) => x.id === tid);
+      if (tk) {
+        try { vp.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
+        S.drag = { mode: 'ksh', id: e.pointerId, sx: e.clientX, sy: e.clientY, down: e, which, track: tk, g, a0: Number(a0), e0: Number(e0), snaps: TC.render.dynSnaps(tk), to: null };
+        return;
+      }
+    }
     // a handle of the selected dynamics sign / hairpin: dragged, it snaps to the notes and rests of its track
     const hz = !A().isPerforming() && toolOf(e) !== 'erase' && e.target && e.target.closest ? e.target.closest('[data-dynh]') : null;
     const dsel = hz && A().dynSelected();
@@ -431,6 +442,7 @@
       case 'move': return moveMove(e);
       case 'write': return dragWrite(e);
       case 'dynh': return dynHandleMove(e);
+      case 'ksh': return dynHandleMove(e);
       case 'note':
         if (!moved(d, e) && !stepped(d, e)) return;
         clearTimeout(holdTimer);
@@ -511,6 +523,10 @@
       TC.render.drawDynDrag(null);
       if (!cancelled && d.to && moved(d, e)) A().moveDynSel(d.which, d.to.abs);
     }
+    if (d.mode === 'ksh') {
+      TC.render.drawDynDrag(null);
+      if (!cancelled && d.to && moved(d, e)) A().moveKsSpan(d.track.id, d.g, d.which, d.a0, d.e0, d.to.abs);
+    }
     if (e.pointerType === 'touch') clearHover();
     else {
       I.hoverKey = null;
@@ -534,7 +550,7 @@
     if (S.drag && (S.drag.mode === 'alter' || S.drag.mode === 'len')) finishMelodyEdit(S.drag);
     if (S.drag && S.drag.mode === 'erase') finishErase(S.drag);
     if (S.drag && S.drag.mode === 'smove') finishSelMove(S.drag, true);
-    if (S.drag && S.drag.mode === 'dynh') TC.render.drawDynDrag(null);
+    if (S.drag && (S.drag.mode === 'dynh' || S.drag.mode === 'ksh')) TC.render.drawDynDrag(null);
     TC.render.drawRect(null);
     S.drag = null;
     clearHover();
@@ -1482,6 +1498,15 @@
     e.preventDefault();
     // a finger held down opens the menu by itself (above); the browser's own long-press menu is ignored
     if (!e.fromHold && (touches.size || Date.now() - lastTouch < 1000)) return;
+    // a dynamics sign: selected, its menu (a hairpin to the next sign, remove) - a hairpin: selected (the panel changes it)
+    const el = e.target && e.target.closest ? e.target : document.elementFromPoint(e.clientX, e.clientY);
+    const dz = !A().isPerforming() && el && el.closest ? el.closest('[data-dyn]') : null;
+    if (dz) {
+      const [tid, bar, t, kind] = dz.getAttribute('data-dyn').split('|');
+      A().selectDyn(tid, Number(bar), Number(t), kind);
+      if (kind !== 'w') A().dynMenu(e.clientX, e.clientY);
+      return;
+    }
     let p = I.toLocal(e.clientX, e.clientY);
     if (p && p.track && p.track !== TC.curTrack()) {
       A().selectTrack(p.track.id); // the bar menu acts on the track of that staff (%, clear)

@@ -80,4 +80,35 @@ module.exports = function (T) {
   // ---- MusicXML: the ways of playing as directions
   const xml = TC.musicxml.build(doc);
   T.eq('MusicXML: P.M. and the slide as words above', [/<words>P\.M\.<\/words>/.test(xml), /<words>sl\. ↗<\/words>/.test(xml)], [true, true]);
+
+  // ---- no VST profile: Tactus' own ways of playing (Rückmeldung 2026-12-01) - written, played by Tactus' sounds, no keys sent
+  const d2 = TC.emptyScore(2);
+  TC.state.doc = d2;
+  const gt = SC.addTrack(d2, 'Gitarre', null, 'pitched');
+  gt.inst = 'guitar';
+  [0, 1920].forEach((t) => SC.place(d2, gt, 0, 0, t, 1920, TC.newPitchNote(40, null, {})));
+  const vn = SC.addTrack(d2, 'Violine', null, 'pitched');
+  vn.inst = 'ensemble'; vn.program = 40;
+  const vo = SC.addTrack(d2, 'Gesang', null, 'pitched');
+  T.eq('own ways: a guitar (P.M., dead, bend, hammer-on, vibrato …), strings with pizz., a voice without; drums none',
+    [KS.profile(gt).builtin, ['muted', 'dead', 'bend', 'hammer', 'gVib', 'slideUp'].every((id) => KS.scoreKeys(gt).some((k) => k.id === id)), KS.scoreKeys(vn).some((k) => k.id === 'pizz'), KS.scoreKeys(vo).some((k) => k.id === 'pizz'), KS.scoreKeys(vo).some((k) => k.id === 'stacc'), KS.profile(d2.tracks[0])],
+    [true, true, true, false, true, null]);
+  T.eq('own ways: no key (nothing sent)', [KS.keyOf(gt, 'muted').midi, KS.keyOf(gt, 'muted').short], [null, 'P.M.']);
+  gt.bars[0].ks = [{ t: 0, k: 'muted' }, { t: 1920, k: 'bend' }];
+  const tl = TC.timeline.build(d2).hits, tones = tl.filter((h) => h.pitch !== undefined && h.trk === gt);
+  T.eq('own ways played by Tactus: P.M. on both notes, the second bent; no keyswitch sent', [tones.map((h) => JSON.stringify(h.how)), tl.some((h) => h.ks !== undefined)],
+    [['{"mute":1}', '{"mute":1,"bend":2}'], false]);
+  T.eq('their sound together: the shortest share, accents multiply', KS.soundOf([KS.cat('stacc'), KS.cat('marc')]), { dur: 0.5, vel: 1.4 });
+  vn.bars[0].ks = [{ t: 0, k: 'stacc' }];
+  T.eq('own ways: staccato dots at the notes (signer), P.M. in MusicXML', [KS.signer(vn)(0, 960), /<words>P\.M\.<\/words>/.test(TC.musicxml.build(d2))], [['stacc'], true]);
+
+  // ---- a VST profile chosen later: its keys - and Tactus' own ways it has no key for still hold (noKey: written, played by Tactus, not sent)
+  gt.ksw = KS.fromTemplate('ujam-iron2');
+  T.eq('profile + own ways: Iron\'s keys (P.M. with its key), the bend Iron has none for kept (no key), shown after Iron\'s',
+    [KS.keyOf(gt, 'muted').midi, !!KS.keyOf(gt, 'muted').noKey, KS.keyOf(gt, 'bend').midi, KS.keyOf(gt, 'bend').noKey, KS.scoreKeys(gt).filter((k) => k.noKey).map((k) => k.id)],
+    [54, false, null, true, ['legOff', 'legOn', 'bend', 'hammer', 'gVib', 'stop']]);
+  const tl2 = TC.timeline.build(d2).hits, t2 = tl2.filter((h) => h.pitch !== undefined && h.trk === gt);
+  T.eq('profile + own ways: P.M. sent to Iron (its key), the bend not sent - Tactus plays it bent', [tl2.some((h) => h.ks === 54), tl2.filter((h) => h.ks !== undefined && h.trk === gt).every((h) => [54, 58, 39].includes(h.ks)), JSON.stringify(t2[1].how)],
+    [true, true, '{"mute":1,"bend":2}']);
+  delete gt.ksw;
 };

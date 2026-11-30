@@ -59,7 +59,7 @@
   let staffNow = null; // the staff drawVoice draws into (its heads remember the track and the staff)
   let signers = new Map(); // track -> signsAt(bar, tick) of its keyswitches (staccato dots, tremolo strokes …)
   const signsOf = (track, bi, tick) => {
-    if (!track || !track.ksw || track.kind !== 'pitched' || !TC.ksw) return [];
+    if (!track || track.kind !== 'pitched' || !TC.ksw) return []; // (a track without a VST profile: Tactus' own ways of playing)
     if (!signers.has(track)) signers.set(track, TC.ksw.signer(track));
     return signers.get(track)(bi, tick);
   };
@@ -256,7 +256,7 @@
       // keyswitches (ways of playing: P.M., dead …): a row right under the staff, under its lowest note (as between the
       // staff and the tab of a guitar part) - the lyrics and the dynamics below it
       // (only those with a text: staccato, tremolo … are signs at the notes)
-      if (track.ksw && !track.lh && TC.ksw && track.bars.some((b) => (b.ks || []).some((m) => TC.ksw.markText(TC.ksw.keyOf(track, m.k))))) {
+      if (track.kind === 'pitched' && !track.lh && TC.ksw && track.bars.some((b) => (b.ks || []).some((m) => TC.ksw.markText(TC.ksw.keyOf(track, m.k))))) {
         z.ksY = Math.max(6.0 * SP, ...bars.map((b) => lowestInk(b.parts[k]) + 1.6 * SP));
         // a row per group of ways of playing (muting, picking …), then one for slides / stops / release - only the rows
         // used, in the order of the profile: they do not cover each other (nor their lines)
@@ -264,7 +264,7 @@
         const used = new Set();
         track.bars.forEach((b) => (b.ks || []).forEach((m) => { const x = TC.ksw.keyOf(track, m.k); if (x && rowOf(x) && TC.ksw.markText(x)) used.add(rowOf(x)); }));
         const rows = [];
-        track.ksw.keys.forEach((x) => { const r = rowOf(x); if (r && used.has(r) && !rows.includes(r)) rows.push(r); });
+        TC.ksw.scoreKeys(track).forEach((x) => { const r = rowOf(x); if (r && used.has(r) && !rows.includes(r)) rows.push(r); });
         z.ksRow = new Map(rows.map((r, n) => [r, z.ksY + n * 1.5 * SP]));
         z.ksRowOf = (x) => z.ksRow.get(rowOf(x)) || z.ksY;
         z.ksY2 = z.ksY + Math.max(0, rows.length - 1) * 1.5 * SP; // (the lowest row)
@@ -1227,7 +1227,7 @@
     // playing that holds ("P.M.") with a dashed line to the next one and a hook at its end ("open": just ends it)
     for (const z of L.staves) {
       const tk = z.track;
-      if (!tk.ksw || tk.lh || !TC.ksw) continue;
+      if (tk.kind !== 'pitched' || tk.lh || !TC.ksw) continue;
       if (z.ksY === undefined) continue;
       const y = z.ksY, at = TC.score.tickOf(doc), spans = []; // (under the staff: the stroke marks ⊓ / V stay above it)
       for (const b of L.bars) {
@@ -1237,7 +1237,7 @@
           if (!k || !txt) return; // (staccato, tremolo …: signs at the notes, no text)
           // (a way of playing in the first row - "open" too; a slide, a stop, release in the row under it)
           const x = RD.tickX(b, m.t) - 0.4 * SP;
-          OS(b, z).push(`<text class="ks-mark${k.kind === 'art' ? '' : ' once'}" x="${f(x)}" y="${f(z.ksRowOf(k))}">${esc(txt)}</text>`);
+          OS(b, z).push(`<text class="ks-mark${k.kind === 'art' ? '' : ' once'}${k.noKey && !plain ? ' nokey' : ''}" x="${f(x)}" y="${f(z.ksRowOf(k))}">${esc(txt)}</text>`);
         });
       }
       // the lines of the ways of playing: from each to the next (in written order), over line breaks
@@ -1251,8 +1251,10 @@
       arts.forEach((a, n) => {
         if (!a.line || !a.txt) return;
         const next = arts.slice(n + 1).find((x) => x.g === a.g);
-        spans.push({ a: a.abs, e: next ? next.abs : at(doc.bars.length, 0), w: a.txt.length * 0.6 * SP + 0.4 * SP, y: a.y });
+        spans.push({ a: a.abs, e: next ? next.abs : at(doc.bars.length, 0), w: a.txt.length * 0.6 * SP + 0.4 * SP, y: a.y, g: a.g });
       });
+      // (its start and its end can be dragged - onto the notes, like the ends of a hairpin: data-ksh = which|track|start|group|end)
+      const grip = (sp, which) => `data-ksh="${which}|${esc(tk.id)}|${sp.a}|${esc(sp.g)}|${sp.e}"`;
       for (const sp of spans) {
         for (const s of L.systems) {
           const fb = L.bars[s.first], lb = L.bars[s.last], s0 = at(fb.i, 0), s1 = at(lb.i, lb.L);
@@ -1268,6 +1270,8 @@
           const x0 = xOf(a) + (a === sp.a ? sp.w : 0), x1 = xOf(e), o = staffOut[s.i][z.k], ly = sp.y - 0.35 * SP; // (in its own row)
           if (x1 - x0 > 0.5 * SP) o.push(line(x0, ly, x1, ly, 'ks-line'));
           if (e === sp.e) o.push(line(x1, ly - 0.6 * SP, x1, ly, 'ks-end')); // (the hook points up, to the staff)
+          if (!plain && a === sp.a) o.push(`<rect class="ks-grip" ${grip(sp, 's')} x="${f(x0 - sp.w - 0.2 * SP)}" y="${f(ly - 1.1 * SP)}" width="${f(sp.w + 0.4 * SP)}" height="${f(1.6 * SP)}"><title>${esc(TC.tr('Drag: where it starts'))}</title></rect>`);
+          if (!plain && e === sp.e) o.push(`<rect class="ks-grip" ${grip(sp, 'e')} x="${f(x1 - 0.6 * SP)}" y="${f(ly - 1.1 * SP)}" width="${f(1.2 * SP)}" height="${f(1.6 * SP)}"><title>${esc(TC.tr('Drag: where it ends'))}</title></rect>`);
         }
       }
     }

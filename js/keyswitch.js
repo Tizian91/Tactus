@@ -60,6 +60,8 @@
     ['legOff', 'Legato off', 'non leg.', 'art', 'legato', { def: true }], ['legOn', 'Legato on', 'legato', 'art', 'legato', { line: true }],
     ['slideUp', 'Slide up', 'sl. ↗', 'once'], ['slideDown', 'Slide down', 'sl. ↘', 'once'],
     ['slideUpDown', 'Slide up & down', 'sl. ↗↘', 'once'], ['pickSlide', 'Pick slide', 'p. sl.', 'once'],
+    ['bend', 'Bend', 'bend', 'once', '', { span: 'note' }], ['hammer', 'Hammer-on / pull-off', 'H/P', 'once', '', { span: 'note' }],
+    ['gVib', 'Vibrato', 'vib.', 'once', '', { span: 'note' }],
     ['slide1', 'Slide 1 (pre-intro)', 'sl. 1', 'once', '', { span: 'note' }], ['slide2', 'Slide 2 (pre-intro)', 'sl. 2', 'once', '', { span: 'note' }],
     ['slide3', 'Slide 3 (pre-intro)', 'sl. 3', 'once', '', { span: 'note' }],
     ['down', 'Downstroke', '↓', 'down'], ['up', 'Upstroke', '↑', 'up'],
@@ -191,10 +193,39 @@
     }
     return out;
   };
-  /** The key of a keyswitch of a track (its MIDI note), or null. */
+  // ---- Ways of playing without a VST (Rückmeldung 2026-12-01) ---------------------------------------------------------
+  // A melody track without a keyswitch profile has Tactus' own: the ways of playing of its instrument with no key - written
+  // in the score, played by Tactus' sounds (KS.SOUND), in MusicXML; nothing is sent to a VST. With a profile: its keys.
+  KS.BUILTIN = {
+    guitar: ['open', 'muted', 'half', 'dead', 'legOff', 'legOn', 'slideUp', 'slideDown', 'bend', 'hammer', 'gVib', 'stop'],
+    strings: ['sus', 'stacc', 'staccmo', 'tenuto', 'accented', 'marc', 'trem', 'legato', 'pizz'],
+    other: ['sus', 'stacc', 'staccmo', 'tenuto', 'accented', 'marc', 'trem', 'legato'],
+  };
+  const builtins = new Map();
+  /** Which of Tactus' own sets a track gets: a guitar / bass, bowed strings (sounds 40 … 51: pizz. too), all else. */
+  KS.builtinKind = (track) => (track.inst === 'guitar' || track.inst === 'bass' ? 'guitar' : track.program >= 40 && track.program <= 51 ? 'strings' : 'other');
+  /** The profile a track's ways of playing come from: its own (a VST's keys), else Tactus' own (no keys); a drum track: null. */
+  /** Tactus' own ways of playing for a track's instrument (no keys), or null (a drum track). */
+  KS.builtinOf = function (track) {
+    if (!track || track.kind !== 'pitched') return null;
+    const kind = KS.builtinKind(track);
+    if (!builtins.has(kind)) builtins.set(kind, { tpl: '', builtin: true, name: 'Tactus', c3: 60, noteShift: 0, poly: 0, init: [], keys: KS.BUILTIN[kind].map((id) => KS.catKey(id, '')) });
+    return builtins.get(kind);
+  };
+  KS.profile = function (track) {
+    if (!track || track.kind !== 'pitched') return null;
+    return track.ksw || KS.builtinOf(track);
+  };
+  /**
+   * The key of a keyswitch of a track (its MIDI note - null: none), or null. With a VST profile, a way of playing of
+   * Tactus' own the profile has no key for still holds (noKey: written, played by Tactus' sound, nothing sent) - a
+   * profile chosen later loses nothing written before it.
+   */
   KS.keyOf = (track, id) => {
-    const k = track && track.ksw && track.ksw.keys.find((x) => x.id === id);
-    return k ? Object.assign({ midi: KS.noteOf(k.note, track.ksw.c3) }, k) : null;
+    const p = KS.profile(track), k = p && p.keys.find((x) => x.id === id);
+    if (k) return Object.assign({ midi: KS.noteOf(k.note, p.c3) }, k);
+    const b = track && track.ksw && KS.builtinOf(track), o = b && b.keys.find((x) => x.id === id);
+    return o ? Object.assign({ midi: null, noKey: true }, o) : null;
   };
   /**
    * Is a way of playing "just the usual" - the start of a group whose others draw a line (let ring after P.M., legato
@@ -208,7 +239,15 @@
   /** The button text of a keyswitch (the note panel): its text, else its name. */
   KS.label = (k) => (k ? k.short || (TC.tr ? TC.tr(k.name) : k.name) : '');
   /** The keyswitches of a track that go into the score (ways of playing, slides, stops). */
-  KS.scoreKeys = (track) => (track && track.ksw ? track.ksw.keys.filter((k) => k.kind === 'art' || k.kind === 'once' || k.kind === 'event') : []);
+  KS.scoreKeys = (track) => {
+    const p = KS.profile(track), score = (k) => k.kind === 'art' || k.kind === 'once' || k.kind === 'event';
+    if (!p) return [];
+    const own = p.keys.filter(score);
+    if (!track.ksw) return own;
+    // a VST profile: its keys, then Tactus' own ways of playing it has none for (noKey - the panel marks them)
+    const ids = new Set(p.keys.map((k) => k.id));
+    return own.concat(KS.builtinOf(track).keys.filter((k) => score(k) && !ids.has(k.id)).map((k) => Object.assign({ noKey: true }, k)));
+  };
   /** Does the track strum with the VST's own stroke keys (then Tactus does not spread a stroke itself)? */
   KS.strums = (track) => !!(track && track.ksw && track.ksw.keys.some((k) => k.kind === 'down' || k.kind === 'up'));
 
@@ -281,18 +320,58 @@
    * ways of playing that hold there (in written order, bar by bar) - [] when none. Made once per drawing / export.
    */
   KS.signer = function (track) {
-    if (!track || !track.ksw || !track.ksw.keys.some((k) => k.sign)) return () => [];
+    const p = KS.profile(track); // (its keys and, with a VST profile, Tactus' own it has no key for)
+    if (!p || !KS.scoreKeys(track).some((k) => k.sign)) return () => [];
+    const ways = KS.ways(track);
+    return (bi, tick) => [...new Set(ways(bi, tick).map((k) => k.sign).filter(Boolean))];
+  };
+  /**
+   * The ways of playing at the notes of a track: waysAt(bi, tick) - those holding there (one per group, as written bar by
+   * bar) and a slide / bend … written right there ('once'). Made once per drawing / playing.
+   */
+  KS.ways = function (track) {
+    const p = KS.profile(track);
+    if (!p) return () => [];
     const starts = [], now = new Map(); // (per bar: the ways of playing holding at its start, by group)
-    const marks = (bi) => ((track.bars[bi] && track.bars[bi].ks) || []).map((m) => ({ t: m.t, k: KS.keyOf(track, m.k) })).filter((m) => m.k && m.k.kind === 'art');
+    const marks = (bi) => ((track.bars[bi] && track.bars[bi].ks) || []).map((m) => ({ t: m.t, k: KS.keyOf(track, m.k) })).filter((m) => m.k);
     for (let bi = 0; bi < track.bars.length; bi++) {
       starts.push(new Map(now));
-      marks(bi).forEach((m) => now.set(m.k.group || 'art', m.k));
+      marks(bi).forEach((m) => { if (m.k.kind === 'art') now.set(m.k.group || 'art', m.k); });
     }
     return (bi, tick) => {
-      const at = new Map(starts[bi] || now);
-      marks(bi).forEach((m) => { if (m.t <= tick) at.set(m.k.group || 'art', m.k); });
-      return [...new Set([...at.values()].map((k) => k.sign).filter(Boolean))];
+      const at = new Map(starts[bi] || now), once = [];
+      marks(bi).forEach((m) => {
+        if (m.k.kind === 'art' && m.t <= tick) at.set(m.k.group || 'art', m.k);
+        else if (m.k.kind === 'once' && m.t === tick) once.push(m.k);
+      });
+      return [...at.values()].concat(once);
     };
+  };
+  /**
+   * How Tactus' own sounds play a way of playing (js/audio.js AU.tone): dur - share of the note's length; vel - louder;
+   * mute - palm muted (1) / half (0.5): shorter, darker; dead - a short click; pluck - pizz.: short, plucked; vib -
+   * vibrato; bend - up a whole tone in the first part of the note; glide - slides in from so many semitones; soft - a
+   * hammer-on / pull-off (no new pick attack); legato - a little longer, into the next note.
+   */
+  KS.SOUND = {
+    muted: { mute: 1 }, half: { mute: 0.5 }, dead: { dead: true }, stacc: { dur: 0.5 }, staccmo: { dur: 0.25 }, spicc: { dur: 0.4 },
+    portato: { dur: 0.85 }, accented: { vel: 1.25 }, marc: { vel: 1.4, dur: 0.75 }, pizz: { pluck: true }, legato: { legato: true },
+    legOn: { legato: true }, gVib: { vib: true }, vib: { vib: true }, bend: { bend: 2 }, hammer: { soft: true }, slideUp: { glide: -3 },
+    slideDown: { glide: 3 }, slideUpDown: { glide: -3 }, pickSlide: { glide: 4 },
+  };
+  /** How the ways holding at a note change its sound: the KS.SOUND entries of those ways together ({} none). */
+  KS.soundOf = function (keys) {
+    const o = {};
+    for (const k of keys) {
+      const s = KS.SOUND[k.id];
+      if (!s) continue;
+      for (const [f, v] of Object.entries(s)) {
+        if (f === 'dur') o.dur = Math.min(o.dur || 1, v); // (the shortest share holds)
+        else if (f === 'vel') o.vel = (o.vel || 1) * v;
+        else o[f] = v;
+      }
+    }
+    return o;
   };
 
   // ---- Cubase expression maps (*.expressionmap) ----------------------------------------------------------------------

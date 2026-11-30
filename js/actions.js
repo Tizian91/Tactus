@@ -1594,7 +1594,31 @@
   const de = () => TC.getLang() === 'de';
   /** Where the next chord goes in bar i: the place chosen in the panel (a beat of the bar), else the bar start. */
   const chordGrid = () => TC.gridTicks(S.input); // (the places follow the note value of the panel)
-  const chordTick = (i) => (TC.score.chordSlots(S.doc, i, chordGrid()).includes(S.chordSlot) ? S.chordSlot : 0);
+  /** The first selected note in bar i (its place: where a chord / way of playing / … goes), or null. */
+  const selKey = () => [...S.selection].join();
+  A.slotNote = function (i) {
+    let best = null;
+    for (const id of S.selection) {
+      const h = TC.score.findNote(S.doc, id);
+      if (h && h.bar === i && (!best || h.ev.tick < best.ev.tick)) best = h;
+    }
+    return best;
+  };
+  /** The places of bar i to choose (panel: chords, way of playing): the beats of the note value, the chords - and the selected note's. */
+  A.slots = function (i) {
+    const list = TC.score.chordSlots(S.doc, i, chordGrid()), n = A.slotNote(i);
+    return n && !list.includes(n.ev.tick) ? list.concat(n.ev.tick).sort((a, b) => a - b) : list;
+  };
+  /**
+   * The place chosen in bar i: a note just selected - its place (Rückmeldung 2026-12-01: a chord / a way of playing goes
+   * right there); a place tapped in the panel since - that one; else the start of the bar.
+   */
+  A.slotOf = function (i) {
+    const n = A.slotNote(i);
+    if (n && S.chordSlotFor !== selKey()) return n.ev.tick;
+    return A.slots(i).includes(S.chordSlot) ? S.chordSlot : 0;
+  };
+  const chordTick = (i) => A.slotOf(i);
   const chordHint = (i, t) => {
     const x = TC.score.chordsIn(S.doc, i).find((c) => c.t === t);
     const where = tr('Bar {n}', { n: i + 1 }) + (t ? ', ' + TC.rhythm.countLabel(t, S.doc.bars[i].ts) : '');
@@ -1759,6 +1783,52 @@
     TC.ui.hint(d.from + ' ' + (b > a ? '<' : '>') + ' ' + d.to + ' – ' + tr('tap it in the score: change it, drag its ends'));
   };
   /**
+   * The next sign written after a place of a track (not one a hairpin reaches by itself): { abs, lvl } or null - where
+   * "Hairpin to the next sign" goes.
+   */
+  const nextSign = (track, abs) => TC.score.dynEvents(S.doc, track).marks.find((m) => !m.implied && m.abs > abs) || null;
+  /** The start of a hairpin to the next sign: the selected sign, else the place (first selected note); { bar, t, abs, track } or null. */
+  const wedgeStart = () => {
+    const sel = A.dynSelected();
+    if (sel && !sel.w) return { bar: sel.bar, t: sel.t, abs: TC.score.absTick(S.doc, sel.bar, sel.t), track: sel.track, sel };
+    const p = A.dynPlace();
+    return p && !p.bare ? { bar: p.bar, t: p.t, abs: p.abs, track: TC.curTrack() } : null;
+  };
+  /** The sign a hairpin to the next sign would reach from here (for the panel / menu: its level), or null. */
+  A.nextSignFrom = () => { const s = wedgeStart(); return s ? nextSign(s.track, s.abs) : null; };
+  /**
+   * Hairpin to the next sign (Rückmeldung 2026-12-01): from the selected sign (or the selected note) up to the next sign
+   * of the track - louder or softer, as the two levels say (p … f: <, f … p: >). One undo step; then selected (its
+   * round handles drag its ends).
+   */
+  A.wedgeToNext = function () {
+    const SC = TC.score, L = SC.DYN_LEVELS, s = wedgeStart();
+    if (!s) return TC.ui.hint(tr('Tap a dynamics sign (or a note) first: the hairpin starts there'));
+    const next = nextSign(s.track, s.abs);
+    if (!next) return TC.ui.hint(tr('No sign after this one - set the level the hairpin goes to first (e.g. f)'));
+    const from = SC.levelAt(S.doc, s.track, s.bar, s.t);
+    if (from === next.lvl) return TC.ui.hint(tr('The next sign is the same level ({v}) - no hairpin', { v: L[from] }));
+    const w = next.lvl > from ? 'cresc' : 'dim', len = next.abs - s.abs;
+    const tracks = s.sel ? selTracks(s.sel) : dynTracks();
+    tracks.forEach((tk) => TC.score.setDyn(S.doc, tk, s.bar, s.t, { w, len }));
+    S.wedgeDraft = null;
+    S.dynSel = { track: s.track.id, bar: s.bar, t: s.t, w: true };
+    S.selection.clear();
+    TC.commit();
+    TC.ui.hint(L[from] + ' ' + (w === 'cresc' ? '<' : '>') + ' ' + L[next.lvl] + ' – ' + tr('tap it in the score: change it, drag its ends'));
+  };
+  /** The menu of a dynamics sign (right click / held): a hairpin to the next sign, remove. */
+  A.dynMenu = function (x, y) {
+    const sel = A.dynSelected();
+    if (!sel || sel.w) return;
+    const next = A.nextSignFrom(), L = TC.score.DYN_LEVELS;
+    TC.menu.open([
+      { label: next ? tr('Hairpin to the next sign ({a} → {b})', { a: sel.d.v, b: L[next.lvl] }) : tr('Hairpin to the next sign'), raw: true, action: A.wedgeToNext, disabled: !next || L.indexOf(sel.d.v) === next.lvl },
+      '-',
+      { label: 'Remove', action: () => A.clearDyn('v') },
+    ], x, y);
+  };
+  /**
    * A handle of the selected sign / hairpin dragged to the place `abs` (js/interaction.js): 'v' the sign moves there,
    * 's' the hairpin starts there (its end stays; a level written at its start goes along), 'e' it ends there.
    */
@@ -1897,9 +1967,75 @@
     });
   };
   /** A keyswitch at the chosen place of the selected bar (a way of playing, a slide, a stop) - the same once more: it goes. */
+  /** The way of playing a group starts from (let ring, legato off …) - what ends a line of the group; or null. */
+  const ksDefault = (t, g) => TC.ksw.scoreKeys(t).find((x) => x.kind === 'art' && x.def && (x.group || '') === g) || null;
+  /** Put keyswitch id at the absolute place abs of track t (replacing one of its kind there); false: outside the score. */
+  const ksPut = (t, id, abs) => {
+    const q = TC.score.atAbs(S.doc, abs), k = TC.ksw.keyOf(t, id);
+    if (!q || !k || !t.bars[q.bar]) return false;
+    const same = (m) => { const o = TC.ksw.keyOf(t, m.k); return o && o.kind === k.kind && (k.kind !== 'art' || (o.group || '') === (k.group || '')); };
+    const bar = t.bars[q.bar];
+    bar.ks = (bar.ks || []).filter((m) => m.t !== q.tick || !same(m)).concat([{ t: q.tick, k: id }]).sort((a, b) => a.t - b.t);
+    return true;
+  };
+  /** Take the ways of playing of group g (kind 'art') from track t between the places lo and hi (lo included, hi not). */
+  const ksClear = (t, g, lo, hi) => {
+    const at = TC.score.tickOf(S.doc);
+    t.bars.forEach((bar, bi) => {
+      if (!bar.ks) return;
+      bar.ks = bar.ks.filter((m) => { const o = TC.ksw.keyOf(t, m.k), x = at(bi, m.t); return !(o && o.kind === 'art' && (o.group || '') === g && x >= lo && x < hi); });
+      if (!bar.ks.length) delete bar.ks;
+    });
+  };
+  /** The selected notes of the track being written (its hands) as a stretch: { lo, hi } (start of the first, end of the last), or null (fewer than two places). */
+  const selStretch = () => {
+    const tk = TC.curTrack(), at = TC.score.tickOf(S.doc), list = [];
+    for (const id of S.selection) {
+      const h = TC.score.findNote(S.doc, id);
+      if (!h || !TC.score.handsOf(S.doc, tk).includes(h.track)) continue;
+      const L = TC.barTicks(S.doc.bars[h.bar].ts);
+      list.push({ a: at(h.bar, h.ev.tick), e: at(h.bar, Math.min(L, h.ev.tick + h.ev.dur)) });
+    }
+    if (new Set(list.map((x) => x.a)).size < 2) return null;
+    return { lo: Math.min(...list.map((x) => x.a)), hi: Math.max(...list.map((x) => x.e)) };
+  };
+  /**
+   * Drag the start ('s') or the end ('e') of a way of playing's line (P.M. - - -┘ …; js/interaction.js): the line of group g
+   * from a0 to e0 of track tid now starts / ends at abs - its mark moves; the end: the mark that ends it (let ring …) moves,
+   * or is set (a line up to the end of the score); dragged to the end of the score: the line goes on to the end.
+   */
+  A.moveKsSpan = function (tid, g, which, a0, e0, abs) {
+    const t = S.doc.tracks.find((x) => x.id === tid), SC = TC.score;
+    if (!t || !TC.ksw) return;
+    const markAt = (x) => { const q = SC.atAbs(S.doc, x); return q && ((t.bars[q.bar] && t.bars[q.bar].ks) || []).find((m) => { const o = TC.ksw.keyOf(t, m.k); return m.t === q.tick && o && o.kind === 'art' && (o.group || '') === g; }); };
+    const start = markAt(a0);
+    if (!start) return;
+    if (which === 's') {
+      if (abs >= e0 || abs === a0) return;
+      ksClear(t, g, Math.min(a0, abs), Math.max(a0, abs) + (abs > a0 ? 0 : 1)); // (the start mark goes, and any in between)
+      ksPut(t, start.k, abs);
+    } else {
+      if (abs <= a0 || abs === e0) return;
+      const end = markAt(e0), def = ksDefault(t, g);
+      ksClear(t, g, a0 + 1, Math.max(e0, abs) + 1); // (the old end and any mark between: the line runs to the new end)
+      if (SC.atAbs(S.doc, abs)) ksPut(t, end ? end.k : def ? def.id : start.k, abs);
+    }
+    TC.commit();
+    TC.ui.hint(tr(which === 's' ? '{name} starts {where}' : '{name} ends {where}', { name: tr(TC.ksw.keyOf(t, start.k).name), where: placeText(SC.atAbs(S.doc, which === 'e' ? abs - 1 : abs), which === 'e') }));
+  };
   A.setKs = function (id) {
     const t = TC.curTrack(), i = curBar(), at = chordTick(i), k = TC.ksw.keyOf(t, id);
     if (!k || !t.bars[i]) return;
+    // a way of playing with a line (P.M., legato …) and several notes selected: over them - it starts at the first one and
+    // ends after the last one (the group's own way of playing then: let ring, legato off …)
+    const st = k.kind === 'art' && TC.ksw.hasLine(k) && selStretch(), def = st && ksDefault(t, k.group || '');
+    if (st && def) {
+      ksClear(t, k.group || '', st.lo, st.hi + 1);
+      ksPut(t, id, st.lo);
+      if (TC.score.atAbs(S.doc, st.hi)) ksPut(t, def.id, st.hi);
+      TC.commit();
+      return TC.ui.hint(tr('{name} over the selected notes - drag its ends in the score', { name: tr(k.name) }));
+    }
     // (one of a kind - a way of playing: one of its group - at a place)
     const same = (m) => { const o = TC.ksw.keyOf(t, m.k); return o && o.kind === k.kind && (k.kind !== 'art' || (o.group || '') === (k.group || '')); };
     const bar = t.bars[i], list = (bar.ks || []).filter((m) => m.t !== at || !same(m) || m.k === id);
@@ -2001,6 +2137,7 @@
   /** Where the next chord goes in the selected bar: a beat (tick). */
   A.setChordSlot = function (t) {
     S.chordSlot = Number(t) || 0;
+    S.chordSlotFor = selKey(); // (tapped with this selection: it holds over the selected note's place)
     TC.refresh();
   };
   /** Triads or seventh chords in the chord bar of the panel (a setting of this browser). */

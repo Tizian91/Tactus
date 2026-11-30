@@ -350,7 +350,12 @@
    * stays within 1/8 of it and the release within 1/3 of it, so a pad or strings come in on time at a slow tempo and
    * the chord before makes room (75 BPM: a pad swells in 0.1 s, not 0.4 s); without it (a tone tapped): as the sound is.
    */
-  AU.tone = function (pitch, t, dur, vel = 0.72, dest = null, track = null, beat = 0) {
+  /**
+   * how: a way of playing at the note (js/keyswitch.js KS.soundOf) - only Tactus' own sound follows it (a VST gets its
+   * keyswitch and plays it itself): palm muted / half (shorter, darker), dead (a short click), staccato … (shorter),
+   * accent (louder), pizz. (plucked), vibrato, bend, slide in, hammer-on (no new attack), legato (into the next note).
+   */
+  AU.tone = function (pitch, t, dur, vel = 0.72, dest = null, track = null, beat = 0, how = null) {
     if (!ensure()) return;
     // the chord pad: its own MIDI output only (if connected; else here), never the drums' output
     const toMidi = TC.midiOut && (track && track.ownPort ? !S.settings.midiOff && TC.midiOut.connected(track.midiOut) : TC.midiOut.trackActive(track) && !(track && track.synthOnly));
@@ -361,8 +366,24 @@
     const prog = track ? track.program : TC.MELODY_PROGRAM;
     const F = Object.assign({}, FAMILY[TC.soundFamily(prog)] || FAMILY.voice, SOUND[prog] || {});
     const out = AU.panOut(dest || master, track), hz = 440 * Math.pow(2, (pitch - 69) / 12);
-    const v = Math.max(0.05, Math.min(1.2, vel)) * F.gain * AU.trackGain(track);
-    dur = Math.max(0.08, dur);
+    let v = Math.max(0.05, Math.min(1.2, vel)) * F.gain * AU.trackGain(track);
+    const w = how || {};
+    if (w.dur) dur *= w.dur;
+    if (w.vel) v = Math.min(1.4 * F.gain, v * w.vel);
+    if (w.legato) dur *= 1.06;
+    if (w.mute) {
+      // palm muted: short, the string damped at once, the bright part gone (half muted: half as much)
+      dur = Math.min(dur, w.mute >= 1 ? 0.2 : 0.4);
+      F.sus *= 1 - 0.7 * w.mute;
+      F.tau = Math.max(0.03, F.tau * (1 - 0.6 * w.mute));
+      F.cut = (F.cut || 4) * (1 - 0.55 * w.mute);
+      if (F.fenv) F.fenv = { from: F.fenv.from * (1 - 0.5 * w.mute), to: F.fenv.to * (1 - 0.55 * w.mute), tau: F.fenv.tau };
+    }
+    if (w.dead) { dur = 0.05; v *= 0.55; F.sus = 0; F.tau = 0.02; F.cut = 1.2; F.fenv = null; } // (a click, hardly a tone)
+    if (w.pluck) { dur = Math.min(dur, 0.3); F.sus = 0; F.tau = 0.09; F.attack = 0.005; }
+    if (w.soft) { v *= 0.85; F.attack = Math.max(F.attack, 0.03); }
+    if (w.vib && !F.vib) F.vib = [5.5, 22, 0.12];
+    dur = Math.max(w.dead ? 0.04 : 0.08, dur);
     const end = t + dur, rel = beat > 0 ? Math.min(F.rel, Math.max(0.08, beat / 3)) : F.rel;
     // a short note does not wait for a slow attack (a pad's eighth would else swell after its end and break off);
     // playing: within 1/8 of a beat
@@ -402,6 +423,9 @@
       o.type = type;
       o.frequency.value = hz;
       o.detune.value = det;
+      // a slide into the note (from so many semitones away), a bend (up after the start, held)
+      if (w.glide) { o.detune.setValueAtTime(det + w.glide * 100, t); o.detune.linearRampToValueAtTime(det, t + Math.min(0.12, dur * 0.4)); }
+      if (w.bend) { o.detune.setValueAtTime(det, t + dur * 0.15); o.detune.linearRampToValueAtTime(det + w.bend * 100, t + dur * 0.5); }
       if (lfo) lfo.depth.connect(o.detune);
       og.gain.value = amp;
       o.connect(og);
@@ -493,7 +517,7 @@
         if (h.click) { if (h.t < tl.start || S.settings.metronome) AU.click(when, h.click, h.vel, cbus); } // (the click switched on / off while playing: heard at once; the count-in always)
         else if (h.ks !== undefined) { if (TC.midiOut && TC.midiOut.trackActive(h.trk)) TC.midiOut.note(h.ks, when, h.dur, 0.8, ctx, h.trk, true); } // (a keyswitch: MIDI only)
         else if (h.cc !== undefined) { if (TC.midiOut && TC.midiOut.trackActive(h.trk)) TC.midiOut.cc(h.cc, h.val, when, ctx, h.trk); } // (dynamics as a controller: MIDI only)
-        else if (h.pitch !== undefined) AU.tone(h.pitch, when, h.dur, h.vel, bus, h.trk, h.beat);
+        else if (h.pitch !== undefined) AU.tone(h.pitch, when, h.dur, h.vel, bus, h.trk, h.beat, h.how);
         else AU.hit(h.art, when, h.vel, h.choke, bus, h.trk);
       }
       until = h.t;

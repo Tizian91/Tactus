@@ -33,7 +33,7 @@
     <li><a href="#takte">7. Takte und Form</a>
       <ol><li><a href="#wiederholungen">Wiederholungen</a></li><li><a href="#spruenge">Sprünge (D.S., D.C., Coda)</a></li></ol></li>
     <li><a href="#melodie">8. Melodie schreiben</a>
-      <ol><li><a href="#melodie-setzen">Töne setzen</a></li><li><a href="#melodie-aendern">Ändern</a></li><li><a href="#tonleitern">Tonleitern</a></li><li><a href="#akkorde">Akkorde</a></li><li><a href="#liedtext">Liedtext</a></li><li><a href="#klavier">Klavier</a></li><li><a href="#akkordnoten">Akkorde setzen</a></li><li><a href="#noten-pruefen">Noten prüfen</a></li><li><a href="#keyswitch">Keyswitches</a></li></ol></li>
+      <ol><li><a href="#melodie-setzen">Töne setzen</a></li><li><a href="#melodie-aendern">Ändern</a></li><li><a href="#tonleitern">Tonleitern</a></li><li><a href="#akkorde">Akkorde</a></li><li><a href="#liedtext">Liedtext</a></li><li><a href="#klavier">Klavier</a></li><li><a href="#akkordnoten">Akkorde setzen</a></li><li><a href="#noten-pruefen">Noten prüfen</a></li><li><a href="#spielweisen">Spielweisen</a></li><li><a href="#keyswitch">Keyswitches</a></li></ol></li>
     <li><a href="#notenblatt">9. Notenblatt und PDF</a></li>
     <li><a href="#wiedergabe">10. Wiedergabe und Klang</a>
       <ol><li><a href="#verzoegerung">Verzögerung ausgleichen</a></li></ol></li>
@@ -645,6 +645,26 @@ Noten wandern als Ganzes, alles ist ein Rückgängig-Schritt. Einzeln: Note halt
 <p><b>Geprüfte Spuren:</b> die Melodien – eine linke Hand und Spuren, die meist Akkorde spielen (Begleitung), nicht. Bei mehreren Spuren lässt
 sich das im Abschnitt je Spur umschalten.</p>
 
+<h3 id="spielweisen">Spielweisen (P.M., Staccato, Bending …) – auch ohne VST</h3>
+<p>Jede Melodie-Spur hat <b>Spielweisen</b> – im Noten-Panel links unter <span class="ui">Spielweise</span>, auch ohne Keyswitch-Profil:</p>
+<ul>
+  <li><b>Gitarre, Bass:</b> let ring, P.M. (gedämpft), ½ M., Dead Notes, Legato, Slide ↗ / ↘, Bending, Hammer-on / Pull-off, Vibrato, Stop.</li>
+  <li><b>Andere Instrumente:</b> ord., Staccato, Staccatissimo, Tenuto, Akzent, Marcato, Tremolo, Legato – Streicher dazu Pizzicato.</li>
+</ul>
+<p><b>Wo:</b> eine Note antippen – ihre Stelle ist unter <span class="ui">Spielweise</span> (und bei <span class="ui">Akkorde</span>) schon gewählt, auch
+eine Sechzehntel zwischen den Schlägen. Ohne Note: Takt antippen und die Stelle wählen. Spielweisen mit Linie (P.M., ½ M., Dead, Legato)
+gelten bis zur nächsten ihrer Gruppe; <b>mehrere Noten ausgewählt</b>: P.M. genau über diese Noten (ab der ersten, nach der letzten wieder let ring).
+<b>Ziehen:</b> den Text am Anfang oder den Haken am Ende der gestrichelten Linie im Notenbild ziehen – sie rasten auf den Noten ein, wie die
+Enden einer Gabel.</p>
+<p><b>Klang:</b> Tactus spielt sie mit seinen Klängen – P.M. kurz und dumpf, ½ M. halb so stark, Dead Notes als Klick, Staccato halb so lang,
+Staccatissimo ein Viertel, Akzent / Marcato lauter, Pizzicato gezupft, Vibrato, Bending (einen Ganzton hoch), Slides gleiten in den Ton,
+Hammer-on ohne neuen Anschlag, Legato bindet. Ohne Keyswitch-Profil geht an ein VST keine Taste; mit Profil schickt Tactus seine Tasten
+(siehe unten), und das VST spielt die Spielweise selbst. MusicXML schreibt sie mit (Text bzw. Zeichen an den Noten).</p>
+<p><b>Mit Keyswitch-Profil</b> bleiben alle Spielweisen des Instruments da. Die, für die das Profil <b>keine Taste</b> hat (Iron 2 kennt z. B. kein Bending),
+sind im Panel und im Notenbild <span style="color:#1a9aa0"><b>türkis</b></span> – sie werden geschrieben und mit dem Tactus-Klang gespielt, ans VST geht
+nichts (nicht im PDF). So geht beim Wechsel des Profils nichts verloren. Eine Taste bekommt jede Spielweise in einem
+<a href="#keyswitch-profile">eigenen Profil</a> – dort stehen alle Spielweisen der Liste.</p>
+
 <h3 id="keyswitch">Keyswitches: Spielweisen eines Gitarren-VSTs (UJAM Iron 2 …)</h3>
 <p>Viele Instrument-VSTs wechseln die Spielweise über sehr tiefe Tasten (Keyswitches): gedämpft, Dead Notes, Slides, Ab- und
 Aufschlag … Tactus schreibt sie nicht als Noten, sondern als <b>Anweisung unter die Notenzeile</b> (z. B. „P.M. – – – –┘“) und schickt beim
@@ -773,6 +793,9 @@ Ohne Angabe spielt alles <i>mf</i> – wie bisher.</p>
   <li><b>Ändern:</b> ein Zeichen oder eine Gabel im Notenbild <b>antippen</b> – es wird farbig, oben im Noten-Panel steht, was es ist: eine
     andere Stufe, bei einer Gabel von / bis und Anfang / Ende der Zielnote, oder <span class="ui">Entfernen</span>. Mit dem Radierer
     angetippt, ist es gleich weg. Liegt ein Zeichen oder eine Gabel unter bzw. über einer Note, gewinnt beim Antippen die Note – das Zeichen tippst du daneben an.</li>
+  <li><b>Gabel bis zum nächsten Zeichen:</b> ein Zeichen (z. B. <i>p</i>) rechtsklicken – oder antippen und im Panel – <span class="ui">Gabel bis zum
+    nächsten Zeichen (p → f)</span>: von hier bis zum nächsten Zeichen der Spur, lauter oder leiser, wie die beiden Stufen es sagen. Geht auch von einer
+    ausgewählten Note aus. Danach die runden Griffe ziehen.</li>
   <li><b>Verschieben:</b> eine ausgewählte Gabel hat vorne und hinten einen runden <b>Anfasser</b> – ziehen, und Anfang bzw. Ende rasten an der
     nächsten Note, Pause oder am Taktende ein (eine gestrichelte Linie zeigt die Stelle). Ein Zeichen am Anfang der Gabel wandert mit; das
     Ende bleibt hinter dem Anfang. Ein ausgewähltes Zeichen (<i>p</i>, <i>f</i> …) ziehst du direkt am Zeichen, das Zielzeichen einer Gabel

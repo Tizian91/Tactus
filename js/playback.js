@@ -103,6 +103,14 @@
     // dynamics (ppp … fff, hairpins) of each track: how strongly it plays at a place (the notes stay as written)
     const dynOf = new Map(doc.tracks.map((tr) => [tr, TC.score.dynFactor(doc, tr)]));
     const loud = (v, f) => Math.min(1.2, v * f);
+    // the ways of playing at a melody note (P.M., staccato, bend …): how Tactus' own sound plays it (js/keyswitch.js)
+    const waysOf = new Map();
+    const howOf = (track, bi, tick) => {
+      if (!TC.ksw || track.kind !== 'pitched') return null;
+      if (!waysOf.has(track)) waysOf.set(track, TC.ksw.ways(track));
+      const s = TC.ksw.soundOf(waysOf.get(track)(bi, tick));
+      return Object.keys(s).length ? s : null;
+    };
     const sw = doc.meta.swing || 50, su = doc.meta.swingUnit || 8, st = (k) => TC.swingTick(k, sw, su); // swing / shuffle
     // repeats and endings written out (model.js playOrder): the same order as the MIDI export
     for (const o of TC.score.playBars(doc, from, to)) {
@@ -138,6 +146,8 @@
                 }
                 const sp = n.stroke && !own ? T.strum(ev, n) : 0;
                 const hit = { t: t0 + sp, pitch: n.pitch, dur: Math.max(0.05, t1 - t0 - sp - 0.02), vel: loud(T.velocity(n), df(bi, ev.tick)), trk: track, end: t1, beat: spt * TC.TPQ };
+                const how = howOf(track, src, ev.tick);
+                if (how) hit.how = how;
                 hits.push(hit);
                 sounding.set(key, hit);
                 continue;

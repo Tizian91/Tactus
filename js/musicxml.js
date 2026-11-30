@@ -208,7 +208,7 @@
           });
           (stops.get(i) || []).forEach((s) => (s.v ? dir(`<dynamics><${s.v}/></dynamics>`, s.x) : dir('<wedge type="stop" number="1"/>', s.x)));
           // keyswitches (ways of playing of the VST): their names above the staff (P.M., Dead, slide …)
-          if (TC.ksw && t.ksw) ((t.bars[i] && t.bars[i].ks) || []).forEach((m) => {
+          if (TC.ksw && t.kind === 'pitched') ((t.bars[i] && t.bars[i].ks) || []).forEach((m) => {
             const k = TC.ksw.keyOf(t, m.k);
             if (k && TC.ksw.markText(k)) o.push(`<direction placement="above"><direction-type><words>${esc(TC.ksw.markText(k))}</words></direction-type>${off(m.t)}${stf}</direction>`);
           });

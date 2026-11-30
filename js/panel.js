@@ -217,25 +217,35 @@
    */
   function melodyTrackRows(t) {
     const P = TC.pitch;
+    const lowName = (p) => P.stringName(p, de()) + (Math.floor(p / 12) - 1); // ("D2", "Es1")
     const opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(l)}</option>`;
-    // the range: a voice (soprano …) or the instrument's (guitar by its strings …) - what "Check notes" checks
-    const inst = t.inst || 'voice', rk = P.rangeKey(t), keys = P.rangesFor(inst);
-    const voices = (inst === 'voice' || inst === 'ensemble' ? opt('', tr('Any (no range)'), !rk) : '') +
+    // the range: a voice (soprano …), a guitar / bass by its strings (and tuning), a keyboard 88 / 61 keys - what "Check
+    // notes" checks; strings and winds: the instrument itself is the range
+    const inst = t.inst || 'voice', rk = P.rangeKey(t), keys = inst === 'ensemble' ? [] : P.rangesFor(inst);
+    const voices = (inst === 'voice' ? opt('', tr('Any (no range)'), !rk) : '') +
       keys.map((k) => opt(k, de() ? P.range(k).de : P.range(k).en, rk === k)).join('');
+    const strung = inst === 'guitar' || inst === 'bass', tun = P.cleanTuning(t.tuning) || { drop: false, down: 0 };
+    const downs = Array.from({ length: P.TUNE_DOWN_MAX + 1 }, (x, k) => opt(k, k === 0 ? tr('as usual') : tr(k === 1 ? '{n} semitone lower' : '{n} semitones lower', { n: k }), tun.down === k)).join('');
+    const tuning = strung ? `<div class="row"><label>${tr('Tuning')}</label><select data-action="setTrackDrop" class="narrow">
+        ${opt('0', tr('Standard'), !tun.drop)}${opt('1', 'Drop', tun.drop)}</select><select data-action="setTrackDown">${downs}</select></div>
+      <p class="hint tight">${esc(P.tuningName(t, de()))}: ${esc(P.stringsText(t, de()))} · ${tr('lowest tone')} ${esc(lowName(P.strings(t)[0]))}</p>` : '';
     const clefs = Object.keys(P.CLEFS).map((k) => opt(k, de() ? P.CLEFS[k].de : P.CLEFS[k].en, t.clef === k)).join('');
     const listed = TC.MELODY_SOUNDS.some(([, , l]) => l.some(([p]) => p === t.program));
     const sounds = (listed ? '' : opt(t.program, TC.soundName(t.program, de()), true)) + TC.MELODY_SOUNDS.map(([en, dname, list]) =>
       `<optgroup label="${esc(de() ? dname : en)}">` + list.map(([p, sen, sde]) => opt(p, de() ? sde : sen, p === t.program)).join('') + '</optgroup>').join('');
     // piano (two staves): no voice range; the clef is the one of the staff being written
     const piano = TC.score.isPiano(S.doc, t);
-    // the instrument: how chords are written for it (its sound below is free)
-    const insts = (TC.accomp ? TC.accomp.INSTRUMENTS : []).map((x) => opt(x.id, de() ? x.de : x.en, (t.inst || 'voice') === x.id)).join('');
+    // the instrument (AC.PRESETS): clef, range and how chords are written - strings and winds grouped; its sound below is free
+    const AC = TC.accomp, cur = AC ? AC.presetOf(t) : null, nm = (x) => (de() ? x.de : x.en);
+    const insts = AC ? AC.PRESETS.filter((x) => !x.group).map((x) => opt(x.id, nm(x), cur === x)).join('') +
+      Object.keys(AC.GROUPS).map((g) => `<optgroup label="${esc(nm(AC.GROUPS[g]))}">${AC.PRESETS.filter((x) => x.group === g).map((x) => opt(x.id, nm(x), cur === x)).join('')}</optgroup>`).join('') : '';
     return `<div class="row"><label>${tr('Instrument')}</label><select data-action="setTrackInstrument">${insts}</select></div>
-      <p class="hint tight">${tr('How chords are written for it (guitar: grips, bass: the root …). The sound is free.')}</p>
+      <p class="hint tight">${tr('Sets the clef, the range (Check notes) and how chords are written (guitar: grips, bass: the root, choir: four parts …). The sound is free.')}</p>
       <div class="row"><label>${tr('Sound')}</label><select data-action="setTrackProgram">${sounds}</select></div>
       ${check('togglePiano', piano, tr('Two staves (piano: right and left hand)'))}
       ${piano ? `<p class="hint tight">${tr(t.lh ? 'You are writing the left hand (lower staff). Tap the upper staff for the right hand.' : 'You are writing the right hand (upper staff). Tap the lower staff for the left hand.')}</p>` : ''}
-      ${piano || !keys.length ? '' : `<div class="row"><label>${tr(inst === 'voice' ? 'Voice' : 'Range')}</label><select data-action="setTrackVoice">${voices}</select></div>`}
+      ${piano || !keys.length ? '' : `<div class="row"><label>${tr(inst === 'voice' ? 'Voice' : strung ? 'String count' : 'Range')}</label><select data-action="setTrackVoice">${voices}</select></div>`}
+      ${piano ? '' : tuning}
       <div class="row"><label>${tr(piano ? (t.lh ? 'Clef (lower staff)' : 'Clef (upper staff)') : 'Clef')}</label><select data-action="setTrackClef">${clefs}</select></div>`;
   }
   /** Melody track: its scale from the selected bar on (a change here) - in the panel, next to the bar it belongs to. */
@@ -696,13 +706,9 @@
       mixRows(t.id, Number.isInteger(t.volume) ? t.volume : 100, 127, t.pan, 'track') +
       (midi ? `<div class="mix-row"><span class="mix-lab">${tr('Plays on')}</span><select data-action="setOutputOf">${outputOptions(t, (v) => t.id + '|' + v)}</select></div>` : '') +
       '</div>';
-    const art = TC.drums.byId(S.input.art);
     return `<section><h3>${tr('Tracks')}</h3>
       <div class="mixer">${masterStrip()}${ts.map(strip).join('')}${padStrip()}</div>
-      <div class="btn-row">${btn('addTrack', undefined, '+ ' + tr('Track'), false, tr('Add a track with the whole drum kit'))}
-        ${art ? btn('addTrackFor', undefined, '+ ' + esc(tr('Track for {name}', { name: TC.drums.elName(art) })), false, tr('A track only for the selected instrument, on one line')) : ''}
-        ${btn('addMelody', undefined, '+ ' + tr('Melody'), false, tr('A melody track (singing voice): notes with pitches, a scale'))}
-        ${btn('addPiano', undefined, '+ ' + tr('Piano'), false, tr('Two staves: right hand (treble clef), left hand (bass clef)'))}</div>
+      <div class="btn-row">${btn('addTrackMenu', undefined, '+ ' + tr('Track…'), false, tr('Drums, a percussion instrument on one line, or an instrument with tones (voice, guitar, bass, piano …)'))}</div>
       <p class="hint tight">${esc(tr('Instrument, writing and sound of the track being written: panel "Bar · score" → Track.'))}</p>
       ${many ? `<p class="hint tight">${tr('Click into a staff or on a name: you write into that track. Playback plays all tracks (hidden ones too) except the muted ones.')}</p>` : ''}
     </section>`;
@@ -1083,7 +1089,7 @@
     }
     const cur = TC.curTrack(), curBar = S.selBar !== null && cur.bars[S.selBar];
     const keyS = JSON.stringify([S.selBar, S.selBarEnd, S.selBar !== null && S.doc.bars[S.selBar], S.selBar !== null && !!(S.doc.bars[S.selBar + 1] || {}).lineBreak, S.doc.meta, lang,
-      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
+      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
       S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
     if ((force || keyS !== lastSet) && !(!force && typing(setRoot))) {
       lastSet = keyS;

@@ -281,13 +281,14 @@
     if (TC.drums.ownKit(t) && !kit.has(S.input.art)) S.input.art = [...kit][0];
   }
   /** A new track only for the selected instrument (one line, named after it), e.g. a snare part. */
-  A.addTrackFor = function () {
-    const art = TC.drums.byId(S.input.art);
+  A.addTrackFor = function (id) {
+    const art = TC.drums.byId(id !== undefined && id !== null && id !== '' ? Number(id) : S.input.art);
     if (!art) return;
     const t = TC.score.addTrack(S.doc, TC.score.freeTrackName(S.doc, TC.drums.elName(art)), TC.curTrack());
     if (TC.curTrack().kind === 'drums') t.midiOut = TC.curTrack().midiOut; // (the same drum VST)
     t.kit = [art.id];
     t.oneLine = true;
+    S.input.art = art.id; // (writing into it: its instrument)
     S.trackId = t.id;
     S.selection.clear();
     TC.commit();
@@ -458,18 +459,25 @@
     TC.commit();
     TC.ui.hint(tr(on ? 'Two staves: tap the lower one to write the left hand' : 'One staff again'));
   };
-  /**
-   * Melody track being written: its instrument (how chords are written for it - its sound stays free). A sound and a
-   * clef that fit it are set once (both can be changed after); a range (soprano …) only for a voice.
-   */
-  A.setTrackInstrument = function (v) {
-    const t = TC.curTrack(), def = TC.accomp && TC.accomp.inst(v);
-    if (!t || t.kind !== 'pitched' || !def) return;
-    const piano = TC.score.isPiano(S.doc, t);
-    t.inst = v;
+  /** An instrument entry (js/accomp.js AC.PRESETS) put on a melody track: how chords are written, sound, clef, range. */
+  function applyPreset(t, def, piano) {
+    const was = t.inst;
+    t.inst = def.inst;
     t.program = def.program;
     if (!piano) t.clef = def.clef;
-    if (!TC.pitch.rangeFits(t.voice, v)) t.voice = ''; // (a range of the instrument before: gone - its own default holds)
+    if (def.range) t.voice = def.range;
+    else if (!TC.pitch.rangeFits(t.voice, def.inst) || def.inst === 'ensemble') t.voice = ''; // (a range of the instrument before: gone)
+    if (was !== def.inst) delete t.tuning; // (a tuning belongs to the guitar / bass it was set for)
+  }
+  /**
+   * Melody track being written: its instrument (AC.PRESETS - clef, range and how chords are written; older ids of
+   * AC.INSTRUMENTS work too). A sound and a clef that fit it are set once (both can be changed after).
+   */
+  A.setTrackInstrument = function (v) {
+    const t = TC.curTrack(), AC = TC.accomp;
+    const def = AC && (AC.preset(v) || (AC.inst(v) && Object.assign({ inst: v }, AC.inst(v))));
+    if (!t || t.kind !== 'pitched' || !def) return;
+    applyPreset(t, def, TC.score.isPiano(S.doc, t));
     sync(t);
     TC.commit();
     TC.ui.hint(tr('Instrument: {name} - a sound and a clef that fit it (both can be changed)', { name: de() ? def.de : def.en }));
@@ -498,6 +506,81 @@
     t.voice = TC.pitch.rangeFits(v, t.inst || 'voice') ? v : '';
     if (TC.pitch.VOICES[t.voice]) t.clef = TC.pitch.VOICES[t.voice].clef; // (an instrument keeps its clef)
     TC.commit();
+  };
+  /**
+   * Guitar / bass being written: its tuning - which: 'drop' ('1' the lowest string a whole tone lower, '0' not) or 'down'
+   * (every string that many semitones lower). Saved with the track; "Check notes" reads its range from it.
+   */
+  A.setTrackTuning = function (which, v) {
+    const t = TC.curTrack();
+    if (!t || t.kind !== 'pitched' || (t.inst !== 'guitar' && t.inst !== 'bass')) return;
+    const now = TC.pitch.cleanTuning(t.tuning) || { drop: false, down: 0 };
+    if (which === 'drop') now.drop = v === true || v === '1';
+    else if (which === 'down') now.down = Math.round(Number(v) || 0);
+    const clean = TC.pitch.cleanTuning(now);
+    if (clean) t.tuning = clean;
+    else delete t.tuning;
+    TC.commit();
+    TC.ui.status(`${tr('Tuning')}: ${TC.pitch.tuningName(t, de())} (${TC.pitch.stringsText(t, de())})`);
+  };
+  A.setTrackDrop = (v) => A.setTrackTuning('drop', v);
+  A.setTrackDown = (v) => A.setTrackTuning('down', v);
+
+  /**
+   * A new melody track with an instrument (AC.PRESETS: clef, range, how chords are written) after the one being written;
+   * voice: a voice range (soprano …) for singing. A piano: A.addPiano.
+   */
+  A.addInstrument = function (id, voice) {
+    const def = TC.accomp && TC.accomp.preset(id);
+    if (!def) return;
+    const vdef = voice && TC.pitch.VOICES[voice];
+    const name = vdef ? (de() ? vdef.de : vdef.en) : de() ? def.de : def.en;
+    const t = TC.score.addTrack(S.doc, TC.score.freeTrackName(S.doc, name), TC.curTrack(), 'pitched');
+    applyPreset(t, def, false);
+    if (vdef) { t.voice = voice; t.clef = vdef.clef; }
+    S.trackId = t.id;
+    S.selection.clear();
+    TC.commit();
+    TC.ui.hint(tr('Track "{name}" added - you are writing into it now', { name: t.name }));
+  };
+  /** A new drum track with the whole kit (named "Drums", no questions - rename it later). */
+  A.addDrumKit = function () {
+    const t = TC.score.addTrack(S.doc, TC.score.freeTrackName(S.doc, tr('Drums')), TC.curTrack());
+    if (TC.curTrack().kind === 'drums') Object.assign(t, { midiOut: TC.curTrack().midiOut, kitPreset: TC.curTrack().kitPreset }); // (the same drum VST, the same kit)
+    S.trackId = t.id;
+    S.selection.clear();
+    TC.commit();
+    TC.ui.hint(tr('Track "{name}" added - you are writing into it now', { name: t.name }));
+  };
+  /**
+   * The menu of "+ Track…": drums & percussion (the whole kit, or one instrument on one line), instruments with tones
+   * (AC.PRESETS - voice by its range, strings and winds in submenus, a piano on two staves).
+   */
+  A.addTrackMenu = function () {
+    const AC = TC.accomp, P = TC.pitch, D = TC.drums;
+    const b = document.querySelector('[data-action="addTrackMenu"]'), r = b ? b.getBoundingClientRect() : { left: 100, bottom: 100 };
+    const name = (x) => (de() ? x.de : x.en);
+    // one instrument of the kit per drum (its usual sound): snare, cowbell, shaker …
+    const seen = new Set(), perc = [];
+    TC.DRUM_ARTS.forEach((a) => {
+      if (seen.has(a.el)) return;
+      seen.add(a.el);
+      const main = TC.DRUM_ARTS.find((x) => x.el === a.el && x.def) || a;
+      perc.push({ label: D.elName(main), action: () => A.addTrackFor(main.id) });
+    });
+    const inst = (id) => { const d = AC.preset(id); return { label: name(d), action: () => A.addInstrument(id) }; };
+    const group = (g) => ({ label: name(AC.GROUPS[g]), submenu: AC.PRESETS.filter((x) => x.group === g).map((x) => inst(x.id)) });
+    TC.menu.open([
+      { label: 'Drums & percussion', disabled: true },
+      { label: 'Drums (whole kit)', action: A.addDrumKit },
+      { label: 'Percussion (one line)', submenu: perc },
+      '-',
+      { label: 'Instruments with tones', disabled: true },
+      { label: name(AC.preset('voice')), submenu: Object.keys(P.VOICES).map((v) => ({ label: name(P.VOICES[v]), action: () => A.addInstrument('voice', v) })) },
+      inst('choir'), inst('guitar'), inst('bass'),
+      { label: 'Piano (two staves)', action: A.addPiano },
+      inst('keys'), group('strings'), group('winds'),
+    ], r.left, r.bottom + 2);
   };
   /**
    * Melody track: scale from the selected bar on (bar 1: the whole track) - root as a pitch class

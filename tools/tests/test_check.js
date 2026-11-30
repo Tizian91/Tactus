@@ -54,7 +54,26 @@ module.exports = function (T) {
     CK.rangeOf(doc, { kind: 'pitched', inst: 'ensemble' })],
   [[60, 81], 'gtr6', [35, 88], [28, 67], 'piano', null]);
   T.eq('a range of another instrument does not hold (soprano on a guitar: its default)', CK.rangeOf(doc, { kind: 'pitched', inst: 'guitar', voice: 'soprano' }).key, 'gtr6');
-  T.eq('ranges offered: voices for a voice, strings for a guitar', [P.rangesFor('voice')[0], P.rangesFor('guitar')], ['soprano', ['gtr6', 'gtrDropD', 'gtr7', 'gtr8']]);
+  T.eq('ranges offered: voices for a voice, strings for a guitar', [P.rangesFor('voice')[0], P.rangesFor('guitar')], ['soprano', ['gtr6', 'gtr7', 'gtr8']]);
+
+  // tuning of a guitar / bass: Drop, so many semitones lower - its strings, its name, the range from its lowest string
+  const gt = (tuning, voice = 'gtr6', inst = 'guitar') => ({ kind: 'pitched', inst, voice, tuning });
+  T.eq('tuning: the strings of standard, Drop D, D standard, Drop C (German names)', [gt(null), gt({ drop: true }), gt({ down: 2 }), gt({ drop: true, down: 2 })].map((t) => P.stringsText(t, true)),
+    ['E A D G H E', 'D A D G H E', 'D G C F A D', 'C G C F A D']);
+  T.eq('tuning: names (German / English)', [P.tuningName(gt(null), true), P.tuningName(gt({ drop: true }), true), P.tuningName(gt({ down: 1 }), true), P.tuningName(gt({ down: 1 }), false), P.tuningName(gt({ drop: true, down: 4 }), false), P.tuningName(gt({ down: 0 }, 'gtr7'), true)],
+    ['Standard', 'Drop D', 'Es-Standard', 'E♭ standard', 'Drop B♭', 'Standard']);
+  T.eq('tuning: "Check notes" checks from the lowest string as tuned (Drop C six strings, 5-string bass tuned a semitone lower)',
+    [CK.rangeOf(doc, gt({ drop: true, down: 2 })).range, CK.rangeOf(doc, gt({ down: 1 }, 'bass5', 'bass')).range], [[36, 84], [22, 66]]);
+  T.eq('tuning: kept only when it is one (standard: none), at most 6 semitones lower', [P.cleanTuning({ drop: false, down: 0 }), P.cleanTuning({ down: 9 }), P.cleanTuning({ drop: 1 }), P.cleanTuning('x')], [null, { drop: false, down: 6 }, { drop: true, down: 0 }, null]);
+  const old = TC.normalizeDoc({ bars: [{}], tracks: [{ kind: 'pitched', inst: 'guitar', voice: 'gtrDropD' }, { kind: 'pitched', inst: 'bass', tuning: { down: 2 } }, { kind: 'pitched', inst: 'voice', tuning: { down: 2 } }] });
+  T.eq('loading: an older "6 strings, Drop D" becomes 6 strings + Drop; a tuning stays with a guitar / bass only', old.tracks.map((t) => [t.voice || '', t.tuning || null]),
+    [['gtr6', { drop: true, down: 0 }], ['', { drop: false, down: 2 }], ['', null]]);
+
+  // the instruments to choose: what a track is (strings / winds by their range, an ensemble by its sound, a synth = keyboard)
+  const AC = TC.accomp;
+  T.eq('instruments: a track and its entry', [{ inst: 'guitar' }, { inst: 'pad' }, { inst: 'ensemble', voice: 'cello' }, { inst: 'ensemble', program: 52 }, { inst: 'ensemble', program: 61 }, { inst: 'ensemble', program: 48 }, {}].map((t) => AC.presetOf(t).id),
+    ['guitar', 'keys', 'cello', 'choir', 'brass', 'strings', 'voice']);
+  T.ok('instruments: each entry has its clef, a known range, a known way of writing chords', AC.PRESETS.every((x) => P.CLEFS[x.clef] && (!x.range || P.RANGES[x.range]) && TC.INSTRUMENTS.includes(x.inst)));
 
   // which tracks
   const acc = SC.addTrack(doc, 'Gitarre', mel, 'pitched');

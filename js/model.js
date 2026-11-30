@@ -481,6 +481,10 @@
         out.scaleGuide = TC.GUIDES.includes(t.scaleGuide) ? t.scaleGuide : 'mark';
         if (t.lh) out.lh = true;
         out.inst = TC.INSTRUMENTS.includes(t.inst) ? t.inst : TC.instFromProgram(out.program, !!t.lh);
+        // a guitar / bass: its tuning (Drop D, D standard …); older scores had "6 strings, Drop D" as a range of its own
+        if (t.voice === 'gtrDropD') out.voice = 'gtr6';
+        const tun = (out.inst === 'guitar' || out.inst === 'bass') && TC.pitch ? TC.pitch.cleanTuning(t.voice === 'gtrDropD' ? Object.assign({}, t.tuning, { drop: true }) : t.tuning) : null;
+        if (tun) out.tuning = tun;
         // keyswitches of its VST (js/keyswitch.js) - kept with the score
         if (t.ksw) { const k = TC.ksw ? TC.ksw.clean(t.ksw) : JSON.parse(JSON.stringify(t.ksw)); if (k) out.ksw = k; }
       }

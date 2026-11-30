@@ -87,6 +87,15 @@ module.exports = function (T) {
     [[['Piano', false, 'treble', 'keys'], ['Melody', true, 'bass', 'keys'], ['Lead', false, 'treble8', 'guitar']], ['0:3840:43+50'], { l: 4, a: 0, id: 'major' }, 1, ['0:3840:52']]);
   T.ok('piano: the score knows the two staves as one instrument', SC.isPiano(pd, pd.tracks[0]) && SC.leftHand(pd, pd.tracks[0]) === pd.tracks[1]);
   T.eq('only the parts asked for', XI.toScore(ps, { parts: [1] }).doc.tracks.map((t) => t.name), ['Lead']);
+  // the tuning of the tablature (Guitar Pro: <staff-tuning>, lowest string = line 1) - Drop C on six strings, a 5-string bass a semitone lower
+  const tunXml = (id, prog, strings) => ({ id, head: `<score-part id="${id}"><part-name>${id}</part-name><midi-instrument id="${id}-I1"><midi-program>${prog}</midi-program></midi-instrument></score-part>`,
+    body: `<measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>TAB</sign><line>5</line></clef>
+      <staff-details number="2"><staff-lines>${strings.length}</staff-lines>${strings.map(([st, oct, al], k) => `<staff-tuning line="${k + 1}"><tuning-step>${st}</tuning-step>${al ? `<tuning-alter>${al}</tuning-alter>` : ''}<tuning-octave>${oct}</tuning-octave></staff-tuning>`).join('')}</staff-details></attributes>
+      ${pn('C', 3, 4, 1, '<staff>1</staff>')}</measure>` });
+  const tun = XI.toScore(XI.parse(score([tunXml('Gtr', 30, [['C', 2], ['G', 2], ['C', 3], ['F', 3], ['A', 3], ['D', 4]]), tunXml('Bs', 34, [['B', 0, -1], ['E', 1, -1], ['A', 1, -1], ['D', 2, -1], ['G', 2, -1]]), tunXml('Open', 26, [['D', 2], ['G', 2], ['D', 3], ['G', 3], ['B', 3], ['D', 4]])]))).doc.tracks;
+  T.eq('tuning from the tablature: Drop C (6 strings), 5-string bass a semitone lower, open G left as standard',
+    tun.map((t) => [t.voice || '', t.tuning || null, TC.pitch.stringsText(t, true)]),
+    [['gtr6', { drop: true, down: 2 }, 'C G C F A D'], ['bass5', { drop: false, down: 1 }, 'B Es As Des Ges'], ['', null, 'E A D G H E']]);
 
   // ---- an upbeat (a short first bar): its notes at the end of a full bar; time signature changes carry on ----
   const uBody = `<measure number="0" implicit="yes"><attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes>${pn('C', 5, 1, 1)}</measure>

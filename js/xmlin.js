@@ -187,8 +187,14 @@
               else if (!s.clef) s.clef = cl;
             }
             for (const sd of kids(el, 'staff-details')) {
-              // (a staff of six / four lines with a tab clef is the tablature; tablature by its <staff-tuning> too)
-              if (kid(sd, 'staff-tuning')) staff(parseInt(sd.attrs.number || '1', 10)).tab = true;
+              // (a staff of six / four lines with a tab clef is the tablature; tablature by its <staff-tuning> too - the
+              // tuning of its strings, lowest first: Drop D, D standard … for the guitar / bass)
+              const tun = kids(sd, 'staff-tuning');
+              if (!tun.length) continue;
+              staff(parseInt(sd.attrs.number || '1', 10)).tab = true;
+              const ps = tun.map((x) => ({ line: parseInt(x.attrs.line || '0', 10), p: STEP[txt(x, 'tuning-step').toUpperCase()] }))
+                .map((x, k) => (x.p === undefined ? null : { line: x.line || k + 1, p: 12 * (num(tun[k], 'tuning-octave', 2) + 1) + NAT[x.p] + Math.round(num(tun[k], 'tuning-alter', 0)) }));
+              if (ps.every(Boolean) && !part.strings) part.strings = ps.sort((a, b) => a.line - b.line).map((x) => x.p);
             }
             const k = kid(el, 'key');
             if (k && num(k, 'fifths') !== null) {
@@ -355,6 +361,26 @@
     return { tracks: [track], notes: count };
   }
 
+  /**
+   * A guitar / bass gets the strings and tuning of its tablature (lowest string first): its number of strings, Drop and
+   * how many semitones lower (js/pitch.js) - when the strings are a standard tuning, dropped and / or tuned down; a
+   * tuning Tactus has no name for (open G …) is left as standard.
+   */
+  function tuneFrom(track, strings) {
+    const P = TC.pitch;
+    if (!P || !P.STRINGS || (track.inst !== 'guitar' && track.inst !== 'bass')) return;
+    const key = (track.inst === 'guitar' ? { 6: 'gtr6', 7: 'gtr7', 8: 'gtr8' } : { 4: 'bass4', 5: 'bass5', 6: 'bass6' })[strings.length];
+    const base = key && P.STRINGS[key];
+    if (!base) return;
+    const down = base[base.length - 1] - strings[strings.length - 1];
+    const drop = strings[0] === base[0] - down - 2;
+    const fits = down >= 0 && down <= P.TUNE_DOWN_MAX && strings.every((p, i) => p === base[i] - down - (drop && i === 0 ? 2 : 0));
+    if (!fits) return;
+    track.voice = key;
+    const t = P.cleanTuning({ drop, down });
+    if (t) track.tuning = t;
+  }
+
   /** One melody part -> a melody track (two staves: a piano - the second its left hand). */
   function melodyTracks(doc, song, part) {
     const SC = TC.score, staves = part.staves.filter((s) => !s.tab || part.staves.every((x) => x.tab));
@@ -372,6 +398,7 @@
       if (piano && si === 0) track.inst = 'keys';
       const ps = s.events.map((e) => e.pitch).sort((a, b) => a - b), mid = ps.length ? ps[ps.length >> 1] : 64;
       track.clef = s.clef || (si === 1 || mid < 55 ? 'bass' : 'treble');
+      if (si === 0 && part.strings) tuneFrom(track, part.strings);
       if (key0) track.scale = XI.scaleOf(key0.fifths, key0.mode);
       part.keys.forEach((k) => { if (k.bar > 0 && track.bars[k.bar]) track.bars[k.bar].scale = XI.scaleOf(k.fifths, k.mode); });
       // voices: in the order they come in this staff - the first is voice 1, every other one voice 2

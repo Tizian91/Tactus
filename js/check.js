@@ -51,8 +51,10 @@
   CK.rangeOf = function (doc, track) {
     const up = SC().instrumentOf(doc, track);
     const key = SC().isPiano(doc, up) ? 'piano' : P().rangeKey(up);
-    const r = key && P().range(key);
-    return r ? { key, range: r.range } : null;
+    if (!key) return null;
+    // (a guitar / bass: from its lowest string as tuned - Drop D, D standard … - to its last fret)
+    const range = key === 'piano' ? P().range('piano').range : P().trackRange(up);
+    return range ? { key, range } : null;
   };
 
   /**

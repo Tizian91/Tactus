@@ -392,10 +392,27 @@ Abspielen, Cursor und MIDI-Export folgen den Sprüngen.</p>
 <!-- ================================================================================= -->
 <h2 id="melodie">8. Melodie schreiben</h2>
 <p>Beim Songschreiben eine Gesangsmelodie aus dem Kopf festhalten: Tactus kennt die Tonleiter, du tippst nur auf die Linie.
-Neue Spur: Panel <span class="ui">Takt · Stück → Spur → Mischpult… → + Melodie</span>. Sie startet mit Violinschlüssel, C-Dur und einem
-Stimmen-Klang – einstellen musst du nichts. Wer will, wählt darunter <span class="ui">Klang</span> (Gesang, Klavier, Gitarre, Bass,
-Streicher, Synth …), <span class="ui">Stimmlage</span> (setzt den passenden Schlüssel), <span class="ui">Schlüssel</span> und
-<span class="ui">Tonleiter</span>.</p>
+Neue Spur: Panel <span class="ui">Takt · Stück → Spur → Mischpult… → + Spur…</span> und das Instrument wählen. Sie startet mit dem passenden
+Schlüssel, Umfang und Klang in der Tonleiter des Stücks – einstellen musst du nichts. Wer will, ändert darunter <span class="ui">Klang</span>,
+<span class="ui">Stimmlage</span> (setzt den passenden Schlüssel), <span class="ui">Schlüssel</span> und <span class="ui">Tonleiter</span>.</p>
+<h3 id="spur-neu">Neue Spur: das Menü „+ Spur…“</h3>
+<table>
+  <tr><th>Gruppe</th><th>Einträge</th></tr>
+  <tr><td>Schlagzeug &amp; Perkussion</td><td><span class="ui">Schlagzeug (ganzes Set)</span> · <span class="ui">Perkussion (eine Linie)</span> ▸ Snare, Cowbell,
+    Shaker, Tamburin … – ein einzelnes Instrument auf einer Linie</td></tr>
+  <tr><td>Instrumente mit Tönen</td><td><span class="ui">Gesang</span> ▸ Sopran … Bass · <span class="ui">Chor</span> · <span class="ui">Gitarre</span> ·
+    <span class="ui">Bass</span> · <span class="ui">Klavier (zwei Systeme)</span> · <span class="ui">Keyboard / Synth</span> · <span class="ui">Streicher</span> ▸
+    Violine, Bratsche, Cello, Streicher-Satz · <span class="ui">Bläser</span> ▸ Querflöte, Trompete, Posaune, Alt-, Tenorsaxophon, Bläser-Satz</td></tr>
+</table>
+<p>Zur Wahl steht ein Instrument nur, wenn es etwas ändert: den <b>Schlüssel</b>, den <b>Umfang</b> (für <a href="#noten-pruefen">Noten prüfen</a>)
+oder <b>wie Akkorde geschrieben werden</b> (Gitarre: Griffe, Bass: ein Ton, Chor und Sätze: vierstimmig verteilt, sonst eng). Ein Synth schreibt
+Akkorde wie ein Keyboard – deshalb ein Eintrag; den Klang (E-Piano, Orgel, Fläche …) wählst du frei. Das Instrument lässt sich später unter
+<span class="ui">Spur → Instrument</span> mit derselben Liste wechseln.</p>
+<p id="stimmung"><b>Stimmung (Gitarre, Bass):</b> unter <span class="ui">Spur → Instrument</span> die <span class="ui">Saiten</span> (Gitarre 6 / 7 / 8,
+Bass 4 / 5 / 6) und die <span class="ui">Stimmung</span>: <span class="ui">Standard</span> oder <span class="ui">Drop</span> (die tiefste Saite einen Ganzton tiefer)
+und wie viele Halbtöne alles tiefer gestimmt ist. Zusammen ergibt das z. B. <b>Drop D</b>, <b>D-Standard</b> (2 Halbtöne tiefer), <b>Drop C</b> (Drop + 2)
+oder <b>H-Standard</b> (5 tiefer); darunter stehen die Saiten („C G C F A D“) und der tiefste Ton. Noten prüfen rechnet den Umfang ab der tiefsten
+Saite. Ein MusicXML aus Guitar Pro bringt die Stimmung seiner Tabulatur mit.</p>
 
 <h3 id="melodie-setzen">Töne setzen</h3>
 <ul>
@@ -532,7 +549,7 @@ als Lyric-Ereignis (Karaoke); bei einer Wiederholung kommt im zweiten Durchgang 
 <p>Ein Instrument, zwei Notenzeilen: oben die rechte Hand (Violinschlüssel), unten die linke (Bassschlüssel), links eine geschweifte
 Klammer. Jede Zeile hat ihren eigenen Rhythmus – oben die Melodie, unten Bass und Akkorde, ohne zweite Stimme.</p>
 <ul>
-  <li><b>Neu:</b> Panel <span class="ui">Takt · Stück → Spur → Mischpult…</span> → <span class="ui">+ Klavier</span>. Oder eine Melodie-Spur bekommt
+  <li><b>Neu:</b> Panel <span class="ui">Takt · Stück → Spur → Mischpult…</span> → <span class="ui">+ Spur… → Klavier (zwei Systeme)</span>. Oder eine Melodie-Spur bekommt
     <span class="ui">Zwei Notenzeilen (Klavier: rechte und linke Hand)</span> – ihre Noten bleiben in der oberen Zeile.</li>
   <li><b>Schreiben:</b> In die obere Zeile tippen schreibt die rechte Hand, in die untere die linke. Die Statuszeile zeigt
     „Spur: Klavier (linke Hand)“. Jede Zeile kann wieder zwei Stimmen haben.</li>
@@ -561,13 +578,13 @@ Welcher Akkord es ist, bestimmst du im Akkord-Panel rechts (Stufenknopf oder ein
       <li><b>Gitarre:</b> ein echter Griff – <span class="ui">voll</span> (alle Saiten ab dem Bass: offene Akkorde, Barré; zum Schlagen) oder
         <span class="ui">eng (4 Saiten)</span> (vier Saiten in der Mitte, jeder Ton einmal; zum Zupfen, für kurze Akkorde).</li>
       <li><b>Bass:</b> nur ein Ton – der Grundton (bei C/E das E), in der Oktave nah an der angetippten Stelle.</li>
-      <li><b>Streicher / Chor / Bläser:</b> vier Stimmen, weit verteilt – der angetippte Ton ist die oberste.</li>
-      <li><b>Gesang / Melodie, Klavier / Keys, Synth / Fläche:</b> die Akkordtöne eng zusammen, <b>ab dem angetippten Ton aufwärts</b> – höher
+      <li><b>Chor, Streicher, Bläser</b> (auch die einzelnen Instrumente): vier Stimmen, weit verteilt – der angetippte Ton ist die oberste.</li>
+      <li><b>Gesang, Klavier, Keyboard / Synth:</b> die Akkordtöne eng zusammen, <b>ab dem angetippten Ton aufwärts</b> – höher
         getippt ergibt eine Umkehrung weiter oben; ein Schrägstrich-Bass (C/E) liegt darunter.</li>
     </ul>
-    Ein Instrument gewählt setzt einmal einen passenden Klang und Schlüssel (Bass: E-Bass, Bassschlüssel) – beides danach frei änderbar.
-    Bei Gesang wählt man die <span class="ui">Stimmlage</span> (Sopran …), bei Gitarre, Bass, Keys und Streicher / Bläser den
-    <span class="ui">Umfang</span> (Gitarre: 6 Saiten, Drop D, 7 oder 8 Saiten; Bass: 4, 5 oder 6 Saiten; Violine, Cello, Trompete …) – für
+    Ein Instrument gewählt setzt einmal einen passenden Klang und Schlüssel (Bass: E-Bass, Bassschlüssel 8 unten wie in Guitar Pro) – beides
+    danach frei änderbar. Bei Gesang wählt man die <span class="ui">Stimmlage</span> (Sopran …), bei Gitarre und Bass die <span class="ui">Saiten</span>
+    und die <a href="#stimmung">Stimmung</a>, beim Keyboard 88 oder 61 Tasten; Violine, Trompete … haben ihren Umfang selbst – für
     <a href="#noten-pruefen">Noten prüfen</a>. Ältere Stücke bekommen ihr Instrument aus dem Klang.</li>
   <li><b>Lage</b> (neben <span class="ui">Töne</span>):
     <ul>
@@ -576,7 +593,7 @@ Welcher Akkord es ist, bestimmst du im Akkord-Panel rechts (Stufenknopf oder ein
       <li><b>Klavier / Keys, Gesang, Synth</b> (vor allem die linke Hand): <span class="ui">Wie getippt</span> (wie oben) ·
         <span class="ui">Bass + Akkord</span> (der Grundton – bei C/E das E – eine Oktave unter dem Akkord) · <span class="ui">Grundton + Quinte</span>
         (offen, nahe der angetippten Stelle) · <span class="ui">Nur Grundton</span>.</li>
-      <li>Bass und Streicher / Chor / Bläser haben keine Lage (der Bass spielt ohnehin einen Ton).</li>
+      <li>Bass, Chor, Streicher und Bläser haben keine Lage (der Bass spielt ohnehin einen Ton).</li>
     </ul></li>
   <li><b>Töne:</b> <span class="ui">wie Symbol</span> (der Akkord der Akkordzeile, wie er ist) · <span class="ui">Dreiklang</span> (Grundton, Terz,
     Quinte – aus C7 wird C E G) · <span class="ui">Vierklang</span> (mit Septime: seiner eigenen, sonst der aus der Tonleiter – in C-Dur wird C zu
@@ -585,7 +602,7 @@ Welcher Akkord es ist, bestimmst du im Akkord-Panel rechts (Stufenknopf oder ein
     + <span class="ui">Bass + Akkord</span> = C E G mit einem tiefen C darunter. <span class="ui">Töne</span> sagt, <i>welche</i> Töne,
     <span class="ui">Lage</span>, <i>wo</i> sie liegen, <span class="ui">Griff</span> (nur Gitarre), wie viele Saiten.
     <table>
-      <tr><th></th><th>Gitarre</th><th>Klavier / Keys, Gesang, Synth</th><th>Bass</th><th>Streicher / Chor / Bläser</th></tr>
+      <tr><th></th><th>Gitarre</th><th>Klavier / Keys, Gesang, Synth</th><th>Bass</th><th>Chor, Streicher, Bläser</th></tr>
       <tr><td>Griff</td><td>voll · eng</td><td>–</td><td>–</td><td>–</td></tr>
       <tr><td>Töne</td><td>alle</td><td>alle</td><td>nur Power wirkt</td><td>alle</td></tr>
       <tr><td>Lage</td><td>Offen · Höher am Hals</td><td>Wie getippt · Bass + Akkord · Grundton + Quinte · Nur Grundton</td><td>–</td><td>–</td></tr>
@@ -604,8 +621,8 @@ Welcher Akkord es ist, bestimmst du im Akkord-Panel rechts (Stufenknopf oder ein
     bei ausgewähltem Akkord im Panel <span class="ui">Anschlag</span>. Ohne Anschlag klingen alle Töne zugleich.</li>
   <li>Ab- und Aufschläge stehen als ⊓ / V über dem Akkord und klingen wie ein echter Anschlag leicht nacheinander (abwärts von tief nach
     hoch, aufwärts umgekehrt) – auch über MIDI und im MIDI-Export; MusicXML schreibt sie für Guitar Pro / MuseScore mit.</li>
-  <li>Ist an der Stelle noch kein Akkord gesetzt, sagt Tactus das und setzt nichts. Eine neue Gitarren-Spur: <span class="ui">+ Melodie</span>,
-    Klang „Gitarre“ – sie startet in der Tonleiter des Stücks.</li>
+  <li>Ist an der Stelle noch kein Akkord gesetzt, sagt Tactus das und setzt nichts. Eine neue Gitarren-Spur: <span class="ui">+ Spur… → Gitarre</span> –
+    sie startet in der Tonleiter des Stücks.</li>
 </ul>
 <figure><img src="help/img/akkordnoten.png" alt="Das Melodie-Beispiel mit einer Gitarre, die ihre Akkorde mit Ab- und Aufschlägen spielt"><figcaption>Eine Gitarre spielt die Akkorde des Melodie-Beispiels: echte Griffe, Ab- und Aufschläge (⊓ / V) darüber. Links das Noten-Panel mit <span class="ui">Akkorde → Setzen</span>.</figcaption></figure>
 

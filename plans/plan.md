@@ -90,6 +90,22 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    Frage dazu: warum wird eine Zeile vor einem Zeilenumbruch mal gestreckt, mal nicht? Regel (`computeLayout`): die letzte Zeile und eine
    Zeile vor einem erzwungenen Umbruch höchstens so weit wie die Zeile davor (die erste: nur ab 70 % voll) – hängt also an der Zeile davor,
    nicht an „Takte pro Zeile“ (das ändert nur, wie voll die Zeilen sind). Steht im Handbuch; bleibt so (Nutzer 2026-11-30: „musst du nicht ändern“).
+12. **Neue Spur: ein Menü „+ Spur…“, Instrumente, Stimmung** (Rückmeldung 2026-12-01: die vier Knöpfe „+ Spur / + Spur für Snare /
+   + Melodie / + Klavier“ verwirrend – Snare ein Teil des Schlagzeugs, hinter „Melodie“ alle anderen Instrumente versteckt).
+   Entschieden mit dem Nutzer: deutsch „Schlagzeug“; ein Instrument steht nur zur Wahl, wenn es **Schlüssel, Umfang oder die Art, Akkorde
+   zu schreiben** ändert; Gitarre / Bass mit einstellbarer **Stimmung** (E-Gitarren oft tiefer).
+   - Menü (`A.addTrackMenu`): Schlagzeug & Perkussion – Schlagzeug (ganzes Set, `A.addDrumKit`, ohne Namensfrage) · Perkussion (eine Linie)
+     ▸ je Trommel ihr Hauptklang (`A.addTrackFor(id)`); Instrumente mit Tönen – Gesang ▸ Stimmlagen · Chor · Gitarre · Bass · Klavier (zwei
+     Systeme) · Keyboard / Synth · Streicher ▸ Violine, Bratsche, Cello, Streicher-Satz · Bläser ▸ Querflöte, Trompete, Posaune, Alt-, Tenorsax,
+     Bläser-Satz (`A.addInstrument`). Synth / Fläche = Keyboard (schreibt Akkorde gleich, nur der Klang ist anders).
+   - Eine Liste für Menü und Panel: `AC.PRESETS` (inst, Klang, Schlüssel, Umfang), `AC.presetOf(track)` (ältere Spuren: Fläche → Keyboard,
+     Ensemble nach Umfang / Klang → Instrument / Chor / Satz). Panel „Instrument“ mit Gruppen; Bass jetzt Bassschlüssel 8 unten (wie Guitar Pro,
+     MIDI-Import).
+   - **Stimmung** (`track.tuning = { drop, down }`, nur Gitarre / Bass, Standard = keins): Saiten (6 / 7 / 8 bzw. 4 / 5 / 6) + Standard / Drop +
+     0 … 6 Halbtöne tiefer → „Drop D“, „D-Standard“, „Drop C“ …; Panel zeigt die Saiten und den tiefsten Ton. `P.STRINGS` / `FRETS` /
+     `strings` / `trackRange` / `tuningName` / `stringsText`; Noten prüfen rechnet ab der tiefsten Saite (`CK.rangeOf`). Der alte Umfang
+     „6 Saiten, Drop D“ (`gtrDropD`) wird beim Laden 6 Saiten + Drop. MusicXML-Import: Stimmung aus `<staff-tuning>` der Tabulatur.
+   - Prüfen: findet man jedes Instrument? Fehlt eins (Ukulele, Mandoline, Banjo …)? Grundlage für die spätere Tabulatur (Saiten + Stimmung).
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

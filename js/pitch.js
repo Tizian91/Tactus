@@ -569,13 +569,12 @@
    * instrument (track.inst) it is offered for; the first one of an instrument is its default (P.rangeKey).
    */
   P.RANGES = {
-    gtr6: { inst: 'guitar', range: [40, 86], en: '6 strings (E standard)', de: '6 Saiten (E-Standard)' },
-    gtrDropD: { inst: 'guitar', range: [38, 86], en: '6 strings, Drop D', de: '6 Saiten, Drop D' },
-    gtr7: { inst: 'guitar', range: [35, 88], en: '7 strings (low B)', de: '7 Saiten (tiefes H)' },
-    gtr8: { inst: 'guitar', range: [30, 88], en: '8 strings (low F♯)', de: '8 Saiten (tiefes Fis)' },
-    bass4: { inst: 'bass', range: [28, 67], en: '4 strings (E A D G)', de: '4 Saiten (E A D G)' },
-    bass5: { inst: 'bass', range: [23, 67], en: '5 strings (low B)', de: '5 Saiten (tiefes H)' },
-    bass6: { inst: 'bass', range: [23, 72], en: '6 strings (B … C)', de: '6 Saiten (H … C)' },
+    gtr6: { inst: 'guitar', range: [40, 86], en: '6 strings', de: '6 Saiten' },
+    gtr7: { inst: 'guitar', range: [35, 88], en: '7 strings', de: '7 Saiten' },
+    gtr8: { inst: 'guitar', range: [30, 88], en: '8 strings', de: '8 Saiten' },
+    bass4: { inst: 'bass', range: [28, 67], en: '4 strings', de: '4 Saiten' },
+    bass5: { inst: 'bass', range: [23, 67], en: '5 strings', de: '5 Saiten' },
+    bass6: { inst: 'bass', range: [23, 72], en: '6 strings', de: '6 Saiten' },
     piano: { inst: 'keys', range: [21, 108], en: 'Piano (88 keys)', de: 'Klavier (88 Tasten)' },
     keys61: { inst: 'keys', range: [36, 96], en: 'Keyboard (61 keys)', de: 'Keyboard (61 Tasten)' },
     violin: { inst: 'ensemble', range: [55, 100], en: 'Violin', de: 'Violine' },
@@ -602,6 +601,58 @@
   };
   /** A range by its key: { range, en, de } (a voice or an instrument), or null. */
   P.range = (key) => P.VOICES[key] || P.RANGES[key] || null;
+
+  /**
+   * Strings of a guitar / bass in standard tuning (lowest first, sounding pitches) and its frets - the range of
+   * P.RANGES is the lowest string up to the highest one's last fret.
+   */
+  P.STRINGS = {
+    gtr6: [40, 45, 50, 55, 59, 64], gtr7: [35, 40, 45, 50, 55, 59, 64], gtr8: [30, 35, 40, 45, 50, 55, 59, 64],
+    bass4: [28, 33, 38, 43], bass5: [23, 28, 33, 38, 43], bass6: [23, 28, 33, 38, 43, 48],
+  };
+  P.FRETS = { gtr6: 22, gtr7: 24, gtr8: 24, bass4: 24, bass5: 24, bass6: 24 };
+  /** The deepest a guitar / bass can be tuned down here (semitones): E standard down to B♭ standard. */
+  P.TUNE_DOWN_MAX = 6;
+  /**
+   * Tuning of a guitar / bass (track.tuning): { drop: the lowest string a whole tone lower (Drop D), down: every string
+   * that many semitones lower (D standard: 2; Drop C: drop + 2) } - null for standard tuning or anything else.
+   */
+  P.cleanTuning = function (t) {
+    if (!t || typeof t !== 'object') return null;
+    const drop = !!t.drop, down = Number.isInteger(t.down) ? Math.max(0, Math.min(P.TUNE_DOWN_MAX, t.down)) : 0;
+    return drop || down ? { drop, down } : null;
+  };
+  /** The strings of a guitar / bass track as tuned (sounding pitches, lowest first), or null (no string instrument). */
+  P.strings = function (track) {
+    const key = P.rangeKey(track), base = P.STRINGS[key];
+    if (!base) return null;
+    const t = P.cleanTuning(track.tuning) || { drop: false, down: 0 };
+    return base.map((p, i) => p - t.down - (t.drop && i === 0 ? 2 : 0));
+  };
+  /** The range of a track: a guitar / bass from its lowest string as tuned to its last fret; else its range's ([lo, hi]) or null. */
+  P.trackRange = function (track) {
+    const key = P.rangeKey(track), s = P.strings(track);
+    if (s) return [Math.min(...s), Math.max(...s) + P.FRETS[key]];
+    const r = key && P.range(key);
+    return r ? r.range.slice() : null;
+  };
+  /** Name of a pitch class as a string is named (black keys flat: E♭, B♭ - German Es, B). */
+  const STRING_NAME = { en: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'], de: ['C', 'Des', 'D', 'Es', 'E', 'F', 'Ges', 'G', 'As', 'A', 'B', 'H'] };
+  P.stringName = (p, german) => STRING_NAME[german ? 'de' : 'en'][mod(p, 12)];
+  /** "D A D G H E" - the strings of a track, lowest first. */
+  P.stringsText = (track, german) => (P.strings(track) || []).map((p) => P.stringName(p, german)).join(' ');
+  /**
+   * Name of a tuning: "Standard", "Drop D", "D standard", "Drop C" … (of a six-string: E standard is "Standard"; a 7-string's
+   * B, an 8-string's F♯ the same).
+   */
+  P.tuningName = function (track, german) {
+    const s = P.strings(track);
+    if (!s) return '';
+    const t = P.cleanTuning(track.tuning) || { drop: false, down: 0 };
+    if (t.drop) return 'Drop ' + P.stringName(s[0], german);
+    if (!t.down) return 'Standard';
+    return P.stringName(s[0], german) + (german ? '-Standard' : ' standard');
+  };
   /** The dia of a letter with an alter in the octave of `pitch` (C4 + letter E, alter 0 -> E4), or null. */
   P.diaOf = (pitch, l, a) => diaFor(pitch, l, a);
 })(window.TC);

@@ -55,6 +55,47 @@
     { id: 'pad', en: 'Synth / pad', de: 'Synth / Fläche', program: 89, clef: 'treble' },
   ];
   AC.inst = (id) => AC.INSTRUMENTS.find((x) => x.id === id) || null;
+  /**
+   * The instruments to choose (menu "+ Track…", panel → Track → Instrument): only where it makes a difference - the clef,
+   * the range ("Check notes") or how chords are written (inst: AC.INSTRUMENTS). A synth plays chords like a keyboard: one
+   * entry ("Keyboard / synth" - the sound is free). range: its key (js/pitch.js P.RANGES); group: the submenu it is in.
+   * A piano is a keyboard on two staves (menu entry of its own; panel: "Two staves").
+   */
+  AC.PRESETS = [
+    { id: 'voice', en: 'Voice', de: 'Gesang', inst: 'voice', program: 53, clef: 'treble' },
+    { id: 'choir', en: 'Choir', de: 'Chor', inst: 'ensemble', program: 52, clef: 'treble' },
+    { id: 'guitar', en: 'Guitar', de: 'Gitarre', inst: 'guitar', program: 27, clef: 'treble8', range: 'gtr6' },
+    { id: 'bass', en: 'Bass', de: 'Bass', inst: 'bass', program: 33, clef: 'bass8', range: 'bass4' },
+    { id: 'keys', en: 'Keyboard / synth', de: 'Keyboard / Synth', inst: 'keys', program: 0, clef: 'treble' },
+    { id: 'violin', group: 'strings', en: 'Violin', de: 'Violine', inst: 'ensemble', program: 40, clef: 'treble', range: 'violin' },
+    { id: 'viola', group: 'strings', en: 'Viola', de: 'Bratsche', inst: 'ensemble', program: 41, clef: 'treble', range: 'viola' },
+    { id: 'cello', group: 'strings', en: 'Cello', de: 'Cello', inst: 'ensemble', program: 42, clef: 'bass', range: 'cello' },
+    { id: 'strings', group: 'strings', en: 'String section', de: 'Streicher-Satz', inst: 'ensemble', program: 48, clef: 'treble' },
+    { id: 'flute', group: 'winds', en: 'Flute', de: 'Querflöte', inst: 'ensemble', program: 73, clef: 'treble', range: 'flute' },
+    { id: 'trumpet', group: 'winds', en: 'Trumpet', de: 'Trompete', inst: 'ensemble', program: 56, clef: 'treble', range: 'trumpet' },
+    { id: 'trombone', group: 'winds', en: 'Trombone', de: 'Posaune', inst: 'ensemble', program: 57, clef: 'bass', range: 'trombone' },
+    { id: 'altoSax', group: 'winds', en: 'Alto sax', de: 'Altsaxophon', inst: 'ensemble', program: 65, clef: 'treble', range: 'altoSax' },
+    { id: 'tenorSax', group: 'winds', en: 'Tenor sax', de: 'Tenorsaxophon', inst: 'ensemble', program: 66, clef: 'treble8', range: 'tenorSax' },
+    { id: 'brass', group: 'winds', en: 'Brass section', de: 'Bläser-Satz', inst: 'ensemble', program: 61, clef: 'treble' },
+  ];
+  AC.GROUPS = { strings: { en: 'Strings', de: 'Streicher' }, winds: { en: 'Winds', de: 'Bläser' } };
+  AC.preset = (id) => AC.PRESETS.find((x) => x.id === id) || null;
+  /**
+   * The entry a track is (its inst and range): a strings / winds range is that instrument; a guitar / bass whatever its
+   * strings; a synth (pad) is the keyboard's. An ensemble without a range: the choir, if its sound is a voice (52 … 54),
+   * else the section of its sound (brass 56 … 71, else strings).
+   */
+  AC.presetOf = function (track) {
+    const inst = (track && track.inst) || 'voice';
+    if (inst === 'pad' || inst === 'keys') return AC.preset('keys');
+    if (inst === 'ensemble') {
+      const byRange = AC.PRESETS.find((x) => x.inst === 'ensemble' && x.range && x.range === track.voice);
+      if (byRange) return byRange;
+      const p = track.program;
+      return AC.preset(p >= 52 && p <= 54 ? 'choir' : p >= 56 && p <= 79 ? 'brass' : 'strings');
+    }
+    return AC.PRESETS.find((x) => x.inst === inst) || AC.preset('voice');
+  };
   AC.instFromProgram = (p, lh) => TC.instFromProgram(p, lh);
   AC.isGuitar = (track) => !!track && (track.inst ? track.inst === 'guitar' : track.program >= 24 && track.program <= 31);
   /** The pattern to start with: a guitar strums, a piano's left hand plays bass + chord, else held chords. */

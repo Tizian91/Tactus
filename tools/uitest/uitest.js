@@ -1270,16 +1270,40 @@ setTimeout(() => {
           TC.actions.setTool('write');
           ok('panel "Track → Writing": the scale help (not marked / pale / only scale tones)', !!tsec('track-write', 'select[data-action="setScaleGuide"]'));
           while (TC.history.undoStack.length > undoChord) TC.actions.undo();
-          // piano: "+ Piano" in the panel - two staves with a brace, one entry in the list; a tap into the lower staff writes the left hand
+          // a guitar from the menu's entries: treble 8 below, 6 strings; tuned in the panel - Drop, 2 semitones lower = Drop C,
+          // its strings shown, "Check notes" from C2
+          const undoGtr = TC.history.undoStack.length;
+          TC.actions.addInstrument('guitar');
+          TC.selectBar(0);
+          TC.panel.update(true);
+          const gtr2 = TC.curTrack(), dropSel = document.querySelector('select[data-action="setTrackDrop"]'), downSel = document.querySelector('select[data-action="setTrackDown"]');
+          if (dropSel) { dropSel.value = '1'; dropSel.dispatchEvent(new Event('change', { bubbles: true })); }
+          const downSel2 = document.querySelector('select[data-action="setTrackDown"]');
+          if (downSel2) { downSel2.value = '2'; downSel2.dispatchEvent(new Event('change', { bubbles: true })); }
+          TC.panel.update(true);
+          const tunText = (document.querySelector('select[data-action="setTrackDown"]') || { closest: () => null }).closest('.row');
+          const tunHint = tunText && tunText.nextElementSibling ? tunText.nextElementSibling.textContent : '';
+          ok('guitar: from the menu entries (treble 8 below, 6 strings), tuned Drop C in the panel - strings shown, range from C2 (' + tunHint + ')',
+            !!dropSel && !!downSel && gtr2.inst === 'guitar' && gtr2.clef === 'treble8' && gtr2.voice === 'gtr6' && JSON.stringify(gtr2.tuning) === '{"drop":true,"down":2}' &&
+            /C G C F A D/.test(tunHint) && TC.check.rangeOf(S.doc, gtr2).range[0] === 36);
+          while (TC.history.undoStack.length > undoGtr) TC.actions.undo();
+          // piano: "+ Track…" in the panel → "Piano (two staves)" - two staves with a brace, one entry in the list; a tap into
+          // the lower staff writes the left hand
           const undoPiano = TC.history.undoStack.length;
           S.selection.clear(); TC.panel.update(true);
-          const pb = W('[data-action="addPiano"]');
+          const pb = W('[data-action="addTrackMenu"]');
           if (pb) pb.click();
+          const menuItem = (re) => [...document.querySelectorAll('#context-menu .menu-item')].find((m) => re.test(m.querySelector('.menu-label').textContent));
+          const menuLabels = [...document.querySelectorAll('#context-menu .menu-label')].map((m) => m.textContent);
+          const pianoItem = menuItem(/^(Klavier \(zwei Systeme\)|Piano \(two staves\))$/);
+          ok('"+ Track…": one button, a menu - drums, percussion (one line), voice, choir, guitar, bass, piano, keyboard, strings, winds ' + menuLabels.length,
+            !!pb && !W('[data-action="addMelody"]') && !!pianoItem && !!menuItem(/^(Perkussion \(eine Linie\)|Percussion \(one line\))$/) && !!menuItem(/^(Chor|Choir)$/) && !!menuItem(/^(Bläser|Winds)$/) && !!menuItem(/^(Posaune|Trombone)$/));
+          if (pianoItem) pianoItem.click();
           const pianoListed = [...WA('.track-item [data-action="selectTrack"]')].map((b) => b.dataset.value);
           TC.panel.closeSettings();
           const pf = TC.curTrack(), plh = TC.score.leftHand(S.doc, pf);
-          ok('piano: added from the panel - two staves (treble, bass), a brace, one entry in the track list',
-            !!pb && !!plh && pf.clef === 'treble' && plh.clef === 'bass' && !!document.querySelector('.score .brace') &&
+          ok('piano: added from the menu - two staves (treble, bass), a brace, one entry in the track list',
+            !!pianoItem && !!plh && pf.clef === 'treble' && plh.clef === 'bass' && !!document.querySelector('.score .brace') &&
             pianoListed.includes(pf.id) && !pianoListed.includes(plh.id));
           click(1, 0, 3, { track: plh });
           ok('piano: a tap into the lower staff writes the left hand', TC.curTrack() === plh && plh.bars[1].voices[0].length === 1 && pf.bars[1].voices[0].length === 0);
@@ -1403,7 +1427,7 @@ setTimeout(() => {
           const instSel = W('select[data-action="setTrackInstrument"]');
           if (instSel) { instSel.value = 'bass'; instSel.dispatchEvent(new Event('change', { bubbles: true })); }
           TC.panel.closeSettings();
-          ok('instrument: Bass chosen - a bass sound and the bass clef suggested', !!instSel && bt.inst === 'bass' && bt.program === 33 && bt.clef === 'bass');
+          ok('instrument: Bass chosen - a bass sound and the bass clef 8 below suggested (as Guitar Pro), 4 strings', !!instSel && bt.inst === 'bass' && bt.program === 33 && bt.clef === 'bass8' && bt.voice === 'bass4');
           TC.actions.setChordMode('n');
           TC.selectBar(0);
           TC.refresh();

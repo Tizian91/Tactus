@@ -96,8 +96,8 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
 - ~~**Noten prüfen**~~ ✅ (2026-11-25, zum Ausprobieren) – siehe Abschnitt „Noten prüfen“ weiter unten.
 - ~~**Klavier: Noten zwischen den Händen**~~ ✅ (2026-11-26, zum Ausprobieren) – siehe „Klavier: Noten zwischen den Händen“ unten.
 - ~~**Lage der Akkorde**~~ ✅ (2026-11-26, zum Ausprobieren) – siehe „Lage der Akkorde“ unten.
-- **MusicXML-Import** (Guitar Pro, MuseScore …): Schlagzeug (`<unpitched>` / `<midi-unpitched>` → Instrument), Melodie (Tonhöhe,
-  Tonart, Schlüssel), Taktart, Tempo, Wiederholungen / Klammern, Akkordsymbole, Liedtext – erst Schlagzeug, dann Melodie.
+- **MusicXML-Import:** Schritt 1 ✅ (2026-11-30, siehe „MusicXML-Import“ unten). **Schritt 2:** Wiederholungen / Klammern / Sprünge,
+  Akkordsymbole, Liedtext, Dynamik, Vorschläge (Flam / Drag), Wirbel, Sticking, %-Takte.
 - **Melodie-Komfort (Schritt D):** transponieren; Tonleiter wechseln, die Melodie folgt stufenweise; Stufen-Hilfe unter den Noten
   (1 2 3 / do re mi); Rhythmus einer anderen Spur übernehmen. (Stimmlage: siehe „Noten prüfen“.)
 - **Akkorde:** Seitenansicht – Akkorde, Klammer und Takt-Text liegen eng übereinander. (Passt nicht mehr zum Akkord: siehe „Noten
@@ -352,6 +352,31 @@ Schritte:
 5. ✅ **Ansicht folgt beim Abspielen: springend oder flüssig** (Panel → Wiedergabe → Folgen; Einstellung des Browsers): flüssig =
    Cursor bleibt bei einem Drittel der Breite, Seitenansicht: die gespielte Zeile gleitet ins obere Viertel; Sprünge gleiten mit.
    Die Seitenansicht berücksichtigt dabei die Höhe aller Notenzeilen.
+
+## MusicXML-Import – Schritt 1 ✅ (2026-11-30, zum Ausprobieren)
+
+Entschieden mit dem Nutzer (2026-11-30): Schlagzeug **und** Melodie mit den Grundlagen zuerst (MusicXML hat Tonhöhe und Längen genau –
+einfacher als MIDI), `.mxl` gleich mit.
+- **Datei → MusicXML importieren…** oder Datei aufs Fenster ziehen (`.musicxml`, `.xml`, `.mxl`). `.mxl`: Tactus entpackt das ZIP selbst
+  (Zentralverzeichnis lesen, `META-INF/container.xml` → Partitur; gepackt mit `DecompressionStream('deflate-raw')`, keine Bibliothek).
+- Eigener kleiner XML-Leser (kein DOM – läuft in den Logik-Tests), `score-partwise` (`timewise`: Hinweis).
+- **Stimmen:** jede eine Spur; zwei Notenzeilen = Klavier (untere = linke Hand, `SC.syncHands`); eine Tabulatur-Zeile (Schlüssel TAB oder
+  `<staff-tuning>`) fällt weg, wenn es Noten daneben gibt. Schlagzeug: `<unpitched>`, Perkussionsschlüssel oder Kanal 10.
+- **Schlagzeug:** Instrument über `<midi-unpitched>` (−1) → `MI.gmArt`; der Name (`C.roleOf` → `K.ROLE_ART`) verfeinert innerhalb
+  derselben Trommel (`el`: Hi-Hat halb offen auf der Taste der offenen); ohne Taste der Name; ganz ohne Instrument die Linie (+ Kreuz).
+  Unbekannte Instrumente werden im Dialog genannt. Ghost (Klammer-Kopf), Akzent / starker Akzent. Längen wie geschrieben, gekürzt bis
+  zur nächsten Note derselben Tactus-Stimme (Hände oben, Füße unten).
+- **Melodie:** Tonhöhe + `<transpose>` (klingend), `dia` wie geschrieben; Akkorde (`<chord/>`), Stimmen (die erste je Zeile = Stimme 1,
+  alle anderen Stimme 2), `<backup>` / `<forward>`, Längen aus `<duration>` / `<divisions>` (Triolen ohne Raster), Haltebögen
+  (`n.tie`; im Takt gebunden = eine Note), Tonart aus `<fifths>` + `<mode>` (`XI.scaleOf`, auch Kirchentonarten) mit Wechseln,
+  Schlüssel, Klang (`<midi-program>` −1 → `instFromProgram`), Akzente.
+- **Takte:** Taktart (setzt sich fort), Tempo (`<sound tempo>` / Metronom), `<rehearsal>` → Takt-Text, `<print new-system / new-page>`,
+  Auftakt (`implicit`, kürzer als der Takt: Noten ans Ende eines vollen Takts). Leere Takte am Ende fallen weg.
+- **Dialog:** Stimmen mit Häkchen (Art, Notenzahl, „Tabulatur weggelassen“), Ziel neues Stück / in das offene Stück ab Takt (jede Stimme
+  in die Spur gleichen Namens und gleicher Art, ein Klavier mit beiden Händen; `MI.insertInto`).
+- Code: `js/xmlin.js` (`XI.text` / `zipEntries` / `xml` / `parse` / `scaleOf` / `toScore` / `open` / `pick`), `A.importMusicXml`, Ablegen in
+  `js/main.js`. Tests: `test_xmlin.js` (u. a. Tactus → MusicXML → Tactus), Klick-Test (gepacktes `.mxl` mit echtem Deflate).
+- Prüfen mit echten Dateien aus Guitar Pro und MuseScore (Schlagzeug + Gitarre + Bass + Gesang, ein Klavier).
 
 ## MusicXML-Export ✅ (in Guitar Pro getestet)
 

@@ -2233,6 +2233,7 @@
       { label: 'PDF / print…', action: A.print, shortcut: 'Ctrl+P' },
       '-',
       { label: 'Import MIDI…', action: A.importMidi },
+      { label: 'Import MusicXML…', action: A.importMusicXml },
       { label: S.doc.tracks.length > 1 ? TC.tr('Export MIDI…') : TC.tr('Export MIDI ({name})', { name: kitName() }), action: () => A.exportMidiCurrent(), shortcut: 'Ctrl+E' },
       { label: 'Export MIDI for', submenu: A.midiTargets() },
       { label: 'Export page turning MIDI…', action: A.exportPageTurns },
@@ -2257,6 +2258,7 @@
 
   /** MIDI import (js/midiin.js): choose a file, where it comes from and the grid. */
   A.importMidi = () => TC.midiIn.pick();
+  A.importMusicXml = () => TC.xmlIn.pick();
 
   /** MIDI export with the kit profile of the track (Ctrl+E); several tracks: the export dialog. */
   A.exportMidiCurrent = () => A.exportMidi();

@@ -1531,6 +1531,54 @@ setTimeout(() => {
               done();
             }, 500);
           };
+          // MusicXML import: a packed .mxl (a zip, the score deflated as MuseScore writes it) - the dialog lists its parts
+          // (drums, a piano on two staves), the import replaces the score: drum track, piano with its left hand, tempo
+          const xmlTest = (done) => {
+            (async () => {
+              try {
+                const xml = `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>Mxl Song</work-title></work><part-list>
+                  <score-part id="P1"><part-name>Drums</part-name><score-instrument id="P1-I1"><instrument-name>Snare</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>10</midi-channel><midi-unpitched>39</midi-unpitched></midi-instrument></score-part>
+                  <score-part id="P2"><part-name>Piano</part-name><midi-instrument id="P2-I1"><midi-program>1</midi-program></midi-instrument></score-part></part-list>
+                  <part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>percussion</sign></clef></attributes>
+                    <direction><sound tempo="88"/></direction><note><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><instrument id="P1-I1"/><voice>1</voice></note></measure></part>
+                  <part id="P2"><measure number="1"><attributes><divisions>1</divisions><key><fifths>-1</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+                    <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note><backup><duration>4</duration></backup>
+                    <note><pitch><step>F</step><octave>2</octave></pitch><duration>4</duration><voice>5</voice><staff>2</staff></note></measure></part></score-partwise>`;
+                const enc = (s) => new TextEncoder().encode(s);
+                const deflate = async (b) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+                const files = [['META-INF/container.xml', enc('<container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>'), 0], ['score.xml', enc(xml), 8]];
+                const parts = [], central = [];
+                let off = 0;
+                const u16 = (n) => [n & 255, (n >> 8) & 255], u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+                for (const [name, raw, method] of files) {
+                  const data = method ? await deflate(raw) : raw, nb = enc(name);
+                  const head = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(method), ...u16(0), ...u16(0), ...u32(0), ...u32(data.length), ...u32(raw.length), ...u16(nb.length), ...u16(0), ...nb]);
+                  central.push(...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(method), ...u16(0), ...u16(0), ...u32(0), ...u32(data.length), ...u32(raw.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off), ...nb);
+                  parts.push(head, data);
+                  off += head.length + data.length;
+                }
+                parts.push(new Uint8Array([...central, ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(central.length), ...u32(off), ...u16(0)]));
+                const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+                await TC.xmlIn.open(bytes, 'Mxl Song.mxl');
+                const dlg = document.querySelector('.midi-dialog');
+                const rows = dlg ? dlg.querySelectorAll('input[data-k="sel"]').length : 0;
+                ok('MusicXML import: a packed .mxl opens the dialog, its two parts listed (drums, piano on two staves)', !!dlg && rows === 2 && /Klavier \(zwei Systeme\)|Piano \(two staves\)/.test(dlg.textContent));
+                const conf = window.confirm;
+                window.confirm = () => true;
+                const tgt = dlg.querySelector('select[data-k="target"]');
+                if (tgt && tgt.value !== 'new') { tgt.value = 'new'; tgt.dispatchEvent(new Event('change', { bubbles: true })); }
+                document.querySelector('.midi-dialog button[data-k="ok"]').click();
+                window.confirm = conf;
+                const D = S.doc, tk = D.tracks;
+                ok('MusicXML import: the score replaced - title, tempo 88, drum track (snare), piano with its left hand (F major) ' + tk.map((t) => t.name + (t.lh ? '(lh)' : '')).join(','),
+                  !TC.xmlIn.isOpen() && D.meta.title === 'Mxl Song' && D.meta.tempo === 88 && tk.length === 3 && tk[0].kind === 'drums' && tk[0].bars[0].voices[0][0].notes[0].art === 38 &&
+                  tk[1].name === 'Piano' && tk[2].lh && tk[1].bars[0].voices[0][0].notes[0].pitch === 69 && tk[2].bars[0].voices[0][0].notes[0].pitch === 41 && tk[1].scale.l === 3 && tk[2].scale.l === 3);
+              } catch (e) {
+                ok('MusicXML import: ' + (e && e.message), false);
+              }
+              done();
+            })();
+          };
           // piano: a note dragged from the right hand into the left one (the tone of the line there), back with the panel
           // button (the tone stays exactly); one undo step each
           const handTest = (done) => {
@@ -1603,13 +1651,13 @@ setTimeout(() => {
                 window.__exNames.length > 0 && window.__exNames.every((n) => !/FakeKit/.test(n)) && window.__exNames.some((n) => /Iron\.mid$/.test(n)));
               if (window.__exRestore) window.__exRestore();
               ok('view held with the middle button: not drawn anew in a pause (' + heldT + '), drawn when let go', !!heldT && svgEl.style.transform === '');
-              ckTest(() => handTest(() => {
+              ckTest(() => handTest(() => xmlTest(() => {
                 S.doc.view.x = 190; TC.refresh();
                 const pre = document.createElement('pre');
                 pre.style.cssText = 'position:fixed;right:10px;bottom:30px;background:#fff;color:#000;border:2px solid #333;padding:8px;font:12px monospace;z-index:9999';
                 pre.textContent = out.join('\n');
                 document.body.appendChild(pre);
-              }));
+              })));
             }, 300);
           }, 400);
           };

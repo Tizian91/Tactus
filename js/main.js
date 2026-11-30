@@ -110,7 +110,7 @@
     if (S.settings.remoteIn && TC.remote && TC.remote.supported()) TC.remote.init(); // page turning by MIDI: listen again
     // recorded sounds switched on: load them with the first touch (the browser allows sound only then)
     document.addEventListener('pointerdown', () => { if (S.settings.samples && TC.samples.state() === 'off') TC.samples.load(TC.audio.context()); }, { once: true, capture: true });
-    // a MIDI file dropped on the window: import it
+    // a MIDI or MusicXML file dropped on the window: import it
     window.addEventListener('dragover', (e) => {
       if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
     });
@@ -118,12 +118,13 @@
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (!f) return;
       e.preventDefault();
-      if (!/\.midi?$/i.test(f.name)) {
-        UI.hint(tr('Drop a MIDI file (.mid) here to import it.'));
+      const xml = /\.(musicxml|xml|mxl)$/i.test(f.name);
+      if (!xml && !/\.midi?$/i.test(f.name)) {
+        UI.hint(tr('Drop a MIDI file (.mid) or MusicXML (.musicxml, .mxl) here to import it.'));
         return;
       }
       const r = new FileReader();
-      r.onload = () => TC.midiIn.open(new Uint8Array(r.result), f.name);
+      r.onload = () => (xml ? TC.xmlIn : TC.midiIn).open(new Uint8Array(r.result), f.name);
       r.readAsArrayBuffer(f);
     });
     const back = TC.storage.restore();

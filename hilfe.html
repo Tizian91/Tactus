@@ -26,6 +26,7 @@
         <li><a href="#midi-export">MIDI nach Cubase</a></li>
         <li><a href="#drummap-export">Drummap für Cubase &amp; Co.</a></li>
         <li><a href="#midi-import">MIDI aus Cubase holen</a></li>
+        <li><a href="#musicxml-import">MusicXML aus Guitar Pro, MuseScore &amp; Co.</a></li>
       </ol></li>
     <li><a href="#vst-wechsel">5. Drum-VST wechseln mit Tactus</a></li>
     <li><a href="#schreiben">6. Noten schreiben im Detail</a></li>
@@ -263,6 +264,28 @@ grün / lila die Abschnitte (der erste Durchgang gestrichelt, „2/3“ = zweite
 <span class="ui">Alle als %</span> und <span class="ui">Alle setzen</span>. <span class="ui">Anschlag nicht beachten</span> findet auch Takte, die
 sich nur in Ghost / Akzent unterscheiden (eingespielte Dateien). Das geht mit jedem Stück, nicht nur nach einem Import. Abschnitte mit 1./2. Haus
 erkennt Tactus noch nicht.</p>
+
+<h3 id="musicxml-import">MusicXML aus Guitar Pro, MuseScore &amp; Co. holen</h3>
+<p><span class="ui">Datei → MusicXML importieren…</span> oder die Datei auf das Tactus-Fenster ziehen: <code>.musicxml</code> / <code>.xml</code>
+(Guitar Pro, Sibelius, Dorico, Finale) und das gepackte <code>.mxl</code> (MuseScore) gehen. Anders als MIDI steht in MusicXML schon alles
+genau: Notenwerte, Pausen, Triolen, Vorzeichen, Haltebögen – Tactus muss nichts einrasten oder raten.</p>
+<ul>
+  <li><b>Stimmen:</b> jede Stimme der Partitur (Schlagzeug, Gitarre, Bass, Gesang …) in einer eigenen Zeile mit Häkchen – jede wird eine
+    eigene Spur. Ein <b>Klavier</b> mit zwei Notenzeilen wird ein Klavier mit linker Hand. Hat eine Gitarre Noten <i>und</i> Tabulatur
+    (Guitar Pro), nimmt Tactus die Noten, die Tabulatur fällt weg.</li>
+  <li><b>Schlagzeug:</b> jedes Instrument über seine General-MIDI-Taste, verfeinert über seinen Namen (Hi-Hat halb offen, Rimshot …).
+    Ghost Notes (Kopf in Klammern) und Akzente kommen mit. Ein Instrument, das Tactus nicht hat (z. B. Bell Tree), wird im Dialog genannt
+    und weggelassen. Eine Drum-Map braucht es nicht – MusicXML nennt die Instrumente selbst.</li>
+  <li><b>Melodie:</b> Tonhöhen wie geschrieben (ein transponierendes Instrument wie die B-Trompete: wie es klingt), Akkorde, zwei Stimmen,
+    Tonart (Dur, Moll, Kirchentonarten) und ihre Wechsel, Schlüssel, Klang. Eine Note, die im Takt an eine zweite gebunden ist, wird eine
+    Note (Tactus schreibt den Bogen beim Zeichnen selbst wieder).</li>
+  <li><b>Takte:</b> Taktarten und ihre Wechsel, Tempo und Tempowechsel, Probenbuchstaben / Teilnamen als Takt-Text, Zeilen- und
+    Seitenumbrüche. Ein <b>Auftakt</b> wird ein voller Takt mit den Noten an seinem Ende.</li>
+  <li><b>Ziel:</b> neues Stück, oder <b>in das offene Stück</b> ab einem Takt – jede Stimme in die Spur gleichen Namens und gleicher Art
+    (sonst eine neue).</li>
+  <li><b>Noch nicht</b> (kommt als Nächstes): Wiederholungen und Sprünge, Akkordsymbole, Liedtext, Dynamik, Vorschläge (Flam / Drag),
+    Wirbel, Sticking.</li>
+</ul>
 
 <!-- ================================================================================= -->
 <h2 id="vst-wechsel">5. Drum-VST wechseln mit Tactus</h2>

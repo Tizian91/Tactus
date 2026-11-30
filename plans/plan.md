@@ -64,15 +64,17 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen
    Loopback-Ports von Windows MIDI Services probieren.
-5. Kit-Profile ohne Hersteller-Drummap (Anlernen per ▶ über Cubase).
-6. **Noten prüfen** (gebaut 2026-11-25, siehe „Noten prüfen“ unten): ob die Akkord-Regel („nur was auffällt“) im Alltag die richtigen
-   Noten findet, ob die Lagen der Instrumente passen, ob die Ringe auf dem Tablet gut zu sehen sind.
-7. **Klavier: Noten zwischen den Händen** und **Lage der Akkorde** (gebaut 2026-11-26, siehe die beiden Abschnitte unten): ob das Ziehen in
-   die andere Zeile auf dem Tablet gut geht, ob die Lagen die Griffe / Begleitungen geben, die man erwartet.
-8. **Akkord-Teppich / Flächen kommen zu spät** (Rückmeldung 2026-11-26, 75 BPM; geändert 2026-11-26): beim Abspielen hängen Ein- und
-   Ausschwingen am Tempo – Einschwingen höchstens 1/8 Schlag (75 BPM: 0,1 s statt 0,4 s), Ausklingen höchstens 1/3 Schlag; gilt für alle
-   Melodie-Klänge (Fläche, Streicher …), angetippte Töne klingen wie bisher. Prüfen: kommt der Akkord jetzt pünktlich, ist die Fläche noch
-   weich genug? Falls zu hart: Anteil (1/8) größer machen (`AU.tone`, `js/audio.js`).
+5. ~~Kit-Profile ohne Hersteller-Drummap (Anlernen per ▶ über Cubase)~~ ✅ (Rückmeldung 2026-11-30: „funktioniert hervorragend“ – mit
+   VST-Verbindung lässt sich ein VST so gut anlernen, solange man die Klänge erkennt).
+6. **Noten prüfen** (gebaut 2026-11-25, siehe „Noten prüfen“ unten). Rückmeldung 2026-11-30: Ringe sehr gut zu sehen, unpassende Noten
+   werden angezeigt, nichts Negatives aufgefallen. Noch offen: die Prüfliste im Abschnitt „Noten prüfen“ einmal durchgehen.
+7. ~~**Klavier: Noten zwischen den Händen**~~ ✅ (Rückmeldung 2026-11-30: geht sehr gut). Noch offen: **Lage der Akkorde** (siehe Abschnitt
+   unten) – geben die Lagen die Griffe / Begleitungen, die man erwartet?
+8. ~~**Akkord-Teppich / Flächen kommen zu spät**~~ ✅ (geändert 2026-11-26, Rückmeldung 2026-11-30: „kommt jetzt viel besser“) – Ein- und
+   Ausschwingen hängen beim Abspielen am Tempo (Einschwingen höchstens 1/8 Schlag, Ausklingen höchstens 1/3 Schlag; `AU.tone`, `js/audio.js`).
+9. **Superior Drummer 3** (2026-11-30): die Cubase-Drummap von Toontrack (`Superior Drummer 3 Full-MLI`) wird erkannt – erste Taste ist die
+   General-MIDI-Taste (Trigger / Kopien auf 1–33 nur für den Import), Cymbal 2 / 4 / 5 / 3 = Crash hoch / mittel / China / Splash wie auf
+   ihren GM-Tasten (`C.KNOWN`, `C.FIRST`, `C.mapKey` in `js/cubase.js`). Prüfen: stimmen die Becken mit dem geladenen Kit (▶)?
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 
@@ -391,7 +393,26 @@ Entschieden mit dem Nutzer (2026-11-25): Akkord-Regel „nur was auffällt“ mi
 - Später möglich (2026-11-26, Nutzer: „reicht erstmal“): Begleitung sicherer erkennen – Noten aus „Akkorde als Noten“ markieren, eine
   Spur aus meist solchen Noten ist Begleitung (auch gebrochen: Zupfen, Alberti); das Zählen der Akkorde bleibt für Handgesetztes.
   Bisherige Grenzen: gebrochene Begleitung in einer eigenen Spur gilt als Melodie, eine Melodie mit vielen Doppelgriffen als Begleitung.
-- Wartet auf die Liste des Nutzers nach längerem Ausprobieren (2026-11-26).
+- Wartet auf die Liste des Nutzers nach längerem Ausprobieren (2026-11-26). Rückmeldung 2026-11-30: Ringe sehr gut zu sehen, unpassende
+  Noten werden angezeigt, nichts Negatives – noch nicht sicher, ob alles geprüft ist. **Prüfliste** (je Punkt: kommt der Ring, wo er soll,
+  und bleibt er weg, wo er nicht soll?):
+  1. **Akkord-Regel** (Am, dann F): eine Nicht-Akkordnote genau auf dem Akkordwechsel → Ring · eine kurze Durchgangsnote (Achtel zwischen
+     zwei Akkordtönen, nicht auf dem Schlag) → **kein** Ring · eine lange Note (Viertel und mehr) auf einem Schlag, kein Akkordton → Ring ·
+     das E von Am in den F-Takt gehalten oder übergebunden → Ring · **Streng** an → jetzt auch die Durchgangsnote.
+  2. **Tonleiter** (C-Dur): F♯ → blauer Ring · in a-Moll ein G♯ über E7 → **kein** Ring (Akkordton) · Tonart ab einem Takt wechseln → ab
+     dort gilt die neue · Tonleiter „chromatisch“ → nie ein Ring · Klavier: die Tonleiter der oberen Zeile gilt.
+  3. **Lage / Umfang:** Gesang ohne Stimmlage → Hinweis im Panel, keine Ringe · Stimmlage Sopran, ein tiefes G3 → violett · Gitarre
+     6 Saiten, ein D2 → Ring; auf Drop D umstellen → weg · Bass 4 Saiten, ein H0 → Ring; 5 Saiten → weg · Violine / Trompete unter ihrem
+     tiefsten Ton → Ring · Klavier: nur außerhalb der 88 Tasten.
+  4. **Welche Spuren:** die linke Hand wird nicht geprüft · eine Spur aus meist Akkorden (Begleitung) nicht · der Schalter je Spur dreht
+     das um (und wird mit dem Stück gespeichert).
+  5. **Korrigieren:** „Auf Akkordtöne setzen“ mit einigen ausgewählten Noten → nur diese, ohne Auswahl → alle · eine übergebundene Kette
+     wandert als Ganzes · ein Strg+Z macht alles zurück · „Auf die Tonleiter setzen“: ♯ nach oben, ♭ nach unten · „In die Lage holen“:
+     um Oktaven · Notenmenü einer gefundenen Note „Auf den nächsten Akkordton“.
+  6. **Liste und Anzeige:** ein Eintrag der Liste wählt seine Note aus (auch in einem Takt weiter hinten) · nach dem Korrigieren sind Ring
+     und Eintrag weg · Akkord oder Tonart ändern → die Ringe passen sich sofort an · keine Ringe im PDF und in der Bühnenansicht.
+  7. **Im Alltag:** ein echtes eigenes Lied (auch eine per MIDI importierte Melodie) – meldet es zu viel (stört) oder fehlt etwas, das man
+     selbst als falsch hört?
 
 ## Klavier: Noten zwischen den Händen ✅ (2026-11-26, zum Ausprobieren)
 
@@ -863,7 +884,7 @@ Ziel: live mit Backing-Tracks (Cymatic) spielen, die Seiten blättern sich im Ta
   4. Wiederholungen / Sprünge: blättert es bei der Wiederholung richtig zurück?
   5. Bühnenansicht auf dem Tablet: ganze Seite lesbar (Hoch- / Querformat), Tippen am Rand, kein Vollbild-Verlust beim Umblättern?
   6. Bleibt der Eingang nach einem Neustart von Chrome gewählt?
-- Kit-Profile ohne Hersteller-Drummap (Anlernen per ▶ über Cubase)
+- ~~Kit-Profile ohne Hersteller-Drummap (Anlernen per ▶ über Cubase)~~ ✅ (2026-11-30)
 - Mehrere Spuren mit MIDI: je Spur eigener loopMIDI-Port / Kanal in Cubase; MIDI-Export „eine Datei pro Spur“ und „alle in einer“
   in Cubase importieren
 - ~~**Melodie auf Tablet / Handy**~~ ✅ (Rückmeldung 2026-11-23: mit der Akkord- und Tonleiter-Sperre auch beim Verschieben viel besser)

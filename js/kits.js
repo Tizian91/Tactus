@@ -140,7 +140,7 @@
 
   /** Assignment guessed from the key names (and known misleading names of a map). */
   K.autoAssign = function (map) {
-    const known = C.KNOWN[map.name.replace(/\s*\[\d+\]$/, '')] || {};
+    const known = C.known(map.name);
     const by = new Map(map.entries.map((e) => [e.inote, e]));
     const order = map.order.concat(map.entries.map((e) => e.inote)).filter((n, i, a) => a.indexOf(n) === i);
     const assign = {};
@@ -153,6 +153,9 @@
     // a key whose output note another instrument's key also sends is probably mislabelled: not first
     const odd = new Set(K.suspicious({ assign }, map).map((e) => e.inote));
     for (const id of Object.keys(assign)) assign[id] = assign[id].filter((n) => !odd.has(n)).concat(assign[id].filter((n) => odd.has(n)));
+    // keys the map's maker means as the main one (C.FIRST) come first
+    const first = C.first(map.name), rank = (n) => (first.includes(n) ? first.indexOf(n) : first.length);
+    if (first.length) for (const id of Object.keys(assign)) assign[id] = assign[id].map((n, i) => [n, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     return assign;
   };
 
@@ -229,7 +232,7 @@
 
   /** Recognised drum keys of the map that no Tactus instrument uses (e.g. tom rim shots, crash 3). */
   K.unassigned = function (p) {
-    const known = C.KNOWN[K.map(p).name.replace(/\s*\[\d+\]$/, '')] || {};
+    const known = C.known(K.map(p).name);
     return K.keys(p).filter((e) => K.artOfKey(p, e.inote) === null && (known[e.inote] || C.roleOf(e)));
   };
 
@@ -266,7 +269,7 @@
     }
     // drum keys without a Tactus instrument: placed like their kind, but no Cubase instrument,
     // so they cannot be mistaken for one of ours
-    const known = C.KNOWN[K.map(p).name.replace(/\s*\[\d+\]$/, '')] || {};
+    const known = C.known(K.map(p).name);
     for (const e of K.unassigned(p)) {
       const s = C.style(known[e.inote] || C.roleOf(e));
       if (s) styles[e.inote] = { display: s.display, head: s.head, instrument: '', technique: '', old: C.OLD_FROM_SET[s.head] || 0 };

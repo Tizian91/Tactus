@@ -75,7 +75,34 @@
     // UJAM Virtual Drummer plays Crash 1 on 49 and Crash 2 on 57 (named "Crash L" / "Crash R" in the map;
     // 48 "Crash 1" is not used by the instrument)
     'UJAM-Drummer': { 49: 'crash1', 57: 'crash2' },
+    // Superior Drummer 3 (Toontrack): five numbered cymbals ("Cymbal 2 Crash" …) - placed as on their
+    // General MIDI keys of the map: Cymbal 2 on 49 (crash 1), Cymbal 4 on 57 (crash 2), Cymbal 5 on 52 (china),
+    // Cymbal 3 on 55 (splash); Cymbal 1 joins crash 1. "Ride Crash" is the ride hit on its edge.
+    'Superior Drummer 3': {
+      28: 'crash1', 49: 'crash1', 91: 'crash1', 50: 'crash1:muted', 94: 'crash1:muted',
+      31: 'crash2', 57: 'crash2', 103: 'crash2', 58: 'crash2:muted', 106: 'crash2:muted',
+      32: 'china', 52: 'china', 110: 'china', 54: 'china:muted', 107: 'china:muted',
+      29: 'splash', 55: 'splash', 98: 'splash', 56: 'splash:muted', 95: 'splash:muted',
+      27: 'crash3', 86: 'crash3', 83: 'crash3:muted',
+      30: 'rideEdge', 59: 'rideEdge', 115: 'rideEdge',
+    },
   };
+  /**
+   * Keys that come first for their instrument (the one Tactus writes), per map name - where the map
+   * lists other keys of the same sound earlier (Superior Drummer: e-drum triggers and copies on keys 1 … 33,
+   * the General MIDI keys 35 … 59 are the ones to use).
+   */
+  C.FIRST = {
+    'Superior Drummer 3': [36, 38, 37, 40, 42, 24, 46, 44, 23, 48, 47, 45, 43, 41, 51, 59, 53, 118,
+      49, 50, 57, 58, 52, 54, 55, 56, 27, 83],
+  };
+  /** Name under which a map is found in C.KNOWN / C.FIRST ("[1]" of a copy dropped; every Superior Drummer 3 map). */
+  C.mapKey = function (name) {
+    const n = String(name || '').replace(/\s*\[\d+\]$/, '').trim();
+    return /^superior drummer 3\b/i.test(n) ? 'Superior Drummer 3' : n;
+  };
+  C.known = (name) => C.KNOWN[C.mapKey(name)] || {};
+  C.first = (name) => C.FIRST[C.mapKey(name)] || [];
 
   /**
    * Cubase 13 and older: one "HeadSymbol" number per key (index in Cubase's list of heads, checked with
@@ -148,7 +175,7 @@
     if (/hihat/.test(n)) {
       if (/pedal/.test(n)) return /open/.test(n) ? 'hhPedalOpen' : 'hhPedal';
       if (/half/.test(n)) return 'hhHalf';
-      if (/open/.test(n)) return /open (tip |edge )?[01]\b/.test(n) ? 'hhHalf' : 'hhOpen';
+      if (/open/.test(n)) return /open (tip |edge |bell )?[01]\b/.test(n) ? 'hhHalf' : 'hhOpen';
       return 'hhClosed';
     }
     if (/side[ -]?stick|cross ?stick/.test(n)) return 'sidestick';
@@ -171,7 +198,7 @@
     if (/high tom/.test(n)) return tom('tomHigh');
     if (/mid tom/.test(n)) return tom('tomMid');
     if (/low tom/.test(n)) return tom('tomLow');
-    const muted = (role) => (/muted|choke/.test(n) ? role + ':muted' : role);
+    const muted = (role) => (/\bmuted?\b|choke/.test(n) ? role + ':muted' : role); // "Muted Hit", "Mute Hit" (Superior Drummer)
     if (/chin[ae]/.test(n)) return muted('china');
     if (/splash/.test(n)) return muted('splash');
     if (/ride/.test(n)) {

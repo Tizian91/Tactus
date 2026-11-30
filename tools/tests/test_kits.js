@@ -63,6 +63,22 @@ ${order.map((n) => `      <item value="${n}"/>`).join('\n')}
   const odd = K.fromDrm(drm('EZDrummer3', [item(40, 43, 'Hi-Hat Closed Tip'), item(61, 61, 'Hi-Hat Closed Tip'), item(42, 43, 'Floortom 1  Center')], [40, 61, 42]));
   T.eq('mislabelled key (sends the note of another instrument) is not the first key, and is reported', [odd.assign[42], K.suspicious(odd).map((e) => e.inote)], [[61, 40], [40, 42]]);
 
+  // Superior Drummer 3: triggers / copies on low keys, the General MIDI keys first; numbered cymbals
+  const sd3 = K.fromDrm(drm('Superior Drummer 3 Full-MLI', [item(6, 6, 'Snare Zone Trigger'), item(7, 7, 'Hi-Hat Edge Trigger'),
+    item(10, 10, 'Hi-Hat Closed Pedal'), item(24, 24, 'Hi-Hat Open Edge 1'), item(27, 27, 'Cymbal 1 Crash'), item(30, 30, 'Ride Crash'),
+    item(34, 34, 'Kick Open'), item(36, 36, 'Kick Hit'), item(38, 38, 'Snare Center'), item(42, 42, 'Hi-Hat Closed Tip'),
+    item(44, 44, 'Hi-Hat Closed Pedal'), item(49, 49, 'Cymbal 2 Crash'), item(50, 50, 'Cymbal 2 Mute Hit'), item(52, 52, 'Cymbal 5 Crash'),
+    item(55, 55, 'Cymbal 3 Crash'), item(57, 57, 'Cymbal 4 Crash'), item(59, 59, 'Ride Crash'), item(64, 64, 'Hi-Hat Open Edge 0'),
+    item(84, 84, 'Cymbal 1 Bow Tip'), item(118, 118, 'Ride Mute Hit'), item(121, 121, 'Hi-Hat Open Bell 1')],
+  [6, 7, 10, 24, 27, 30, 34, 36, 38, 42, 44, 49, 50, 52, 55, 57, 59, 64, 84, 118, 121]));
+  T.eq('Superior Drummer 3: kick 36, snare 38, hi-hat 42, pedal 44 come first (triggers / copies after)',
+    [sd3.assign[36], sd3.assign[38], sd3.assign[42], sd3.assign[44]], [[36, 34], [38, 6], [42, 7], [44, 10]]);
+  T.eq('Superior Drummer 3: Cymbal 2 crash high (+ Cymbal 1), Cymbal 4 crash medium, 5 china, 3 splash, mute hit = choke',
+    [sd3.assign[49], sd3.assign[57], sd3.assign[52], sd3.assign[55], sd3.assign[97]], [[49, 27], [57], [52], [55], [50]]);
+  T.eq('Superior Drummer 3: "Ride Crash" = ride edge, ride mute hit = choke, half-open hi-hat Open Edge 1 first (bell 1 too); bow of a crash cymbal stays free',
+    [sd3.assign[93], sd3.assign[94], sd3.assign[92], K.artOfKey(sd3, 84)], [[59, 30], [118], [24, 64, 121], null]);
+  T.eq('map key: every Superior Drummer 3 map, copies "[1]"', [C.mapKey('Superior Drummer 3 Full-MLI [1]'), C.mapKey('EZDrummer3 [2]')], ['Superior Drummer 3', 'EZDrummer3']);
+
   TC.drums.setNotation('gp');
   const gpOut = C.parse(K.toDrm(p)).entries.find((e) => e.inote === 44);
   T.eq('drum map uses the Tactus layout even while the view shows Guitar Pro', [gpOut.display, K.rows()[0].id], [65, K.rows()[0].id]);

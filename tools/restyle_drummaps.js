@@ -14,7 +14,7 @@ const log = [];
 for (const file of process.argv.slice(2)) {
   const src = fs.readFileSync(file, 'utf8');
   const map = C.parse(src);
-  const res = C.restyle(src, { roles: C.KNOWN[map.name], name: map.name.replace(/\s*\[\d+\]$/, '') + ' (Tactus)' });
+  const res = C.restyle(src, { roles: C.known(map.name), name: map.name.replace(/\s*\[\d+\]$/, '') + ' (Tactus)' });
   const out = path.join(path.dirname(file), path.basename(file, '.drm') + ' (Tactus).drm');
   fs.writeFileSync(out, res.text, 'utf8');
   log.push(`=== ${path.basename(file)} -> ${path.basename(out)}  (${res.changes.length} entries)`);

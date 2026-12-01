@@ -405,6 +405,30 @@
     sync(TC.curTrack());
     TC.commit();
   };
+  /**
+   * The velocity range of the track being written (panel → Track → Sound): 'lo' the ghost's, 'hi' the accent's (1 … 127) -
+   * the five steps spread between them (TC.velRange); the other end follows when they would cross. '' / reset: Tactus' own.
+   */
+  A.setTrackVel = function (which, v) {
+    const t = TC.curTrack();
+    if (!t) return;
+    const now = TC.velRange(t) || { lo: TC.STRENGTHS[0].vel, hi: TC.STRENGTHS[4].vel };
+    const n = TC.clamp(Math.round(Number(v) || 0), 1, 127);
+    const r = which === 'hi' ? { lo: Math.min(now.lo, n - 4), hi: Math.max(n, 5) } : { lo: Math.min(n, 123), hi: Math.max(now.hi, n + 4) };
+    t.velRange = { lo: TC.clamp(r.lo, 1, 123), hi: TC.clamp(r.hi, 5, 127) };
+    sync(t);
+    TC.commit();
+    TC.ui.status(tr('Velocity: {v}', { v: [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, t)).join(' · ') }));
+  };
+  A.setTrackVelLo = (v) => A.setTrackVel('lo', v);
+  A.setTrackVelHi = (v) => A.setTrackVel('hi', v);
+  A.resetTrackVel = function () {
+    const t = TC.curTrack();
+    if (!t || !t.velRange) return;
+    delete t.velRange;
+    sync(t);
+    TC.commit();
+  };
   /** The next track (status bar, cycles). */
   A.nextTrack = function () {
     const ts = S.doc.tracks, i = ts.indexOf(TC.curTrack());
@@ -1603,6 +1627,27 @@
       if (h && h.bar === i && (!best || h.ev.tick < best.ev.tick)) best = h;
     }
     return best;
+  };
+  /**
+   * The notes of a chord (Wunsch 2026-12-01): every note starting on the same beat as note id, in its staff (a piano: its
+   * hand; every voice - hi-hat, snare and kick of a drum staff too). [ids] (empty: no such note).
+   */
+  A.chordOf = function (id) {
+    const h = TC.score.findNote(S.doc, id);
+    if (!h) return [];
+    const out = [];
+    ((h.track.bars[h.bar] && h.track.bars[h.bar].voices) || []).forEach((v) => v.forEach((ev) => { if (ev.tick === h.ev.tick) ev.notes.forEach((n) => out.push(n.id)); }));
+    return out;
+  };
+  /** Select the chord of note id (Alt + click, the note's menu); add: to the selection. */
+  A.selectChordOf = function (id, add) {
+    const ids = A.chordOf(id), h = TC.score.findNote(S.doc, id);
+    if (!ids.length) return;
+    S.selection = add ? new Set([...S.selection, ...ids]) : new Set(ids);
+    S.dynSel = null;
+    TC.selectBar(h.bar);
+    TC.refresh();
+    TC.ui.status(tr('Chord: {n} notes selected', { n: ids.length }) + (add ? ' · ' + tr('{n} note(s) selected', { n: S.selection.size }) : ''));
   };
   /** The places of bar i to choose (panel: chords, way of playing): the beats of the note value, the chords - and the selected note's. */
   A.slots = function (i) {

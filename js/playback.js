@@ -43,7 +43,9 @@
     return tempo;
   };
 
-  T.velocity = function (n) {
+  T.velocity = function (n, track) {
+    // a track's own range (ghost … accent, TC.velRange): the step's velocity there
+    if (track && TC.velRange && TC.velRange(track)) return TC.levelVel(TC.levelOf(n), track) / 127;
     if (n.ghost) return 0.22;
     if (n.accent) return 1.15; // a little louder than the loudest plain note (MIDI: 127)
     if (typeof n.vel === 'number') return n.vel / 127; // soft / strong (TC.STRENGTHS)
@@ -145,7 +147,7 @@
                   if (key !== null && key !== undefined) hits.push({ t: t0 - T.KS_LEAD, ks: key, dur: Math.max(0.05, t1 - t0 - 0.01) + T.KS_LEAD, trk: track }); // (held while the chord sounds)
                 }
                 const sp = n.stroke && !own ? T.strum(ev, n) : 0;
-                const hit = { t: t0 + sp, pitch: n.pitch, dur: Math.max(0.05, t1 - t0 - sp - 0.02), vel: loud(T.velocity(n), df(bi, ev.tick)), trk: track, end: t1, beat: spt * TC.TPQ };
+                const hit = { t: t0 + sp, pitch: n.pitch, dur: Math.max(0.05, t1 - t0 - sp - 0.02), vel: loud(T.velocity(n, track), df(bi, ev.tick)), trk: track, end: t1, beat: spt * TC.TPQ };
                 const how = howOf(track, src, ev.tick);
                 if (how) hit.how = how;
                 hits.push(hit);
@@ -154,7 +156,7 @@
               }
               const art = TC.drums.byId(n.art);
               if (!art) continue;
-              const f = df(bi, ev.tick), vel = loud(T.velocity(n), f), choke = art.tech === 'choke';
+              const f = df(bi, ev.tick), vel = loud(T.velocity(n, track), f), choke = art.tech === 'choke';
               if (n.orn === 'flam') hits.push({ t: t0 - 0.03, art: n.art, vel: loud(0.35, f), trk: track });
               if (n.orn === 'drag') {
                 hits.push({ t: t0 - 0.06, art: n.art, vel: loud(0.33, f), trk: track });

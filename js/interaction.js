@@ -793,6 +793,11 @@
       return;
     }
     S.dynSel = null;
+    if (t.kind === 'head' && e.altKey) {
+      // Alt + click a note: the whole chord - every note on that beat in its staff (Shift / Ctrl: added to the selection)
+      A().selectChordOf(t.head.id, e.shiftKey || e.ctrlKey || e.metaKey);
+      return;
+    }
     if (t.kind === 'head' && e.shiftKey && S.selection.size) {
       // Shift + tap a note: the notes from the one selected before up to this one (e.g. a hairpin to its target note)
       selectNotesUpTo(t.head.id);
@@ -992,6 +997,11 @@
    * line (hi-hat closed / half / open, snare / rimshot / side stick …) and ghost / normal / accent.
    * Changes the held note - or all selected notes, if it is one of them.
    */
+  /** The note menu's first entry: the whole chord of the note (on a phone / tablet - finger or pen - the way to it; mouse: Alt + click). */
+  const chordItem = (n) => {
+    const ids = A().chordOf(n.id);
+    return ids.length > 1 ? [{ label: tr('Select the chord ({n} notes on this beat)', { n: ids.length }), raw: true, action: () => A().selectChordOf(n.id, false) }, '-'] : [];
+  };
   function noteMenu(d, e) {
     if (d.hit.note.pitch !== undefined) return melodyMenu(d, e);
     const n = d.hit.note, a = TC.drums.byId(n.art);
@@ -1003,13 +1013,13 @@
       TC.selectBar(d.t.bar);
       fn();
     };
-    const items = arts.length > 1 ? arts.map((x) => ({
+    const items = chordItem(n).concat(arts.length > 1 ? arts.map((x) => ({
       label: TC.drums.label(x), checked: x.id === n.art,
       action: choose(() => {
         A().setArt(x.id);
         if (S.settings.sound) TC.audio.preview(n);
       }),
-    })).concat('-') : [];
+    })).concat('-') : []);
     const lv = levelOf(n);
     LEVELS.forEach((s, k) => items.push({
       label: tr(s), checked: lv === k,
@@ -1126,6 +1136,7 @@
   /** A tap on a note: select it alone, or (Shift / Ctrl) add / remove it. */
   function selTap(d) {
     const id = d.head.id;
+    if (d.down && d.down.altKey) return A().selectChordOf(id, d.add); // (Alt + click: the whole chord)
     if (d.add) {
       if (S.selection.has(id)) S.selection.delete(id);
       else S.selection.add(id);
@@ -1366,10 +1377,10 @@
     };
     const sp = P.noteSpell(n, TC.score.scaleAt(d.hit.track, d.hit.bar));
     const alt = P.enharmonics(n.pitch, sp.dia)[0];
-    const items = [
+    const items = chordItem(n).concat([
       { label: '♯ ' + tr('a semitone higher'), action: choose(() => A().alterSelection(1)) },
       { label: '♭ ' + tr('a semitone lower'), action: choose(() => A().alterSelection(-1)) },
-    ];
+    ]);
     if (alt) items.push({ label: tr('Write as {name}', { name: P.name(((alt.dia % 7) + 7) % 7, alt.a, de()) }), action: choose(() => A().respell()) });
     // a piano: into the other hand (the tone stays exactly; the selected notes of this hand too)
     if (TC.score.isPiano(S.doc, d.hit.track)) {

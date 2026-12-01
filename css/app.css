@@ -628,6 +628,8 @@ body.perform .score .play-cursor { stroke: var(--accent); stroke-width: 4; trans
 .mix-row input[type="range"] { flex: 1; min-width: 0; }
 .mix-row select { flex: 1; min-width: 0; }
 .mix-row select.narrow { flex: none; width: 56px; }
+.vel-range { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.vel-range input { width: 56px; }
 .mix-row .mix-val { width: 44px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 
 /* the note panel: 🔊 (sound when writing) beside the tools; the mixer: the master strip */

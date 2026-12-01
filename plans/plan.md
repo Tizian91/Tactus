@@ -127,6 +127,15 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
      Spielweise; geschrieben und mit Tactus-Klang gespielt, nicht gesendet. Ein Profil, das später gewählt wird, verliert nichts. Jede Spielweise
      des Katalogs bekommt eine Taste im eigenen Profil (Profil-Editor: alle nach Gruppen).
    - Prüfen: klingen P.M. / Staccato / Bending mit den Tactus-Klängen gut? Finden sich Griffe der Linie auf dem Tablet (Fingergröße)?
+14. **Akkord auswählen** (Wunsch 2026-12-01: nachträglich ganze Akkorde statt einzelner Noten): alle Noten, die auf derselben Zählzeit beginnen,
+   in allen Stimmen des Notensystems (Klavier: die Hand) – `A.chordOf` / `A.selectChordOf`. Entschieden mit dem Nutzer: **Alt + Klick** (Schreib-
+   und Auswahl-Werkzeug; Alt + Shift / Strg: dazu), auf Handy / Tablet (Finger und Stift) **Note halten und loslassen → „Akkord auswählen
+   (n Noten auf dieser Zählzeit)“** oben im Notenmenü. Doppelklick bleibt frei: der zweite Klick auf eine ausgewählte Note löscht sie weiter.
+15. **Snare-Sample lauter, Anschlag als Velocity einstellbar** (Wunsch 2026-12-01): Snare in `js/samples.js` 0,85 → 1,05. Pro Spur
+   `track.velRange = { lo, hi }` (Panel Spur → Klang → Anschlag: Ghost / Akzent, ↺ Standard) – die fünf Stufen gleichmäßig dazwischen
+   (`TC.velRange` / `levelVel`; 40 … 100: 40 · 55 · 70 · 85 · 100); Abspielen (`T.velocity(n, track)`, auch Tactus-Klänge) und MIDI-Export,
+   im Stück gespeichert, beide Hände eines Klaviers. Ohne Einstellung wie bisher (28 · 70 · 91 · 110 · 127, Akzent im Tactus-Klang etwas lauter).
+   Noch nicht: der MIDI-Import liest mit den festen Grenzen (49 / 81 / 101 / 119); Flam / Drag-Vorschläge bleiben fest leise.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

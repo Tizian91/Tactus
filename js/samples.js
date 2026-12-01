@@ -16,7 +16,7 @@
 
   // sound: file name, layers: 3 (name-1 … name-3) or 1 (name), mix: level against the other sounds
   const SOUNDS = {
-    kick: [3, 1.0], snare: [3, 0.85], rimshot: [3, 0.8], sidestick: [3, 0.6],
+    kick: [3, 1.0], snare: [3, 1.05], rimshot: [3, 0.8], sidestick: [3, 0.6], // (snare: 0.85 -> 1.05, Rückmeldung 2026-12-01: too soft)
     hhClosed: [3, 0.45], hhHalf: [3, 0.45], hhOpen: [3, 0.45], hhPedal: [3, 0.45], hhSplash: [1, 0.45],
     tom1: [3, 0.8], tom2: [3, 0.8], tom3: [3, 0.8], tom4: [3, 0.85],
     crash1: [3, 0.5], crash2: [3, 0.5], china: [3, 0.5], ride1: [3, 0.45], bell1: [3, 0.5], ride2: [3, 0.45], bell2: [3, 0.5],

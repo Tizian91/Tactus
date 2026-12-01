@@ -1344,6 +1344,34 @@ setTimeout(() => {
           TC.actions.moveKsSpan(gtr2.id, 'mute', 'e', 0, 3840 + 960, 3840 + 1920);
           ok('P.M. over the selected notes (from the first, let ring after the last), grips drawn; its start dragged to beat 1 (' + ksDragged + '), its end a beat on ' + ksOver + ' → ' + JSON.stringify(gtr2.bars[1].ks),
             ksOver === '[[{"t":1440,"k":"muted"}],[{"t":960,"k":"open"}]]' && grips === 2 && ksDragShown && ksDragged === '[{"t":0,"k":"muted"}]' && JSON.stringify(gtr2.bars[1].ks) === '[{"t":1920,"k":"open"}]');
+          // the track's velocity range (panel → Track → Sound): ghost 40, accent 100 - the steps between spread evenly; ↺ back
+          TC.panel.update(true);
+          const setNum = (k, v) => { const el = document.querySelector(`input[data-velrange="${k}"]`); if (el) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } return !!el; };
+          const velOk = setNum('lo', 40) && setNum('hi', 100);
+          TC.panel.update(true);
+          const velHint = (document.querySelector('input[data-velrange="hi"]') || { closest: () => null }).closest('.row');
+          const velTxt = velHint && velHint.nextElementSibling ? velHint.nextElementSibling.textContent : '';
+          const velSet = JSON.stringify(gtr2.velRange);
+          const velReset = document.querySelector('[data-action="resetTrackVel"]');
+          if (velReset) velReset.click();
+          ok('velocity range in the panel: ghost 40, accent 100 → 40 · 55 · 70 · 85 · 100 (' + velTxt.slice(0, 40) + '); ↺ back to Tactus\' steps',
+            velOk && velSet === '{"lo":40,"hi":100}' && /40 · 55 · 70 · 85 · 100/.test(velTxt) && !!velReset && !gtr2.velRange);
+          // Alt + click a note: the whole chord on its beat (both voices of the staff); Alt + Shift: added to the selection
+          const ch = [60, 64, 67].map((p) => TC.newPitchNote(p, null, {})), low = TC.newPitchNote(48, null, {});
+          const chEv = TC.score.place(S.doc, gtr2, 1, 0, 1920, 960, ch[0]).ev;
+          chEv.notes.push(ch[1], ch[2]);
+          TC.score.place(S.doc, gtr2, 1, 1, 1920, 960, low);
+          TC.commit();
+          S.selection.clear();
+          TC.refresh();
+          const headAt = (id) => { const hh = TC.render.headsInView().find((x) => x.id === id), vr = vp.getBoundingClientRect(), v = S.doc.view; return hh ? [vr.left + v.x + hh.wx * v.zoom, vr.top + v.y + hh.wy * v.zoom] : null; };
+          const altClick = (id, o) => { const p = headAt(id); if (!p) return false; mouse('pointerdown', p, o); mouse('pointerup', p, o); return true; };
+          const clicked = altClick(ch[1].id, { altKey: true });
+          const chordSel = [...S.selection].sort().join();
+          altClick(gn2.id, { altKey: true, shiftKey: true });
+          ok('Alt + click a note: its chord on that beat - both voices (4 notes), nothing deleted; Alt + Shift adds another (5) · ' + S.selection.size,
+            clicked && chordSel === [ch[0].id, ch[1].id, ch[2].id, low.id].sort().join() && chEv.notes.length === 3 && S.selection.size === 5 &&
+            TC.actions.chordOf(gn2.id).length === 1);
           while (TC.history.undoStack.length > undoGtr) TC.actions.undo();
           // piano: "+ Track…" in the panel → "Piano (two staves)" - two staves with a brace, one entry in the list; a tap into
           // the lower staff writes the left hand

@@ -470,6 +470,7 @@
       out.profileName = str(t.profileName);
       out.midiOut = str(t.midiOut);
       out.midiCh = Number.isInteger(t.midiCh) && t.midiCh >= 0 && t.midiCh <= 15 ? t.midiCh : null;
+      if (TC.velRange(t)) out.velRange = { lo: t.velRange.lo, hi: t.velRange.hi }; // its own velocity range (ghost … accent)
       if (kind === 'pitched') {
         if (TC.pitch && TC.pitch.CLEFS[t.clef]) out.clef = t.clef;
         out.scale = TC.pitch ? TC.pitch.cleanScale(t.scale) : out.scale;
@@ -598,7 +599,7 @@
   // with lh: true (left hand, lower staff). Each staff has its own notes, voices and clef; the rest is the instrument's.
 
   /** What both hands of a piano share (the upper one decides; SC.syncHands copies it). */
-  SC.HAND_SHARED = ['name', 'program', 'volume', 'pan', 'mute', 'solo', 'hidden', 'midiOut', 'midiCh', 'channel', 'inst'];
+  SC.HAND_SHARED = ['name', 'program', 'volume', 'pan', 'mute', 'solo', 'hidden', 'midiOut', 'midiCh', 'channel', 'inst', 'velRange'];
   /** The left hand (lower staff) of a piano's upper track, or null. */
   SC.leftHand = function (doc, t) {
     const n = t && !t.lh ? doc.tracks[doc.tracks.indexOf(t) + 1] : null;
@@ -1750,6 +1751,17 @@
     n.accent = lv === 4 ? n.accent || 1 : 0;
     n.vel = lv === 1 || lv === 3 ? TC.STRENGTHS[lv].vel : null;
   };
+  /**
+   * A track's own velocity range (Wunsch 2026-12-01): track.velRange = { lo: ghost, hi: accent } (MIDI 1 … 127, lo < hi) -
+   * the five steps spread evenly between them (40 … 100: 40 · 55 · 70 · 85 · 100), for a drum VST / instrument that answers
+   * softer or harder. null: Tactus' own steps (TC.STRENGTHS; accent a little louder than 127 in its own sounds).
+   */
+  TC.velRange = (track) => {
+    const r = track && track.velRange;
+    return r && Number.isInteger(r.lo) && Number.isInteger(r.hi) && r.lo >= 1 && r.hi <= 127 && r.lo < r.hi ? r : null;
+  };
+  /** The MIDI velocity of step lv (0 … 4) in a track's range. */
+  TC.levelVel = (lv, track) => { const r = TC.velRange(track); return r ? Math.round(r.lo + ((r.hi - r.lo) * lv) / 4) : TC.STRENGTHS[lv].vel; };
   /** Step of a MIDI velocity: the middle between two steps divides (middle = only soft / normal / strong). */
   TC.levelOfVelocity = function (v, middle) {
     const lv = v < 49 ? 0 : v < 81 ? 1 : v < 101 ? 2 : v < 119 ? 3 : 4;

@@ -123,7 +123,10 @@ oder – praktischer für den Weg nach Hause – <span class="ui">In Dropbox spe
   <tr><td>Ziehen</td><td>eine Note</td><td>Verschieben: seitwärts in der Zeit, hoch / runter auf ein anderes Instrument.</td></tr>
   <tr><td>Halten, dann seitwärts ziehen</td><td>eine Note</td><td><b>Notenreihe</b>: z. B. eine ganze Hi-Hat-Achtelreihe in einem Zug.</td></tr>
   <tr><td>Halten, dann hoch / runter</td><td>eine Note</td><td><b>Anschlag</b>: Ghost · leise · normal · kräftig · Akzent. Neben der Note erscheint eine kleine Skala.</td></tr>
-  <tr><td>Halten und loslassen</td><td>eine Note</td><td><b>Menü</b>: die anderen Spielweisen der Linie (Hi-Hat zu / halb / offen, Snare / Rimshot / Sidestick …) und der Anschlag.</td></tr>
+  <tr><td>Halten und loslassen</td><td>eine Note</td><td><b>Menü</b>: die anderen Spielweisen der Linie (Hi-Hat zu / halb / offen, Snare / Rimshot / Sidestick …) und der Anschlag – ganz oben
+    <span class="ui">Akkord auswählen</span>: alle Noten auf dieser Zählzeit im Notensystem (Finger und Stift).</td></tr>
+  <tr><td><kbd>Alt</kbd> + Klick</td><td>eine Note</td><td><b>Ganzer Akkord</b>: alle Noten, die auf dieser Zählzeit beginnen – in allen Stimmen dieses Notensystems (Hi-Hat, Snare
+    und Bassdrum; beim Klavier die eine Hand). Mit <kbd>Alt</kbd> + <kbd>Shift</kbd> kommt er zur Auswahl dazu. Dann z. B. verschieben, Anschlag, Spielweise, Dynamik.</td></tr>
   <tr><td>Halten</td><td>leere Stelle / neben den Linien</td><td><b>Taktmenü</b>: Takt einfügen, löschen, kopieren, Taktart, Wiederholung, Text, neue Zeile …</td></tr>
   <tr><td>Tippen</td><td>neben den Linien (darüber / darunter)</td><td>Takt auswählen (für Panel, Schleife, Kopieren).</td></tr>
   <tr><td>Ziehen</td><td>neben den Linien</td><td>Ansicht verschieben.</td></tr>
@@ -212,6 +215,10 @@ Das geht in <b>Chrome und Edge am PC</b>.</p>
     Mit ASIO-Treiber sind das wenige Millisekunden, ein Standalone-VST ohne ASIO braucht oft 100–250 ms.</li>
 </ol>
 <p>Der Knopf <span class="ui">MIDI / Tactus</span> in der Werkzeugleiste schaltet MIDI mit einem Tipp vorübergehend aus (alles mit Tactus-Klängen) und wieder an – die Ausgänge der Spuren bleiben eingestellt. Kommt bei einem Port nichts an, meldet Tactus das; ein loopMIDI-Port, der angelegt wurde, während der Browser lief, geht erst nach einem Neustart des Browsers (alle Fenster schließen).</p>
+<p id="anschlag-velocity"><b>Anschlag als Velocity:</b> Die fünf Stufen spielen ohne Einstellung 28 · 70 · 91 · 110 · 127. Reagiert ein VST anders (die Ghost Notes zu
+leise, die Akzente zu hart), stellst du im Panel <span class="ui">Spur → Klang → Anschlag</span> die Velocity für <b>Ghost</b> und <b>Akzent</b> ein – die drei Stufen
+dazwischen verteilen sich gleichmäßig (Ghost 40, Akzent 100: 40 · 55 · 70 · 85 · 100). Das gilt pro Spur, für das Abspielen (auch mit den Tactus-Klängen)
+und den MIDI-Export, und wird mit dem Stück gespeichert; <span class="ui">↺</span> geht zurück zu den Tactus-Stufen.</p>
 
 <h3 id="midi-export">MIDI nach Cubase</h3>
 <p><span class="ui">Datei → MIDI exportieren für</span> → das Kit-Profil (oder <kbd>Strg</kbd>+<kbd>E</kbd> mit dem Profil des Stücks). Die Datei enthält:</p>

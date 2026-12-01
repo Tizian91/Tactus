@@ -51,4 +51,13 @@ module.exports = function (T) {
   T.eq('7/8 clicks at 2+2+3', TL.clickTicks(doc.bars[0]), [0, 960, 1920]);
   T.eq('6/8 clicks on dotted quarters', TL.clickTicks({ ts: [6, 8], beam: null }), [0, 1440]);
   T.eq('choke cymbal is marked short', (put(0, 0, 480, 97), TL.build(doc, { from: 0, to: 0 }).hits.find((h) => h.art === 97).choke), true);
+
+  // a track's own velocity range (ghost 40 … accent 100): the five steps spread evenly - played, kept when loaded
+  const vd = TC.emptyScore(1), vt = vd.tracks[0];
+  [0, 1, 2, 3, 4].forEach((lv) => { const n = TC.newDrumNote(38, {}); TC.setLevel(n, lv); SC.place(vd, vt, 0, 0, lv * 480, 480, n); });
+  const velsOf = () => TL.build(vd).hits.filter((h) => h.art === 38).map((h) => Math.round(h.vel * 127));
+  T.eq('velocity: Tactus\' own steps without a range (accent a little louder than 127)', velsOf(), [28, 70, 91, 110, 146]);
+  vt.velRange = { lo: 40, hi: 100 };
+  T.eq('velocity: ghost 40 … accent 100 - 40 · 55 · 70 · 85 · 100', [velsOf(), [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, vt))], [[40, 55, 70, 85, 100], [40, 55, 70, 85, 100]]);
+  T.eq('velocity range: kept when loaded, a broken one dropped', [TC.normalizeDoc(JSON.parse(JSON.stringify(vd))).tracks[0].velRange, TC.velRange({ velRange: { lo: 90, hi: 40 } })], [{ lo: 40, hi: 100 }, null]);
 };

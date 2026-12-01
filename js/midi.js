@@ -163,7 +163,7 @@
               if (n.pitch !== undefined) {
                 // melody: the note on the track's channel, as long as written (swing moves start and end)
                 // a tied note is not struck again: the note before it (same pitch, ending here) gets longer
-                const ch = melodyCh(track), v = Math.max(1, Math.min(127, Math.round(T.velocity(n) * df(bi, e.tick) * 127)));
+                const ch = melodyCh(track), v = Math.max(1, Math.min(127, Math.round(T.velocity(n, track) * df(bi, e.tick) * 127)));
                 const a = t0 + sw(e.tick), end = t0 + sw(e.tick + dur), key = ti + ':' + ch + ':' + n.pitch, before = held.get(key);
                 if (n.tie && before && Math.abs(before.end - a) < 1e-6) {
                   before.end = end;
@@ -195,7 +195,7 @@
                 put(t + NOTE_LEN, 1, [0x80 | k.ch, k.note, 0]);
               };
               // (the dynamics, and the drum track's fader)
-              const f = df(bi, e.tick) * (Number.isInteger(track.volume) ? track.volume / 100 : 1), at = t0 + sw(e.tick), vel = T.velocity(n) * f; // swing: an offbeat comes later
+              const f = df(bi, e.tick) * (Number.isInteger(track.volume) ? track.volume / 100 : 1), at = t0 + sw(e.tick), vel = T.velocity(n, track) * f; // swing: an offbeat comes later
               if (n.orn === 'flam') hit(at - msTicks(30), 0.35 * f);
               if (n.orn === 'drag') {
                 hit(at - msTicks(60), 0.33 * f);

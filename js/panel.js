@@ -756,6 +756,18 @@
    * Sound of the track being written: its kit profile (keys for MIDI playback and export), and while
    * playing through MIDI its own output and channel (e.g. one loopMIDI port per drum VST in Cubase).
    */
+  /**
+   * The track's velocity range (Wunsch 2026-12-01): the ghost's and the accent's velocity - the five steps spread evenly
+   * between them (a drum VST that answers harder / softer); ↺ Tactus' own steps.
+   */
+  function velRows(t) {
+    const own = TC.velRange(t), r = own || { lo: TC.STRENGTHS[0].vel, hi: TC.STRENGTHS[4].vel };
+    const steps = [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, t)).join(' · ');
+    return `<div class="row"><label>${tr('Strength')}</label><span class="vel-range">${tr('Ghost')} <input type="number" min="1" max="123" value="${r.lo}" data-velrange="lo" class="narrow"
+        title="${esc(tr('Velocity of a ghost note (the softest step)'))}"> ${tr('to')} ${tr('Accent')} <input type="number" min="5" max="127" value="${r.hi}" data-velrange="hi" class="narrow"
+        title="${esc(tr('Velocity of an accent (the loudest step)'))}"></span>${own ? btn('resetTrackVel', undefined, '↺', false, tr('Back to Tactus\' own steps (28 · 70 · 91 · 110 · 127)'), 'icon') : ''}</div>
+      <p class="hint tight">${esc(steps)} <span class="muted">(${esc(tr('Ghost · soft · normal · strong · accent'))})</span>${own ? '' : ' · ' + esc(tr('Tactus\' own steps - set ghost and accent: the steps between spread evenly'))}</p>`;
+  }
   function trackSoundRows(t) {
     const K = TC.kits, scoreP = K.current(S.doc);
     const missing = K.trackMissing(S.doc, t);
@@ -783,6 +795,7 @@
     const vol = Number.isInteger(t.volume) ? t.volume : 100;
     return `<div class="row"><label>${tr('Volume')}</label><input type="range" min="0" max="127" step="1" value="${vol}" data-trackvol title="${esc(tr('Fader of this track ({n}) - Tactus sounds softer / louder, through MIDI the channel volume (CC 7)', { n: vol }))}"></div>
       <div class="row"><label>${tr('Pan')}</label><input type="range" min="-100" max="100" step="5" value="${Number(t.pan) || 0}" data-trackpan title="${esc(tr('Left / right - double-click: middle'))}"></div>
+      ${velRows(t)}
       ${t.kind === 'pitched' ? '' : `<div class="row"><label>${tr('Kit profile')}</label><select data-action="setTrackProfile">${profiles}</select></div>
         ${carried ? `<p class="hint tight">${esc(tr('"{name}" is not among the profiles of this device - the score brought a copy along.', { name: carried.name }))}</p>
         <div class="btn-row">${btn('adoptKit', carried.id, tr('Keep it with my profiles'), false, tr('Then it is there for other scores too'))}</div>` : ''}
@@ -1103,7 +1116,7 @@
     }
     const cur = TC.curTrack(), curBar = S.selBar !== null && cur.bars[S.selBar];
     const keyS = JSON.stringify([S.selBar, S.selBarEnd, S.selBar !== null && S.doc.bars[S.selBar], S.selBar !== null && !!(S.doc.bars[S.selBar + 1] || {}).lineBreak, S.doc.meta, lang,
-      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
+      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.velRange, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
       S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, S.chordSlotFor, [...S.selection].join(), TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
     if ((force || keyS !== lastSet) && !(!force && typing(setRoot))) {
       lastSet = keyS;
@@ -1298,6 +1311,8 @@
     } else if (el.matches('select[data-ts]')) {
       if (el.value === 'other') TC.actions.customTimeSig();
       else TC.actions.setTimeSig(el.value);
+    } else if (el.matches('input[data-velrange]')) {
+      TC.actions.setTrackVel(el.dataset.velrange, el.value); // (the track's velocity range: ghost 'lo', accent 'hi')
     } else if (el.matches('input[data-midilead]')) {
       TC.actions.setMidiLead(el.value);
     } else if (el.matches('input[data-audiodelay]')) {

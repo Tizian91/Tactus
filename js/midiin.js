@@ -657,10 +657,12 @@
       const res = result();
       const nb = res.doc.bars.length;
       const sources = [`<option value="">General MIDI (Guitar Pro …)</option>`]
-        .concat(TC.kits.list.map((p) => `<option value="${p.id}"${p.id === st.source ? ' selected' : ''}>${esc(tr('Kit profile: {name}', { name: p.name }))}</option>`)).join('');
+        .concat(TC.kits.list.map((p) => `<option value="${p.id}"${p.id === st.source ? ' selected' : ''}>${esc(tr('Kit profile: {name}', { name: p.name }))}</option>`))
+        .concat(TC.kits.templateChoices().map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`)).join('');
       const grids = GRIDS.map((g) => `<option value="${g.key}"${g.key === st.grid ? ' selected' : ''}>${esc(tr(g.label))}</option>`).join('');
       const srcOpts = (v) => [`<option value="">General MIDI (Guitar Pro …)</option>`]
-        .concat(TC.kits.list.map((p) => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${esc(p.name)}</option>`)).join('');
+        .concat(TC.kits.list.map((p) => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${esc(p.name)}</option>`))
+        .concat(TC.kits.templateChoices().map(([tv, l]) => `<option value="${esc(tv)}">${esc(l)}</option>`)).join('');
       // a melody: no keyswitches, a template (Iron 2, Rowdy …) or an own keyswitch profile
       const own = TC.kswLib ? TC.kswLib.list : [];
       const kswOpts = (v) => `<option value="">${esc(tr('No keyswitch profile'))}</option>` +
@@ -722,11 +724,11 @@
     root.addEventListener('change', (e) => {
       const k = e.target.dataset.k, i = e.target.dataset.i;
       if (k === 'sel') { if (e.target.checked) st.sel.add(i); else st.sel.delete(i); draw(); }
-      if (k === 'src') { st.src[i] = e.target.value; draw(); }
+      if (k === 'src') { st.src[i] = TC.kits.resolve(e.target.value); draw(); } // (a template: its profile, made now)
       if (k === 'kind') { st.kind[i] = e.target.value === 'melody' ? 'melody' : 'drums'; draw(); }
       if (k === 'ks') { st.ks[i] = e.target.value; delete st.vst[i]; draw(); }
       if (k === 'vst') { st.vst[i] = e.target.checked; draw(); }
-      if (k === 'source') { st.source = e.target.value; st.src = {}; draw(); } // (every track)
+      if (k === 'source') { st.source = TC.kits.resolve(e.target.value); st.src = {}; draw(); } // (every track; a template: its profile, made now)
       if (k === 'grid') { st.grid = e.target.value; draw(); }
       if (k === 'tempo') { st.tempo = TC.clamp(Math.round(Number(e.target.value) || fileBpm), 20, 400); draw(); }
       if (k === 'target') { st.target = e.target.value; draw(); }

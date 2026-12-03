@@ -153,6 +153,7 @@
     'Import MIDI': 'MIDI importieren',
     'Import MusicXML…': 'MusicXML importieren…',
     'Import MusicXML': 'MusicXML importieren',
+    'Template: {name}': 'Vorlage: {name}',
     'Velocity of a ghost note (the softest step)': 'Velocity einer Ghost Note (die leiseste Stufe)',
     'Velocity of an accent (the loudest step)': 'Velocity eines Akzents (die lauteste Stufe)',
     'Back to Tactus\' own steps (28 · 70 · 91 · 110 · 127)': 'Zurück zu den Tactus-Stufen (28 · 70 · 91 · 110 · 127)',

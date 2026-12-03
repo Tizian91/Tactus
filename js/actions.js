@@ -363,6 +363,7 @@
    * profile id. Its keys are used when playing through MIDI and in the MIDI export.
    */
   A.setTrackProfile = function (v) {
+    v = TC.kits.resolve(v); // (a template: its profile, made now)
     const t = TC.curTrack();
     const p = v && v !== 'gm' ? TC.kits.byId(v) : null;
     t.profile = p ? p.id : v === 'gm' ? 'gm' : '';
@@ -2517,6 +2518,7 @@
     const items = [{ label: 'General MIDI (Guitar Pro …)', action: () => A.exportMidi(null) }];
     if (TC.kits.list.length) items.push('-');
     for (const p of TC.kits.list) items.push({ label: TC.tr('Kit profile: {name}', { name: p.name }), action: () => A.exportMidi(p.id) });
+    TC.kits.templateChoices().forEach(([v, l]) => items.push({ label: l, raw: true, action: () => A.exportMidi(TC.kits.resolve(v)) }));
     items.push('-', { label: 'Kit profiles (Cubase)…', action: A.openKits });
     return items;
   };
@@ -2530,6 +2532,7 @@
 
   /** Kit profile of the score (status bar): which keys the MIDI export uses. Part of the score. */
   A.setKitProfile = function (id) {
+    id = TC.kits.resolve(id); // (a template: its profile, made now)
     const p = id ? TC.kits.byId(id) : null;
     S.doc.meta.kit = p ? p.id : '';
     S.doc.meta.kitName = p ? p.name : '';
@@ -2550,6 +2553,7 @@
     items.push({ label: 'General MIDI (Guitar Pro …)', checked: !cur, action: () => A.setKitProfile(null) });
     if (TC.kits.list.length) items.push('-');
     for (const p of TC.kits.list) items.push({ label: p.name, checked: p.id === cur, action: () => A.setKitProfile(p.id) });
+    TC.kits.templateChoices().forEach(([v, l]) => items.push({ label: l, raw: true, action: () => A.setKitProfile(v) }));
     items.push('-', { label: 'Kit profiles (Cubase)…', action: A.openKits });
     TC.menu.open(items, r.left, r.top - 4 - items.length * 30);
   };
@@ -2628,7 +2632,8 @@
     document.body.appendChild(root);
     const close = () => root.remove();
     root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); });
-    const targets = [['gm', 'General MIDI (Guitar Pro …)']].concat(TC.kits.list.map((p) => [p.id, p.name]));
+    // (templates no profile was made from yet - Superior Drummer 3 …: made into one when exported with)
+    const targets = [['gm', 'General MIDI (Guitar Pro …)']].concat(TC.kits.list.map((p) => [p.id, p.name]), TC.kits.templateChoices());
     const draw = () => {
       const list = rows.map((r, k) => `<div class="export-row">
           <label class="check"><input type="checkbox" data-k="on" data-i="${k}"${r.on ? ' checked' : ''}> <b>${esc(r.t.name)}</b>${r.t.mute ? ` <span class="muted">(${tr('muted')})</span>` : ''}</label>
@@ -2671,7 +2676,7 @@
       TC.saveSettings();
       close();
       // (a melody track: no kit profile - nor in its file name "Title – Guitar.mid")
-      exportTracks(chosen.map((r) => ({ track: r.t, profile: r.t.kind !== 'drums' || r.target === 'gm' ? null : TC.kits.byId(r.target) })), mode, chords)
+      exportTracks(chosen.map((r) => ({ track: r.t, profile: r.t.kind !== 'drums' || r.target === 'gm' ? null : TC.kits.byId(TC.kits.resolve(r.target)) })), mode, chords)
         .catch(() => TC.ui.status(TC.tr('Export cancelled')));
     });
     draw();

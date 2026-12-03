@@ -406,6 +406,28 @@
   };
   K.byId = (id) => K.list.find((p) => p.id === id) || null;
 
+  // ---- Templates offered where a kit profile is chosen (Rückmeldung 2026-12-03: "Superior Drummer is not in the MIDI
+  // export" - a template was only there after "New from template…") ------------------------------------------------------
+  /** The templates no profile was made from yet (not General MIDI - that is offered anyway): [{ id, name }]. */
+  K.openTemplates = () => K.TEMPLATES.filter((t) => !t.gm && !K.list.some((p) => p.template === t.id));
+  /** The choices of a template in a list: [value 'tpl:<id>', label]. */
+  K.templateChoices = () => K.openTemplates().map((t) => ['tpl:' + t.id, TC.tr ? TC.tr('Template: {name}', { name: t.name }) : 'Template: ' + t.name]);
+  /**
+   * A profile id from a list's value: 'tpl:<template>' - its profile (made from the template now, kept with the others;
+   * one made before: that one); any other value as it is.
+   */
+  K.resolve = function (v) {
+    const m = /^tpl:(.+)$/.exec(String(v || ''));
+    if (!m) return v;
+    const had = K.list.find((p) => p.template === m[1]);
+    if (had) return had.id;
+    const q = K.fromTemplate(m[1]);
+    if (!q) return '';
+    K.list.push(q);
+    K.save();
+    return q.id;
+  };
+
   /**
    * A copy of a kit profile the score carries (doc.kitProfiles, K.embed) - for a device that does not have it: by id,
    * else by name.

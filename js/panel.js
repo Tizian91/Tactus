@@ -776,6 +776,7 @@
     const fromScore = (p) => (K.fromDoc(p) ? ' ' + tr('(from the score)') : '');
     const profiles = [['', tr('Like the score ({name})', { name: scoreP ? scoreP.name + fromScore(scoreP) : 'General MIDI' })], ['gm', 'General MIDI (Guitar Pro …)']]
       .concat(K.list.map((p) => [p.id, p.name]))
+      .concat(K.templateChoices()) // (a template no profile was made from yet: made when chosen)
       .concat(t.profile && t.profile !== 'gm' && carried ? [[t.profile, carried.name + fromScore(carried)]] : [])
       .concat(missing ? [[t.profile, t.profileName + ' ' + tr('(missing)')]] : [])
       .map(([v, l]) => `<option value="${esc(v)}"${v === (t.profile || '') ? ' selected' : ''}>${esc(l)}</option>`).join('');

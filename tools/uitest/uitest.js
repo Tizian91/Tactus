@@ -704,6 +704,16 @@ setTimeout(() => {
     const exd = document.querySelector('.midi-export-backdrop');
     ok('Ctrl+E with two tracks: the export dialog, a row each, one file per track', !!exd && exd.querySelectorAll('.export-row').length === 2 &&
       exd.querySelector('select[data-k="mode"]').value === 'files' && /2/.test(exd.querySelector('[data-k="ok"]').textContent));
+    // a template no profile was made from yet is offered too (Superior Drummer 3 …) - chosen at the track: its profile made, set
+    const tplOpt = [...exd.querySelectorAll('select[data-k="target"] option')].some((o) => o.value === 'tpl:superior-drummer-3' && /Superior Drummer 3/.test(o.textContent));
+    const kitsBefore = TC.kits.list.length;
+    TC.actions.setTrackProfile('tpl:superior-drummer-3');
+    const sdP = TC.kits.ofTrack(S.doc, TC.curTrack());
+    ok('templates in the lists: "Template: Superior Drummer 3" in the export; chosen at the track - its profile made and set',
+      tplOpt && TC.kits.list.length === kitsBefore + 1 && !!sdP && sdP.template === 'superior-drummer-3' && TC.curTrack().profile === sdP.id);
+    TC.actions.undo();
+    TC.kits.list = TC.kits.list.filter((p) => p !== sdP);
+    TC.kits.save();
     const cb = exd.querySelector('input[data-k="on"]');
     cb.checked = false;
     cb.dispatchEvent(new Event('change', { bubbles: true }));

@@ -82,6 +82,15 @@ ${order.map((n) => `      <item value="${n}"/>`).join('\n')}
   T.eq('SD3 template: kick 36 (Kick: Open), snare 38, hi-hat 42 first; 27 "Cymbal 2: Bow Tip" = crash high, 30 "Ride: Bell Tip" = ride bell, 59 / 115 "Ride: Edge"; every key an instrument',
     [sdt.name, sdt.assign[36][0], sdt.assign[38][0], sdt.assign[42][0], K.artOfKey(sdt, 27), K.artOfKey(sdt, 30), sdt.assign[93], sdt.assign[57][0], sdt.assign[52][0], K.keys(sdt).filter((e) => K.artOfKey(sdt, e.inote) === null).length],
     ['Superior Drummer 3', 36, 38, 42, 49, 53, [59, 115], 57, 52, 0]);
+  // templates offered where a profile is chosen (MIDI export, track, score, import): chosen - its profile made once, kept
+  const listBefore = K.list.slice();
+  K.list = [];
+  const offered = K.openTemplates().map((x) => x.id), v = K.templateChoices().find(([x]) => x === 'tpl:superior-drummer-3');
+  const madeId = K.resolve('tpl:superior-drummer-3'), again = K.resolve('tpl:superior-drummer-3');
+  T.eq('templates in the lists: offered (not General MIDI), chosen - made into a profile once, then no longer offered; other values as they are',
+    [offered, !!v, !!K.byId(madeId), K.byId(madeId).template, again === madeId, K.list.length, K.openTemplates().map((x) => x.id), K.resolve('gm'), K.resolve('')],
+    [['mt-power-drum-kit-2', 'superior-drummer-3'], true, true, 'superior-drummer-3', true, 1, ['mt-power-drum-kit-2'], 'gm', '']);
+  K.list = listBefore;
   T.eq('names with a colon: "Snare: Rimshot", "Floortom 1: Rim Only", "Hi-Hat: Open Edge 0"', [{ name: 'Snare: Rimshot' }, { name: 'Floortom 1: Rim Only' }, { name: 'Hi-Hat: Open Edge 0' }].map((e) => C.roleOf(Object.assign({ display: 1, inote: 1 }, e))), ['rimshot', 'tomLow:rim', 'hhHalf']);
   T.eq('map key: every Superior Drummer 3 map, copies "[1]"', [C.mapKey('Superior Drummer 3 Full-MLI [1]'), C.mapKey('EZDrummer3 [2]')], ['Superior Drummer 3', 'EZDrummer3']);
 

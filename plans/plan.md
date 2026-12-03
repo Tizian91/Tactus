@@ -88,6 +88,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    **Namen** (Cymbal N → Crash hoch / mittel / China / Splash, Bogen / Glocke zum Becken, Mute Hit = abgestoppt, Ride Crash / Edge = Rand;
    `C.knownRoles(map)`), `C.roleOf` liest „Snare: Center“; **Vorlage „Superior Drummer 3“** (`K.TEMPLATES`, `names` 6 … 127 – Tasten 0 … 5
    in der Liste nicht zu sehen, die Brush-Namen 126 / 127 abgeschnitten) – ein Profil ohne Drummap-Datei. Auf GitHub gab es keinen neueren Stand.
+   Rückmeldung danach: „beim MIDI-Export taucht Superior Drummer nicht auf“ – eine Vorlage war erst nach „Neu aus Vorlage…“ ein Profil. Jetzt
+   stehen Vorlagen, aus denen noch kein Profil gemacht ist, als „Vorlage: …“ überall, wo ein Kit-Profil gewählt wird (MIDI-Export: Dialog und
+   Menü, Spur → Klang → Kit-Profil, „Kit:“ der Statusleiste, MIDI-Import „Kommt von“); gewählt, wird das Profil angelegt (`K.openTemplates` /
+   `templateChoices` / `resolve`).
 11. **Seitenumbruch** (Wunsch 2026-11-30: wichtige Teile nicht durch einen Seitenwechsel trennen): Taktmenü / Panel „Neue Seite ab diesem
    Takt“ (`h.pageBreak`, wie `lineBreak`: Takt 1 nie, im Stück und im Teilen-Link gespeichert); die Zeile beginnt eine neue Seite, ↡ hinter
    dem Takt davor (nicht im PDF); unterbricht Mehrtaktpausen; MusicXML `<print new-page="yes"/>`; Bühnenansicht und Umblättern folgen den

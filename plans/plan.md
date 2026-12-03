@@ -92,6 +92,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    stehen Vorlagen, aus denen noch kein Profil gemacht ist, als „Vorlage: …“ überall, wo ein Kit-Profil gewählt wird (MIDI-Export: Dialog und
    Menü, Spur → Klang → Kit-Profil, „Kit:“ der Statusleiste, MIDI-Import „Kommt von“); gewählt, wird das Profil angelegt (`K.openTemplates` /
    `templateChoices` / `resolve`).
+   **Vorlage GGD One Kit Wonder: Architects** (2026-12-03, Screenshot des Mapping-Presets „Invasion“ vom Nutzer; GGD zählt C3 = 60): Namen wie in
+   GGD, Zuordnung fest in der Vorlage (`names` + `assign` – „Tom 1“ sagt nicht, welcher Tom): Tom 1 / 2 / 3 = hoch / mittel / Standtom,
+   Hi-Hat-Pedal 41, China 44, Ride-Bogen 50 / Glocke 51 / Crash 52, Crash Main R 49 = Crash hoch (+ Wide R), Main L 48 = Crash mittel; Mini-China,
+   X-Hats, Hi-Hat-CC frei. Prüfen: Toms und Becken mit ▶.
 11. **Seitenumbruch** (Wunsch 2026-11-30: wichtige Teile nicht durch einen Seitenwechsel trennen): Taktmenü / Panel „Neue Seite ab diesem
    Takt“ (`h.pageBreak`, wie `lineBreak`: Takt 1 nie, im Stück und im Teilen-Link gespeichert); die Zeile beginnt eine neue Seite, ↡ hinter
    dem Takt davor (nicht im PDF); unterbricht Mehrtaktpausen; MusicXML `<print new-page="yes"/>`; Bühnenansicht und Umblättern folgen den

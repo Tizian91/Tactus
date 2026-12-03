@@ -155,14 +155,40 @@
         'Snare: Off Center', 'Snare: Backward Brush', 'Snare: Forward Brush',
       ].map((name, k) => ({ [k + 6]: name }))),
     },
+    {
+      // GetGood Drums One Kit Wonder: Architects, its mapping preset "Invasion" (Settings → Articulations, read 2026-12-03 from
+      // the user's plugin; GGD counts C3 = 60: Kick C1 = 36). The key names as GGD shows them; assigned here by hand - "Tom 1"
+      // does not say which tom (Tom 1 high, Tom 2 mid, Tom 3 the floor tom; check with ▶). Mini china, X-hats and the hi-hat
+      // CC key have no instrument of Tactus (free keys - "what's missing" can use them).
+      id: 'ggd-architects', name: 'GGD One Kit Wonder: Architects (Invasion)', mapName: 'GGD Architects',
+      names: {
+        36: 'Kick: Hit', 38: 'Snare: Hit', 37: 'Snare: Cross Stick', 43: 'Tom 1: Hit', 47: 'Tom 2: Hit', 45: 'Tom 3: Hit',
+        51: 'Ride: Bell', 50: 'Ride: Bow', 52: 'Ride: Crash', 53: 'Ride: Choke',
+        48: 'Crash Main L: Hit', 72: 'Crash Main L: Choke', 49: 'Crash Main R: Hit', 73: 'Crash Main R: Choke', 74: 'Crash Wide R: Hit', 75: 'Crash Wide R: Choke',
+        60: 'Hats: Tip Tight', 61: 'Hats: Edge Tight', 42: 'Hats: Tip Closed', 62: 'Hats: Edge Closed', 63: 'Hats: Open 1', 64: 'Hats: Open 2',
+        46: 'Hats: Open 3', 41: 'Hats: Pedal', 65: 'Hats: CC',
+        44: 'China: Hit', 67: 'China: Choke', 55: 'Splash: Hit', 68: 'Splash: Choke', 69: 'Mini China: Hit', 70: 'Mini China: Choke', 83: 'X-Hats: Hit',
+      },
+      // Tactus instrument -> keys (the first one is written): main R = crash high (on 49, as in General MIDI), main L = crash medium,
+      // wide R joins crash high; ride crash = the ride's edge; open 1 / 2 = half open, open 3 = open
+      assign: {
+        36: [36], 38: [38], 37: [37], 50: [43], 48: [47], 45: [45],
+        51: [50], 53: [51], 93: [52], 94: [53],
+        49: [49, 74], 97: [73, 75], 57: [48], 98: [72],
+        42: [42, 62, 60, 61], 92: [63, 64], 46: [46], 44: [41],
+        52: [44], 96: [67], 55: [55], 95: [68],
+      },
+    },
   ];
   /** A new profile from a template (its own id; the drum map for Cubase is made from the instruments). */
   K.fromTemplate = function (id) {
     const t = K.TEMPLATES.find((x) => x.id === id);
     if (!t) return null;
     // a maker's key names (no file of the maker shipped): a drum map from them, assigned by name like a .drm
+    // (names and an assignment: the names only shown, the keys as given - a maker whose names do not say enough)
     if (t.names) {
       const q = K.fromDrm(C.blank(t.mapName || t.name, 9, t.names), t.name);
+      if (t.assign) q.assign = JSON.parse(JSON.stringify(t.assign));
       q.template = t.id;
       return q;
     }

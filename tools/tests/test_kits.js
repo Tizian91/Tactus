@@ -82,6 +82,12 @@ ${order.map((n) => `      <item value="${n}"/>`).join('\n')}
   T.eq('SD3 template: kick 36 (Kick: Open), snare 38, hi-hat 42 first; 27 "Cymbal 2: Bow Tip" = crash high, 30 "Ride: Bell Tip" = ride bell, 59 / 115 "Ride: Edge"; every key an instrument',
     [sdt.name, sdt.assign[36][0], sdt.assign[38][0], sdt.assign[42][0], K.artOfKey(sdt, 27), K.artOfKey(sdt, 30), sdt.assign[93], sdt.assign[57][0], sdt.assign[52][0], K.keys(sdt).filter((e) => K.artOfKey(sdt, e.inote) === null).length],
     ['Superior Drummer 3', 36, 38, 42, 49, 53, [59, 115], 57, 52, 0]);
+  // GGD One Kit Wonder: Architects (mapping preset "Invasion"): keys as GGD names them, assigned by the template
+  const ggd = K.fromTemplate('ggd-architects');
+  T.eq('GGD Architects: kick 36, snare 38, cross stick 37, Tom 1 (G1 43) = tom 1, pedal hi-hat F1 41, china G#1 44, ride bow 50 / bell 51 / crash 52, crash high 49 (+ wide 74), crash medium 48; mini china, X-hats, CC free; GGD\'s names',
+    [ggd.assign[36], ggd.assign[38], ggd.assign[37], ggd.assign[50], ggd.assign[44], ggd.assign[52], ggd.assign[51], ggd.assign[53], ggd.assign[93], ggd.assign[49], ggd.assign[57],
+      K.keys(ggd).filter((e) => K.artOfKey(ggd, e.inote) === null).map((e) => e.inote), K.map(ggd).entries.find((e) => e.inote === 41).name],
+    [[36], [38], [37], [43], [41], [44], [50], [51], [52], [49, 74], [48], [65, 69, 70, 83], 'Hats: Pedal']);
   // templates offered where a profile is chosen (MIDI export, track, score, import): chosen - its profile made once, kept
   const listBefore = K.list.slice();
   K.list = [];
@@ -89,7 +95,7 @@ ${order.map((n) => `      <item value="${n}"/>`).join('\n')}
   const madeId = K.resolve('tpl:superior-drummer-3'), again = K.resolve('tpl:superior-drummer-3');
   T.eq('templates in the lists: offered (not General MIDI), chosen - made into a profile once, then no longer offered; other values as they are',
     [offered, !!v, !!K.byId(madeId), K.byId(madeId).template, again === madeId, K.list.length, K.openTemplates().map((x) => x.id), K.resolve('gm'), K.resolve('')],
-    [['mt-power-drum-kit-2', 'superior-drummer-3'], true, true, 'superior-drummer-3', true, 1, ['mt-power-drum-kit-2'], 'gm', '']);
+    [['mt-power-drum-kit-2', 'superior-drummer-3', 'ggd-architects'], true, true, 'superior-drummer-3', true, 1, ['mt-power-drum-kit-2', 'ggd-architects'], 'gm', '']);
   K.list = listBefore;
   T.eq('names with a colon: "Snare: Rimshot", "Floortom 1: Rim Only", "Hi-Hat: Open Edge 0"', [{ name: 'Snare: Rimshot' }, { name: 'Floortom 1: Rim Only' }, { name: 'Hi-Hat: Open Edge 0' }].map((e) => C.roleOf(Object.assign({ display: 1, inote: 1 }, e))), ['rimshot', 'tomLow:rim', 'hhHalf']);
   T.eq('map key: every Superior Drummer 3 map, copies "[1]"', [C.mapKey('Superior Drummer 3 Full-MLI [1]'), C.mapKey('EZDrummer3 [2]')], ['Superior Drummer 3', 'EZDrummer3']);

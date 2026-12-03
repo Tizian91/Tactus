@@ -83,6 +83,11 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
 10. **Superior Drummer 3** (2026-11-30): die Cubase-Drummap von Toontrack (`Superior Drummer 3 Full-MLI`) wird erkannt – erste Taste ist die
    General-MIDI-Taste (Trigger / Kopien auf 1–33 nur für den Import), Cymbal 2 / 4 / 5 / 3 = Crash hoch / mittel / China / Splash wie auf
    ihren GM-Tasten (`C.KNOWN`, `C.FIRST`, `C.mapKey` in `js/cubase.js`). Prüfen: stimmen die Becken mit dem geladenen Kit (▶)?
+   2026-12-03 (Screenshots der SD3-Liste „MIDI Mapping Keys“ vom Nutzer): SD3s eigene Belegung weicht von der Cubase-Map ab (27 … 32 Bogen /
+   Glocke statt Crashes, 36 „Kick: Open“, „Ride: Edge“, Namen mit Doppelpunkt). Daher: `C.KNOWN['Superior Drummer 3']` ist jetzt eine Regel nach
+   **Namen** (Cymbal N → Crash hoch / mittel / China / Splash, Bogen / Glocke zum Becken, Mute Hit = abgestoppt, Ride Crash / Edge = Rand;
+   `C.knownRoles(map)`), `C.roleOf` liest „Snare: Center“; **Vorlage „Superior Drummer 3“** (`K.TEMPLATES`, `names` 6 … 127 – Tasten 0 … 5
+   in der Liste nicht zu sehen, die Brush-Namen 126 / 127 abgeschnitten) – ein Profil ohne Drummap-Datei. Auf GitHub gab es keinen neueren Stand.
 11. **Seitenumbruch** (Wunsch 2026-11-30: wichtige Teile nicht durch einen Seitenwechsel trennen): Taktmenü / Panel „Neue Seite ab diesem
    Takt“ (`h.pageBreak`, wie `lineBreak`: Takt 1 nie, im Stück und im Teilen-Link gespeichert); die Zeile beginnt eine neue Seite, ↡ hinter
    dem Takt davor (nicht im PDF); unterbricht Mehrtaktpausen; MusicXML `<print new-page="yes"/>`; Bühnenansicht und Umblättern folgen den

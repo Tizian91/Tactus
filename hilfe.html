@@ -169,14 +169,20 @@ die Snare steht immer auf derselben Linie, nur die Taste dahinter wechselt je na
 <table>
   <tr><th>Weg</th><th>Wann</th></tr>
   <tr><td><span class="ui">Neu aus Drummap…</span></td><td>Du hast eine Drummap des Herstellers: Cubase <code>.drm</code>, Reaper-Notennamen <code>.txt</code> oder Studio-One-<code>.pitchlist</code>. Tactus erkennt an den Namen, welche Taste welches Instrument ist – du korrigierst nur, was nicht passt.</td></tr>
-  <tr><td><span class="ui">Neu aus Vorlage…</span></td><td>Für das kostenlose <b>MT Power Drum Kit 2</b> und alles nach <b>General MIDI</b> (z. B. Groove Agent SE, das bei Cubase dabei ist).</td></tr>
+  <tr><td><span class="ui">Neu aus Vorlage…</span></td><td>Für das kostenlose <b>MT Power Drum Kit 2</b>, <b>Superior Drummer 3</b> (seine eigene MIDI-Belegung – ohne Drummap-Datei) und alles nach <b>General MIDI</b> (z. B. Groove Agent SE, das bei Cubase dabei ist).</td></tr>
   <tr><td><span class="ui">Neu ohne Drummap…</span></td><td>Der Hersteller liefert keine Drummap: alle 128 Tasten, General MIDI vorbelegt. In der Ansicht <span class="ui">Nach Taste</span> spielst du jede Taste mit ▶ an und wählst das Instrument – wie den Belegungsplan aus dem Handbuch des VSTs abtippen.</td></tr>
 </table>
 <figure><img src="help/img/kitprofil.png" alt="Kit-Profil-Dialog: pro Instrument die Taste der Drummap, weitere Tasten, Knöpfe zum Speichern der Drummap">
   <figcaption>Pro Instrument (Linie und Kopf sind fest) die Taste deines VSTs. ▶ spielt die Taste an. Unten: Drummaps für Cubase und andere DAWs.</figcaption></figure>
 <ul>
   <li><b>Weitere Tasten:</b> manche VSTs haben einen Klang auf mehreren Tasten (z. B. Snare auf 38 und 40). Die erste Taste wird beim Export benutzt, alle zählen beim Import.</li>
-  <li><b>Superior Drummer 3:</b> Tactus kennt die Cubase-Drummap von Toontrack. Erste Taste ist jeweils die General-MIDI-Taste (Kick 36, Snare 38, Hi-Hat 42 / 46, Pedal 44 …), die E-Drum-Trigger und Kopien auf den Tasten 1–33 zählen nur beim Import. Die fünf Becken stehen wie auf ihren GM-Tasten: Cymbal 2 = Crash hoch (49), Cymbal 4 = Crash mittel (57), Cymbal 5 = China (52), Cymbal 3 = Splash (55), Cymbal 1 kommt zu Crash hoch. Welches Becken dein Kit wirklich auf welchem Platz hat, hörst du mit ▶ – passt es nicht, einfach umstellen.</li>
+  <li><b>Superior Drummer 3:</b> am einfachsten <span class="ui">Neu aus Vorlage… → Superior Drummer 3</span> – die MIDI-Belegung, wie SD3 sie in seiner
+    Liste „MIDI Mapping Keys“ zeigt. Eine Cubase-Drummap von Toontrack geht ebenso (<span class="ui">Neu aus Drummap…</span>); Tactus erkennt die Tasten an
+    ihren Namen, so passt es auch, wenn eine SD3-Version Tasten anders belegt. Erste Taste ist jeweils die General-MIDI-Taste (Kick 36, Snare 38,
+    Hi-Hat 42 / 46, Pedal 44 …), die E-Drum-Trigger und Kopien auf den tiefen Tasten zählen nur beim Import. Die fünf Becken stehen wie auf ihren
+    GM-Tasten: Cymbal 2 = Crash hoch (49), Cymbal 4 = Crash mittel (57), Cymbal 5 = China (52), Cymbal 3 = Splash (55), Cymbal 1 kommt zu Crash hoch;
+    Bogen und Glocke eines Beckens zählen zu ihm, „Mute Hit“ ist abgestoppt. Welches Becken dein Kit wirklich auf welchem Platz hat, hörst du mit ▶ –
+    passt es nicht, einfach umstellen.</li>
   <li>Mit <span class="ui">Für dieses Stück verwenden</span> gilt das Profil für das offene Stück – es wird mit dem Stück gespeichert.</li>
   <li>Kit-Profile liegen im Browser und – wenn verbunden – automatisch in der Dropbox, also auf allen deinen Geräten. Außerdem trägt jedes gespeicherte Stück eine <b>Kopie der Kit-Profile, die es benutzt</b>: Öffnest du es auf einem Gerät ohne dieses Profil (oder gibst es jemandem), stimmen die Tasten trotzdem – im Panel <span class="ui">Spur → Klang</span> steht dann „(aus dem Stück)“, und <span class="ui">Zu meinen Profilen nehmen</span> übernimmt es. (Ein Teilen-Link nimmt die Kopie nicht mit – er wäre zu lang.) Keyswitch-Profile stehen ohnehin vollständig in der Spur.</li>
 </ul>

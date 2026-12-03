@@ -127,11 +127,45 @@
       assign: { 36: [36], 38: [38, 39, 40], 37: [37], 48: [48, 50], 47: [45, 47], 43: [41, 43],
         42: [42, 62, 63], 92: [44, 61], 46: [46, 60], 44: [65], 49: [57], 97: [58], 57: [49], 55: [55], 52: [52], 51: [51], 53: [53] },
     },
+    {
+      // Toontrack Superior Drummer 3, its own MIDI mapping (the "MIDI Mapping Keys" list in SD3, read 2026-12-03 from the
+      // user's SD3; keys 0 … 5 not shown there) - the key names as SD3 shows them; Tactus assigns them by name (cubase.js:
+      // the cymbals by number, the General MIDI keys first). Snare brush keys 126 / 127: their names cut off in SD3's list.
+      id: 'superior-drummer-3', name: 'Superior Drummer 3', mapName: 'Superior Drummer 3',
+      names: Object.assign({}, ...[
+        'Snare: Zone Trigger', 'Hi-Hat: Edge Trigger', 'Hi-Hat: Tip Trigger', 'Hi-Hat: Bell Trigger', 'Hi-Hat: Closed Pedal', 'Hi-Hat: Closed Tip',
+        'Hi-Hat: Open Tip 0', 'Hi-Hat: Open Tip 1', 'Hi-Hat: Open Tip 2', 'Hi-Hat: Open Tip 3', 'Hi-Hat: Open Tip 4', 'Hi-Hat: Open Tip 5',
+        'Hi-Hat: Edge Trigger', 'Hi-Hat: Tip Trigger', 'Hi-Hat: Shaft Trigger', 'Hi-Hat: Closed Pedal', 'Hi-Hat: Closed Edge', 'Hi-Hat: Open Pedal',
+        'Hi-Hat: Open Edge 1', 'Hi-Hat: Open Edge 2', 'Hi-Hat: Open Edge 3', 'Cymbal 2: Bow Tip', 'Cymbal 2: Bell Shank', 'Ride: Bow Shank',
+        'Ride: Bell Tip', 'Cymbal 4: Bow Tip', 'Cymbal 4: Bell Shank', 'Snare: Edge', 'Kick: Open', 'Kick: Hit', 'Kick: Open', 'Snare: Sidestick',
+        'Snare: Center', 'Snare: Closed Roll', 'Snare: Rimshot', 'Floortom 2: Center', 'Hi-Hat: Closed Tip', 'Floortom 1: Center',
+        'Hi-Hat: Closed Pedal', 'Racktom 3: Center', 'Hi-Hat: Open Edge 2', 'Racktom 2: Center', 'Racktom 1: Center', 'Cymbal 2: Crash',
+        'Cymbal 2: Mute Hit', 'Ride: Bow Tip', 'Cymbal 5: Crash', 'Ride: Bell Shank', 'Cymbal 5: Mute Hit', 'Cymbal 3: Crash', 'Cymbal 3: Mute Hit',
+        'Cymbal 4: Crash', 'Cymbal 4: Mute Hit', 'Ride: Edge', 'Hi-Hat: Open Edge 4', 'Hi-Hat: Closed Tip', 'Hi-Hat: Tight Edge', 'Hi-Hat: Tight Tip',
+        'Hi-Hat: Open Edge 0', 'Hi-Hat: Sequenced Hits', 'Snare: Backward Swirl', 'Snare: Forward Swirl', 'Snare: Muted', 'Snare: Flam',
+        'Snare: Muted Accent', 'Snare: Rim Only', 'Floortom 2: Rim Only', 'Floortom 2: Rimshot', 'Floortom 1: Rim Only', 'Floortom 1: Rimshot',
+        'Snare: Sidestick', 'Racktom 3: Rim Only', 'Racktom 3: Rimshot', 'Racktom 2: Rim Only', 'Racktom 2: Rimshot', 'Racktom 1: Rim Only',
+        'Racktom 1: Rimshot', 'Cymbal 1: Mute Hit', 'Cymbal 1: Bow Tip', 'Cymbal 1: Bell Shank', 'Cymbal 1: Crash', 'Cymbal 1: Bow Shank',
+        'Cymbal 1: Bell Tip', 'Cymbal 2: Bow Tip', 'Cymbal 2: Bell Shank', 'Cymbal 2: Crash', 'Cymbal 2: Bow Shank', 'Cymbal 2: Bell Tip',
+        'Cymbal 2: Mute Hit', 'Cymbal 3: Mute Hit', 'Cymbal 3: Bow Tip', 'Cymbal 3: Bell Shank', 'Cymbal 3: Crash', 'Cymbal 3: Bow Shank',
+        'Cymbal 3: Bell Tip', 'Cymbal 4: Bow Tip', 'Cymbal 4: Bell Shank', 'Cymbal 4: Crash', 'Cymbal 4: Bow Shank', 'Cymbal 4: Bell Tip',
+        'Cymbal 4: Mute Hit', 'Cymbal 5: Mute Hit', 'Cymbal 5: Bow Tip', 'Cymbal 5: Bell Shank', 'Cymbal 5: Crash', 'Cymbal 5: Bow Shank',
+        'Cymbal 5: Bell Tip', 'Ride: Bow Tip', 'Ride: Bell Shank', 'Ride: Edge', 'Ride: Bow Shank', 'Ride: Bell Tip', 'Ride: Mute Hit',
+        'Hi-Hat: Closed Bell', 'Hi-Hat: Open Bell 0', 'Hi-Hat: Open Bell 1', 'Hi-Hat: Open Bell 2', 'Hi-Hat: Open Bell 3', 'Hi-Hat: Open Bell 4',
+        'Snare: Off Center', 'Snare: Backward Brush', 'Snare: Forward Brush',
+      ].map((name, k) => ({ [k + 6]: name }))),
+    },
   ];
   /** A new profile from a template (its own id; the drum map for Cubase is made from the instruments). */
   K.fromTemplate = function (id) {
     const t = K.TEMPLATES.find((x) => x.id === id);
     if (!t) return null;
+    // a maker's key names (no file of the maker shipped): a drum map from them, assigned by name like a .drm
+    if (t.names) {
+      const q = K.fromDrm(C.blank(t.mapName || t.name, 9, t.names), t.name);
+      q.template = t.id;
+      return q;
+    }
     const q = K.blank(t.name, !!t.gm);
     if (t.assign) q.assign = JSON.parse(JSON.stringify(t.assign));
     q.template = t.id;
@@ -140,7 +174,7 @@
 
   /** Assignment guessed from the key names (and known misleading names of a map). */
   K.autoAssign = function (map) {
-    const known = C.known(map.name);
+    const known = C.knownRoles(map);
     const by = new Map(map.entries.map((e) => [e.inote, e]));
     const order = map.order.concat(map.entries.map((e) => e.inote)).filter((n, i, a) => a.indexOf(n) === i);
     const assign = {};
@@ -232,7 +266,7 @@
 
   /** Recognised drum keys of the map that no Tactus instrument uses (e.g. tom rim shots, crash 3). */
   K.unassigned = function (p) {
-    const known = C.known(K.map(p).name);
+    const known = C.knownRoles(K.map(p));
     return K.keys(p).filter((e) => K.artOfKey(p, e.inote) === null && (known[e.inote] || C.roleOf(e)));
   };
 
@@ -269,7 +303,7 @@
     }
     // drum keys without a Tactus instrument: placed like their kind, but no Cubase instrument,
     // so they cannot be mistaken for one of ours
-    const known = C.known(K.map(p).name);
+    const known = C.knownRoles(K.map(p));
     for (const e of K.unassigned(p)) {
       const s = C.style(known[e.inote] || C.roleOf(e));
       if (s) styles[e.inote] = { display: s.display, head: s.head, instrument: '', technique: '', old: C.OLD_FROM_SET[s.head] || 0 };

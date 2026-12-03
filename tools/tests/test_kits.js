@@ -73,10 +73,16 @@ ${order.map((n) => `      <item value="${n}"/>`).join('\n')}
   [6, 7, 10, 24, 27, 30, 34, 36, 38, 42, 44, 49, 50, 52, 55, 57, 59, 64, 84, 118, 121]));
   T.eq('Superior Drummer 3: kick 36, snare 38, hi-hat 42, pedal 44 come first (triggers / copies after)',
     [sd3.assign[36], sd3.assign[38], sd3.assign[42], sd3.assign[44]], [[36, 34], [38, 6], [42, 7], [44, 10]]);
-  T.eq('Superior Drummer 3: Cymbal 2 crash high (+ Cymbal 1), Cymbal 4 crash medium, 5 china, 3 splash, mute hit = choke',
-    [sd3.assign[49], sd3.assign[57], sd3.assign[52], sd3.assign[55], sd3.assign[97]], [[49, 27], [57], [52], [55], [50]]);
-  T.eq('Superior Drummer 3: "Ride Crash" = ride edge, ride mute hit = choke, half-open hi-hat Open Edge 1 first (bell 1 too); bow of a crash cymbal stays free',
-    [sd3.assign[93], sd3.assign[94], sd3.assign[92], K.artOfKey(sd3, 84)], [[59, 30], [118], [24, 64, 121], null]);
+  T.eq('Superior Drummer 3: Cymbal 2 crash high (+ Cymbal 1, its bow too), Cymbal 4 crash medium, 5 china, 3 splash, mute hit = choke',
+    [sd3.assign[49], sd3.assign[57], sd3.assign[52], sd3.assign[55], sd3.assign[97]], [[49, 27, 84], [57], [52], [55], [50]]);
+  T.eq('Superior Drummer 3: "Ride Crash" = ride edge, ride mute hit = choke, half-open hi-hat Open Edge 1 first (bell 1 too); a crash cymbal\'s bow = that cymbal',
+    [sd3.assign[93], sd3.assign[94], sd3.assign[92], K.artOfKey(sd3, 84)], [[59, 30], [118], [24, 64, 121], 49]);
+  // SD3's own MIDI mapping (template, names with a colon, other keys on 27 … 36): by the names, not the keys
+  const sdt = K.fromTemplate('superior-drummer-3');
+  T.eq('SD3 template: kick 36 (Kick: Open), snare 38, hi-hat 42 first; 27 "Cymbal 2: Bow Tip" = crash high, 30 "Ride: Bell Tip" = ride bell, 59 / 115 "Ride: Edge"; every key an instrument',
+    [sdt.name, sdt.assign[36][0], sdt.assign[38][0], sdt.assign[42][0], K.artOfKey(sdt, 27), K.artOfKey(sdt, 30), sdt.assign[93], sdt.assign[57][0], sdt.assign[52][0], K.keys(sdt).filter((e) => K.artOfKey(sdt, e.inote) === null).length],
+    ['Superior Drummer 3', 36, 38, 42, 49, 53, [59, 115], 57, 52, 0]);
+  T.eq('names with a colon: "Snare: Rimshot", "Floortom 1: Rim Only", "Hi-Hat: Open Edge 0"', [{ name: 'Snare: Rimshot' }, { name: 'Floortom 1: Rim Only' }, { name: 'Hi-Hat: Open Edge 0' }].map((e) => C.roleOf(Object.assign({ display: 1, inote: 1 }, e))), ['rimshot', 'tomLow:rim', 'hhHalf']);
   T.eq('map key: every Superior Drummer 3 map, copies "[1]"', [C.mapKey('Superior Drummer 3 Full-MLI [1]'), C.mapKey('EZDrummer3 [2]')], ['Superior Drummer 3', 'EZDrummer3']);
 
   TC.drums.setNotation('gp');

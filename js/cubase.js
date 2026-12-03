@@ -69,22 +69,29 @@
     clapPerc: R(71, 34, 'body.patsch'), // clap-like percussion (BeatMaker FX 1 / Perc 1)
     accent: R(69, 34, 'latin.unpitched.claves'), // short accent click (BeatMaker "Kick 2"), on the claves line
   };
-  /** Keys whose name misleads, per map name: { input note: role }. */
+  /**
+   * Keys whose name misleads, per map name: { input note: role } - or a function (entry) -> role (undefined: as its
+   * name says), where a maker names its keys its own way and moves them between versions.
+   */
   C.KNOWN = {
     BeatMaker: { 38: 'accent' }, // "Kick 2" is a short accent click, not a kick
     // UJAM Virtual Drummer plays Crash 1 on 49 and Crash 2 on 57 (named "Crash L" / "Crash R" in the map;
     // 48 "Crash 1" is not used by the instrument)
     'UJAM-Drummer': { 49: 'crash1', 57: 'crash2' },
-    // Superior Drummer 3 (Toontrack): five numbered cymbals ("Cymbal 2 Crash" …) - placed as on their
-    // General MIDI keys of the map: Cymbal 2 on 49 (crash 1), Cymbal 4 on 57 (crash 2), Cymbal 5 on 52 (china),
-    // Cymbal 3 on 55 (splash); Cymbal 1 joins crash 1. "Ride Crash" is the ride hit on its edge.
-    'Superior Drummer 3': {
-      28: 'crash1', 49: 'crash1', 91: 'crash1', 50: 'crash1:muted', 94: 'crash1:muted',
-      31: 'crash2', 57: 'crash2', 103: 'crash2', 58: 'crash2:muted', 106: 'crash2:muted',
-      32: 'china', 52: 'china', 110: 'china', 54: 'china:muted', 107: 'china:muted',
-      29: 'splash', 55: 'splash', 98: 'splash', 56: 'splash:muted', 95: 'splash:muted',
-      27: 'crash3', 86: 'crash3', 83: 'crash3:muted',
-      30: 'rideEdge', 59: 'rideEdge', 115: 'rideEdge',
+    // Superior Drummer 3 (Toontrack): five numbered cymbals ("Cymbal 2 Crash", "Cymbal 2: Crash" …) - placed as on
+    // their General MIDI keys: Cymbal 2 on 49 (crash 1), Cymbal 4 on 57 (crash 2), Cymbal 5 on 52 (china), Cymbal 3 on 55
+    // (splash); Cymbal 1 joins crash 1. Its bow / bell played: the same cymbal (more keys of it); its mute hit: choked.
+    // "Ride Crash" / "Ride: Edge": the ride's edge. By the names, not the keys: SD3 versions put them on other keys
+    // (2026-12-03: keys 27 … 32 were crashes in a Cubase map, bow / bell hits in SD3's own mapping).
+    'Superior Drummer 3': (e) => {
+      const n = e.name.toLowerCase().replace(/[:()]/g, ' ').replace(/\s+/g, ' ').trim();
+      const c = /^cymbal ([1-5])\b/.exec(n);
+      if (c) {
+        const role = { 1: 'crash3', 2: 'crash1', 3: 'splash', 4: 'crash2', 5: 'china' }[c[1]];
+        return /mute|choke/.test(n) ? role + ':muted' : role;
+      }
+      if (/^ride (crash|edge)\b/.test(n)) return 'rideEdge';
+      return undefined;
     },
   };
   /**
@@ -94,7 +101,7 @@
    */
   C.FIRST = {
     'Superior Drummer 3': [36, 38, 37, 40, 42, 24, 46, 44, 23, 48, 47, 45, 43, 41, 51, 59, 53, 118,
-      49, 50, 57, 58, 52, 54, 55, 56, 27, 83],
+      49, 50, 57, 58, 52, 54, 55, 56, 86, 83],
   };
   /** Name under which a map is found in C.KNOWN / C.FIRST ("[1]" of a copy dropped; every Superior Drummer 3 map). */
   C.mapKey = function (name) {
@@ -102,6 +109,14 @@
     return /^superior drummer 3\b/i.test(n) ? 'Superior Drummer 3' : n;
   };
   C.known = (name) => C.KNOWN[C.mapKey(name)] || {};
+  /** The known roles of a map's keys: { input note: role } (a rule by name applied to its keys). */
+  C.knownRoles = function (map) {
+    const k = C.known(map.name);
+    if (typeof k !== 'function') return k;
+    const out = {};
+    map.entries.forEach((e) => { const r = e.name && k(e); if (r) out[e.inote] = r; });
+    return out;
+  };
   C.first = (name) => C.FIRST[C.mapKey(name)] || [];
 
   /**
@@ -148,7 +163,7 @@
   /** Which instrument an entry is, from its name (falls back to the technique for unnamed hi-hats). */
   C.roleOf = function (e) {
     // "(Snare)": a second key of the same sound (MT Power Drum Kit)
-    const n = e.name.toLowerCase().replace(/hi-hat|hi hat/g, 'hihat').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+    const n = e.name.toLowerCase().replace(/hi-hat|hi hat/g, 'hihat').replace(/[():]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!n || /^-+$/.test(n) || /^sound \d+$/.test(n)) return null;
     // pattern / style keys of UJAM and Groove Agent (Intro, Kick A, Fill 2 …): no display note, no instrument,
     // a section name or a letter at the end (other keys without a display note are instruments, e.g. "Hi-Hat Pedal")

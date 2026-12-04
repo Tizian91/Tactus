@@ -66,6 +66,13 @@
     ['gVib', 'Vibrato', 'vib.', 'once', '', { span: 'note' }],
     ['slide1', 'Slide 1 (pre-intro)', 'sl. 1', 'once', '', { span: 'note' }], ['slide2', 'Slide 2 (pre-intro)', 'sl. 2', 'once', '', { span: 'note' }],
     ['slide3', 'Slide 3 (pre-intro)', 'sl. 3', 'once', '', { span: 'note' }],
+    // (Carbon: long mutes between half muted and let ring; shreds and repetitions played by the VST while their key is held)
+    ['longMute', 'Long mutes (almost sustained)', 'L.M.', 'art', 'mute', { line: true }],
+    ['shred32m', 'Shred 32nds, moderate mutes', 'shred 32', 'once', '', { span: 'note' }], ['shred32h', 'Shred 32nds, half mutes', 'shred 32 ½', 'once', '', { span: 'note' }],
+    ['shred32f', 'Shred 32nds, full mutes', 'shred 32 M.', 'once', '', { span: 'note' }], ['shred16tH', 'Shred 16th triplets, half mutes', 'shred 16t ½', 'once', '', { span: 'note' }],
+    ['shred16tF', 'Shred 16th triplets, full mutes', 'shred 16t M.', 'once', '', { span: 'note' }],
+    ['rep4', 'Repetition in quarters', 'rep. 4', 'once', '', { span: 'note' }], ['rep8', 'Repetition in eighths', 'rep. 8', 'once', '', { span: 'note' }],
+    ['rep16', 'Repetition in sixteenths', 'rep. 16', 'once', '', { span: 'note' }],
     ['down', 'Downstroke', '↓', 'down'], ['up', 'Upstroke', '↑', 'up'],
     ['stopDown', 'Stop (downstroke)', 'stop ↓', 'event'], ['stopUp', 'Stop (upstroke)', 'stop ↑', 'event'],
     ['stop', 'Full stop', 'stop', 'event'], ['release', 'Release', 'rel.', 'event'],
@@ -98,6 +105,15 @@
       slideUp: 'D1', slideDown: 'E1', slideUpDown: 'F1', pickSlide: 'G1', up: 'A1', down: 'B1', stopUp: 'G#1', stopDown: 'A#1', release: 'C#2' })
       .map(([id, note]) => KS.catKey(id, note)).concat([KS.modeKey('trigOff', 'Trigger mode off', 'C#1'), KS.modeKey('trigOn', 'Trigger mode on', 'D#1'),
         KS.modeKey('noArtStrum', 'Disable articulation strumming', 'F#1'), KS.modeKey('strumAuto', 'Strum – auto', 'B2')]),
+  }, {
+    // UJAM Virtual Guitarist Carbon, Instrument Mode (User Guide p. 13, 44-46): a low-tuned 8-string - its play range
+    // F#3 … F#6 plays the tones F#1 … F#4 (Tactus F#1 = 30, + 36 = its F#3 = 66), four tones at a time; left of it the
+    // articulations: dead F2, full / half / long mutes G2 / A2 / B2, sustain C3; legato off / on C#2 / D#2; shreds on
+    // the black keys F#2 … D#3 and repetitions D3 / E3 / F3, both held as long as they play
+    tpl: 'ujam-carbon', v: 1, name: 'UJAM Virtual Guitarist Carbon (Instrument Mode)', c3: 60, noteShift: 36, low: 'F#3', poly: 4, init: [],
+    keys: Object.entries({ open: 'C3', muted: 'G2', half: 'A2', longMute: 'B2', dead: 'F2', legOff: 'C#2', legOn: 'D#2',
+      shred32m: 'F#2', shred32h: 'G#2', shred32f: 'A#2', shred16tH: 'C#3', shred16tF: 'D#3', rep4: 'D3', rep8: 'E3', rep16: 'F3' })
+      .map(([id, note]) => KS.catKey(id, note)),
   }, {
     // UJAM Virtual Bassist Rowdy, Instrument Mode (the manual: the lowest octave C0 … B0; play range C3 … E5 - a bass, sent
     // an octave up - checked with a low E, 2026-11-17)
@@ -394,7 +410,7 @@
    * hammer-on / pull-off (no new pick attack); legato - a little longer, into the next note.
    */
   KS.SOUND = {
-    muted: { mute: 1 }, half: { mute: 0.5 }, dead: { dead: true }, stacc: { dur: 0.5 }, staccmo: { dur: 0.25 }, spicc: { dur: 0.4 },
+    muted: { mute: 1 }, half: { mute: 0.5 }, longMute: { mute: 0.25 }, dead: { dead: true }, stacc: { dur: 0.5 }, staccmo: { dur: 0.25 }, spicc: { dur: 0.4 },
     portato: { dur: 0.85 }, accented: { vel: 1.25 }, marc: { vel: 1.4, dur: 0.75 }, pizz: { pluck: true }, legato: { legato: true },
     legOn: { legato: true }, gVib: { vib: true }, vib: { vib: true }, bend: { bend: 2 }, hammer: { soft: true }, slideUp: { glide: -3 },
     slideDown: { glide: 3 }, slideUpDown: { glide: -3 }, pickSlide: { glide: 4 },

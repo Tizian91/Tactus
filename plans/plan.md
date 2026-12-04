@@ -76,6 +76,9 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    rät bei vielen zu noteShift +12 mehr. Iron klingt mit **+24** richtig (beim Nutzer geprüft: mit +12 klangen Tactus-C2 und -C3 beide als
    Irons tiefster Ton): Vorlage auf +24; mit +12 gespeicherte Spuren behalten es (kein Versionssprung - der ersetzte das ganze Profil).
    Beim Test war „C3 = MIDI 48“ eingestellt - dann zählt auch die tiefste Taste eine Oktave tiefer (Iron: 60).
+   **Vorlage UJAM Virtual Guitarist Carbon** (User Guide S. 13, 44-46): +36, tiefste Taste F#3 (Tasten F#3 … F#6 = Töne F#1 … F#4,
+   8-Saiter); Katalog um „Long mutes“ (Gruppe mute), Shreds und Wiederholungen ('once', über ihre Note gehalten) erweitert. Mit Carbon
+   noch nicht gehört - beim Nutzer prüfen (Oktave, Shreds über die Notenlänge). Cinedream: laut Nutzer wie Iron (+24, C3).
 4. ~~**Mehrere Spuren über MIDI in Cubase**~~ ✅ (2026-11-23): ein loopMIDI-Port, Schlagzeug und Melodie auf verschiedenen Kanälen, jedes
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen

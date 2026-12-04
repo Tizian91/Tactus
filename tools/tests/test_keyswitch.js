@@ -85,6 +85,16 @@ module.exports = function (T) {
   T.eq('Iron at +12 (a track saved before): E3 (52) to 64; the low E (40) not to 52 (pick 3) - an octave up (64); B2 (47) -> 71', [KS.sendPitch(iron12, 52), KS.sendPitch(iron12, 40), KS.sendPitch(iron12, 47), KS.sendPitch(iron12, 48)], [64, 64, 71, 60]);
   T.eq('Rowdy: the low E as tested (40); a five-string low B (23 -> 35 = dead note B0) an octave up (47)', [KS.sendPitch(rowT, 28), KS.sendPitch(rowT, 23)], [40, 47]);
   T.eq('no profile: as written', KS.sendPitch({}, 40), 40);
+  // ---- UJAM Virtual Guitarist Carbon (User Guide p. 13, 44-46): an 8-string, its F#3 the tone F#1
+  const carbonP = KS.fromTemplate('ujam-carbon'), ck = (id) => carbonP.keys.find((k) => k.id === id).note, carbonT = { ksw: carbonP };
+  T.eq('Carbon: dead F2, full / half / long mutes G2 A2 B2, sustain (let ring) C3, legato off / on C#2 / D#2',
+    ['dead', 'muted', 'half', 'longMute', 'open', 'legOff', 'legOn'].map(ck), ['F2', 'G2', 'A2', 'B2', 'C3', 'C#2', 'D#2']);
+  T.eq('Carbon: shreds on F#2 G#2 A#2 C#3 D#3, repetitions D3 E3 F3 - held over their note',
+    [['shred32m', 'shred32h', 'shred32f', 'shred16tH', 'shred16tF', 'rep4', 'rep8', 'rep16'].map(ck), carbonP.keys.find((k) => k.id === 'rep8').span], [['F#2', 'G#2', 'A#2', 'C#3', 'D#3', 'D3', 'E3', 'F3'], 'note']);
+  T.eq('Carbon: F#1 (30) to its F#3 (66), the low E of a six-string (40) to 76; below F#1 an octave up (E1 28 -> 76); lowest key F#3, four tones',
+    [KS.sendPitch(carbonT, 30), KS.sendPitch(carbonT, 40), KS.sendPitch(carbonT, 28), KS.floor(carbonP), carbonP.poly], [66, 76, 76, 66, 4]);
+  T.eq('Carbon: no key twice, kept with the score (clean)', [new Set(carbonP.keys.map((k) => KS.noteOf(k.note))).size === carbonP.keys.length, KS.clean(carbonP).keys.length, KS.clean(carbonP).low], [true, 15, 'F#3']);
+  T.eq('long mutes sound slightly muted (Tactus\' sound; MusicXML palm mute)', KS.SOUND.longMute, { mute: 0.25 });
   T.eq('lowest key kept with the score, an emptied one too (the template\'s does not come back); an old profile gets the template\'s',
     [KS.clean(Object.assign({}, iron, { low: 'D3' })).low, KS.clean(Object.assign({}, iron, { low: '' })).low, KS.clean(Object.assign({}, iron, { low: undefined })).low, KS.clean(Object.assign({}, iron, { low: 'X9' })).low],
     ['D3', '', 'C3', '']);

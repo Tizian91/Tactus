@@ -84,10 +84,17 @@ ${order.map((n) => `      <item value="${n}"/>`).join('\n')}
     ['Superior Drummer 3', 36, 38, 42, 49, 53, [59, 115], 57, 52, 0]);
   // GGD One Kit Wonder: Architects (mapping preset "Invasion"): keys as GGD names them, assigned by the template
   const ggd = K.fromTemplate('ggd-architects');
-  T.eq('GGD Architects: kick 36, snare 38, cross stick 37, Tom 1 (G1 43) = tom 1, pedal hi-hat F1 41, china G#1 44, ride bow 50 / bell 51 / crash 52, crash high 49 (+ wide 74), crash medium 48; mini china, X-hats, CC free; GGD\'s names',
-    [ggd.assign[36], ggd.assign[38], ggd.assign[37], ggd.assign[50], ggd.assign[44], ggd.assign[52], ggd.assign[51], ggd.assign[53], ggd.assign[93], ggd.assign[49], ggd.assign[57],
+  T.eq('GGD Architects: kick 36, snare 38, cross stick 37, Tom 1 (G1 43) = tom 1, pedal hi-hat F1 41, china G#1 44, ride bow 50 / bell 51 / crash 52, crash high 49 (+ wide 74), crash medium 48; hi-hat closed 42 first, CC hi-hat 65 and X-hats 83 with it (import); mini china free; GGD\'s names',
+    [ggd.assign[36], ggd.assign[38], ggd.assign[37], ggd.assign[50], ggd.assign[44], ggd.assign[52], ggd.assign[51], ggd.assign[53], ggd.assign[93], ggd.assign[49], ggd.assign[57], ggd.assign[42],
       K.keys(ggd).filter((e) => K.artOfKey(ggd, e.inote) === null).map((e) => e.inote), K.map(ggd).entries.find((e) => e.inote === 41).name],
-    [[36], [38], [37], [43], [41], [44], [50], [51], [52], [49, 74], [48], [65, 69, 70, 83], 'Hats: Pedal']);
+    [[36], [38], [37], [43], [41], [44], [50], [51], [52], [49, 74], [48], [42, 62, 60, 61, 65, 83], [69, 70], 'Hats: Pedal']);
+  // a profile made from the older template (without the CC hi-hat / X-hats): the new keys added where free - a key changed by hand stays
+  const oldG = K.fromTemplate('ggd-architects');
+  oldG.templateV = 1;
+  oldG.assign[42] = [42, 62, 60, 61];
+  K.setKeys(oldG, 52, [44, 83]); // (by hand: the X-hats key given to the china)
+  T.eq('profile of an older template version: the CC hi-hat added to the closed hi-hat, the X-hats stay with the china (by hand); once only',
+    [K.upgrade(oldG), oldG.assign[42], oldG.assign[52], oldG.templateV, K.upgrade(oldG)], [true, [42, 62, 60, 61, 65], [44, 83], 2, false]);
   // templates offered where a profile is chosen (MIDI export, track, score, import): chosen - its profile made once, kept
   const listBefore = K.list.slice();
   K.list = [];

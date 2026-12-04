@@ -158,9 +158,9 @@
     {
       // GetGood Drums One Kit Wonder: Architects, its mapping preset "Invasion" (Settings → Articulations, read 2026-12-03 from
       // the user's plugin; GGD counts C3 = 60: Kick C1 = 36). The key names as GGD shows them; assigned here by hand - "Tom 1"
-      // does not say which tom (Tom 1 high, Tom 2 mid, Tom 3 the floor tom; check with ▶). Mini china, X-hats and the hi-hat
-      // CC key have no instrument of Tactus (free keys - "what's missing" can use them).
-      id: 'ggd-architects', name: 'GGD One Kit Wonder: Architects (Invasion)', mapName: 'GGD Architects',
+      // does not say which tom (Tom 1 high, Tom 2 mid, Tom 3 the floor tom; check with ▶). The mini china has no instrument of
+      // Tactus (a free key - "what's missing" can use it); the CC hi-hat and the X-hats count as the closed hi-hat (import).
+      id: 'ggd-architects', v: 2, name: 'GGD One Kit Wonder: Architects (Invasion)', mapName: 'GGD Architects', // (v 2: CC hi-hat, X-hats)
       names: {
         36: 'Kick: Hit', 38: 'Snare: Hit', 37: 'Snare: Cross Stick', 43: 'Tom 1: Hit', 47: 'Tom 2: Hit', 45: 'Tom 3: Hit',
         51: 'Ride: Bell', 50: 'Ride: Bow', 52: 'Ride: Crash', 53: 'Ride: Choke',
@@ -175,7 +175,7 @@
         36: [36], 38: [38], 37: [37], 50: [43], 48: [47], 45: [45],
         51: [50], 53: [51], 93: [52], 94: [53],
         49: [49, 74], 97: [73, 75], 57: [48], 98: [72],
-        42: [42, 62, 60, 61], 92: [63, 64], 46: [46], 44: [41],
+        42: [42, 62, 60, 61, 65, 83], 92: [63, 64], 46: [46], 44: [41], // (65 "Hats: CC", 83 "X-Hats": read as the closed hi-hat on import - not lost)
         52: [44], 96: [67], 55: [55], 95: [68],
       },
     },
@@ -190,6 +190,7 @@
       const q = K.fromDrm(C.blank(t.mapName || t.name, 9, t.names), t.name);
       if (t.assign) q.assign = JSON.parse(JSON.stringify(t.assign));
       q.template = t.id;
+      q.templateV = t.v || 1;
       return q;
     }
     const q = K.blank(t.name, !!t.gm);
@@ -419,6 +420,22 @@
     } catch (e) {
       K.list = [];
     }
+    if (K.list.filter(K.upgrade).length) K.save();
+  };
+  /**
+   * A profile made from an older version of its template (template.v): the keys the template gives now, where they are
+   * still free in the profile, are added (2026-12-03: GGD's CC hi-hat and X-hats) - what was changed by hand stays.
+   * Returns true when it changed.
+   */
+  K.upgrade = function (p) {
+    const t = p && p.template && K.TEMPLATES.find((x) => x.id === p.template);
+    if (!t || !t.assign || (p.templateV || 1) >= (t.v || 1)) return false;
+    const keys = new Set(K.map(p).entries.map((e) => e.inote));
+    for (const [art, notes] of Object.entries(t.assign)) {
+      for (const n of notes) if (keys.has(n) && K.artOfKey(p, n) === null) (p.assign[art] = p.assign[art] || []).push(n);
+    }
+    p.templateV = t.v || 1;
+    return true;
   };
   /** Keep the profiles in the browser; when connected also in Dropbox (fromSync: they came from there). */
   K.save = function (fromSync) {

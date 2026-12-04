@@ -96,6 +96,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    GGD, Zuordnung fest in der Vorlage (`names` + `assign` – „Tom 1“ sagt nicht, welcher Tom): Tom 1 / 2 / 3 = hoch / mittel / Standtom,
    Hi-Hat-Pedal 41, China 44, Ride-Bogen 50 / Glocke 51 / Crash 52, Crash Main R 49 = Crash hoch (+ Wide R), Main L 48 = Crash mittel; Mini-China,
    X-Hats, Hi-Hat-CC frei. Prüfen: Toms und Becken mit ▶.
+   Rückmeldung danach: „beim Import sind die Hi-Hat-Schläge verloren gegangen“ – Export war richtig (42 Tip Closed, 63 / 46 / 41), aber
+   65 „Hats: CC“ (Öffnung über den Hi-Hat-Controller) und 83 „X-Hats“ hatten kein Instrument und fielen beim MIDI-Import weg. Jetzt weitere
+   Tasten der geschlossenen Hi-Hat (Vorlage v 2). Profile aus einer älteren Vorlagen-Version bekommen beim Laden die neuen Tasten dazu, nur
+   wo sie noch frei sind (`K.upgrade`, `templateV`). Später möglich: beim CC-Hi-Hat die Öffnung aus CC 4 lesen (zu / halb / offen).
 11. **Seitenumbruch** (Wunsch 2026-11-30: wichtige Teile nicht durch einen Seitenwechsel trennen): Taktmenü / Panel „Neue Seite ab diesem
    Takt“ (`h.pageBreak`, wie `lineBreak`: Takt 1 nie, im Stück und im Teilen-Link gespeichert); die Zeile beginnt eine neue Seite, ↡ hinter
    dem Takt davor (nicht im PDF); unterbricht Mehrtaktpausen; MusicXML `<print new-page="yes"/>`; Bühnenansicht und Umblättern folgen den

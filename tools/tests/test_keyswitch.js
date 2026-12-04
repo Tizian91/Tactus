@@ -80,6 +80,18 @@ module.exports = function (T) {
   // ---- MusicXML: the ways of playing as directions
   const xml = TC.musicxml.build(doc);
   T.eq('MusicXML: P.M. and the slide as words above', [/<words>P\.M\.<\/words>/.test(xml), /<words>sl\. ↗<\/words>/.test(xml)], [true, true]);
+  // P.M. with its length as Guitar Pro writes it (its own export, 2026-12-04): each note under it <play><mute>palm</mute></play>,
+  // "P.M." as words at the start, no dashed line (Guitar Pro showed "P.M." over one note only before)
+  const pmDoc = TC.emptyScore(2), pg = SC.addTrack(pmDoc, 'Guitar', null, 'pitched');
+  pg.inst = 'guitar';
+  pg.program = 29;
+  [0, 960, 1920, 2880].forEach((t) => SC.place(pmDoc, pg, 0, 0, t, 960, TC.newPitchNote(40, null, {})));
+  [0, 960].forEach((t) => SC.place(pmDoc, pg, 1, 0, t, 960, TC.newPitchNote(40, null, {})));
+  pg.bars[0].ks = [{ t: 960, k: 'muted' }];
+  pg.bars[1].ks = [{ t: 960, k: 'open' }];
+  const px = TC.musicxml.build(pmDoc, { tracks: [pg] }), pnotes = px.split('<note>').slice(1);
+  T.eq('MusicXML: P.M. at each note under it (2nd note of bar 1 … 1st of bar 2), as Guitar Pro writes it; the text, no dashed line',
+    [pnotes.filter((n) => /<pitch>/.test(n)).map((n) => /<play><mute>palm<\/mute><\/play>/.test(n) ? 1 : 0).join(''), /<words>P\.M\.<\/words>/.test(px), /<dashes/.test(px)], ['011110', true, false]);
 
   // ---- no VST profile: Tactus' own ways of playing (Rückmeldung 2026-12-01) - written, played by Tactus' sounds, no keys sent
   const d2 = TC.emptyScore(2);

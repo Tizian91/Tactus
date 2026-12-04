@@ -22,3 +22,6 @@ expressionmap/
 
 # Measuring tool: the page it writes while it runs
 tools/perf/.page.html
+
+# Files of other programs to learn from (Guitar Pro exports …)
+training/

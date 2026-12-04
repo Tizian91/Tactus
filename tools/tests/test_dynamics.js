@@ -90,5 +90,16 @@ module.exports = function (T) {
   // ---- MusicXML
   const xml = TC.musicxml.build(doc);
   T.eq('MusicXML: the level, the hairpin and its stop', [/<dynamics><p\/><\/dynamics>/.test(xml), /<wedge type="crescendo" number="1"\/>/.test(xml),
-    /<measure number="3">(?:(?!<\/measure>)[^])*<wedge type="stop" number="1"\/><\/direction-type><offset>3840<\/offset>/.test(xml), /<dynamics><f\/><\/dynamics>/.test(xml)], [true, true, true, true]);
+    /<measure number="3">(?:(?!<\/measure>)[^])*<wedge type="stop" number="1"\/><\/direction-type><\/direction>(?:(?!<note)(?!<\/measure>)[^])*<\/measure>/.test(xml), /<dynamics><f\/><\/dynamics>/.test(xml)], [true, true, true, true]);
+  // in the run of the notes, before the note they belong to - Guitar Pro reads a direction at the note it stands before (an
+  // <offset> it ignores: all at the start of the bar, a hairpin started and stopped on the first note and was lost)
+  T.eq('MusicXML: the hairpin starts before the first note of its bar, stops after the last note of its last bar (no offset)',
+    [/<measure number="2">(?:(?!<note)[^])*<wedge type="crescendo" number="1"\/>/.test(xml), /<wedge[^>]*\/><\/direction-type><offset>/.test(xml)], [true, false]);
+  const mid2 = TC.emptyScore(1), mt2 = mid2.tracks[0];
+  for (let k = 0; k < 4; k++) SC.place(mid2, mt2, 0, 0, k * 960, 960, TC.newDrumNote(38, {}));
+  SC.setDyn(mid2, mt2, 0, 1920, { v: 'f' });
+  SC.setDyn(mid2, mt2, 0, 960, { w: 'dim', len: 960 });
+  const mx = TC.musicxml.build(mid2), notesBefore = (re) => (mx.slice(mx.indexOf('<measure number="1">'), mx.search(re)).match(/<note>/g) || []).length;
+  T.eq('MusicXML: mid-bar - the hairpin before the 2nd note, its stop and the f before the 3rd (stop first), no offsets',
+    [notesBefore(/<wedge type="diminuendo"/), notesBefore(/<wedge type="stop"/), notesBefore(/<dynamics><f\/>/), mx.search(/<wedge type="stop"/) < mx.search(/<dynamics><f\/>/), /<offset>/.test(mx)], [1, 2, 2, true, false]);
 };

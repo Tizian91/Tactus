@@ -60,6 +60,14 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
 2. **Akkordspur im MIDI-Export in Cubase** (eigene Datei bzw. Spur, Kanal 15, Akkordnamen als Text). (Rückmeldung 2026-11-23:
    Bedienung über das Panel, Akkord-Teppich, „Nur Akkordtöne“ und die Namen H / B passen so.)
 3. **MusicXML mit Melodie in Guitar Pro** (Schlagzeug ist getestet; Melodie, Tonart, Haltebögen, Akkordsymbole bisher nur automatisch).
+   Rückmeldung 2026-12-04: Schlagzeug, Melodie-Spuren, Haltebögen und Dynamik kommen in Guitar Pro an – **Gabeln nicht**, und **P.M.** nur als
+   Text über einer Note, ohne Länge. Ursache: alle Richtungsangaben standen am Taktanfang mit `<offset>`; Guitar Pro hängt eine Angabe an die
+   Note, vor der sie steht (Offset überhört) – Anfang und Ende einer Gabel auf der ersten Note = Länge null. Jetzt (`js/musicxml.js`): Dynamik,
+   Gabeln und Spielweisen stehen im Notenlauf vor ihrer Note (ein Offset nur noch innerhalb einer Note), was am Taktende endet nach der letzten
+   Note, an einer Stelle das Ende vor dem nächsten Anfang. **P.M.** wie Guitar Pro es selbst schreibt (Export des Nutzers, `training/`,
+   nicht im Repo): jede Note darunter `<play><mute>palm</mute></play>` (auch ½ M., auch übergebundene), „P.M.“ als Text am Anfang, keine Linie;
+   Spielweisen ohne Merkmal an der Note (Dead, Picking, Legato) mit `<dashes type="start" / "stop">` bis zur nächsten ihrer Gruppe.
+   Prüfen: Gabeln und P.M. in Guitar Pro. Noch nicht: der MusicXML-Import liest `<mute>palm</mute>` (Guitar Pro → Tactus) nicht.
 4. ~~**Mehrere Spuren über MIDI in Cubase**~~ ✅ (2026-11-23): ein loopMIDI-Port, Schlagzeug und Melodie auf verschiedenen Kanälen, jedes
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen
@@ -153,7 +161,7 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    (`TC.velRange` / `levelVel`; 40 … 100: 40 · 55 · 70 · 85 · 100); Abspielen (`T.velocity(n, track)`, auch Tactus-Klänge) und MIDI-Export,
    im Stück gespeichert, beide Hände eines Klaviers. Ohne Einstellung wie bisher (28 · 70 · 91 · 110 · 127, Akzent im Tactus-Klang etwas lauter).
    Noch nicht: der MIDI-Import liest mit den festen Grenzen (49 / 81 / 101 / 119); Flam / Drag-Vorschläge bleiben fest leise.
-16. **Backingtrack (MP3) mitspielen** (Wunsch 2026-12-04: zu den Schlagzeugnoten den Backingtrack hören, während der Cursor läuft;
+16. ~~**Backingtrack (MP3) mitspielen**~~ ✅ (Rückmeldung 2026-12-04: „klappt hervorragend“, MP3 und WAV). (Wunsch 2026-12-04: zu den Schlagzeugnoten den Backingtrack hören, während der Cursor läuft;
    Speichern wahlweise in der Datei oder nur verknüpft – „spontan entscheiden“, aus der Datei jederzeit wieder herausnehmbar).
    `js/backing.js`: Panel Stück → „+ Backingtrack (MP3 …)…“ oder Datei ins Fenster ziehen; `doc.backing = { name, size, type, offset, vol,
    mute, embed }` (`TC.cleanBacking`, nicht in Undo / Teilen-Link). Der Klang liegt im Browser (IndexedDB `tactus-backing`, Schlüssel

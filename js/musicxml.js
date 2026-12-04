@@ -78,6 +78,13 @@
 
   X.build = function (doc, opts = {}) {
     const signer = new Map(); // track -> the signs of its keyswitches at the notes (js/keyswitch.js)
+    const waysOf = new Map(); // track -> the ways of playing holding at a note (js/keyswitch.js KS.ways)
+    /** Palm muted (P.M., ½ M.) at this note? Guitar Pro writes it at each note: <play><mute>palm</mute></play>. */
+    const palmAt = (t, bi, tick) => {
+      if (!TC.ksw || t.kind !== 'pitched') return false;
+      if (!waysOf.has(t)) waysOf.set(t, TC.ksw.ways(t));
+      return !!TC.ksw.soundOf(waysOf.get(t)(bi, tick)).mute;
+    };
     // a part per instrument: a piano is one part with two staves (its left hand: staff 2, voices 5 …)
     const tracks = (opts.tracks || doc.tracks).filter((t) => !t.lh);
     const lhOf = (t) => (t.kind === 'pitched' ? TC.score.leftHand(doc, t) : null);
@@ -151,6 +158,31 @@
         // its own level ("pp < ff"): where it ends - at the start of the next bar (the end of the last one)
         if (w.sign) { const mid = e < TC.barTicks(doc.bars[p.bar].ts) || !doc.bars[p.bar + 1]; put(mid ? p.bar : p.bar + 1, { x: mid ? e : 0, v: w.toV }); } // (ending inside a bar: there)
       });
+      // ways of playing that hold (P.M., ½ M., dead, picking, legato): the text and a dashed line to the next way of its
+      // group (as drawn) - <dashes> start / stop, so the reader knows its length (Rückmeldung 2026-12-04: Guitar Pro showed
+      // only "P.M." over one note). ksStart: "bar:tick:group" -> number of the line; ksStops: bar -> [{ x, num }]
+      const ksStart = new Map(), ksStops = new Map();
+      if (TC.ksw && t.kind === 'pitched') {
+        const at = TC.score.tickOf(doc), arts = [], nums = new Map();
+        t.bars.forEach((bar, bi) => ((bar && bar.ks) || []).forEach((m) => {
+          const kk = TC.ksw.keyOf(t, m.k);
+          // (P.M. / ½ M.: no line - each note carries <play><mute>palm</mute></play>, the text marks the start, as Guitar Pro writes it)
+          const perNote = TC.ksw.SOUND[kk && kk.id] && TC.ksw.SOUND[kk.id].mute;
+          if (kk && kk.kind === 'art') arts.push({ bi, t: m.t, abs: at(bi, m.t), line: TC.ksw.hasLine(kk) && !!TC.ksw.markText(kk) && !perNote, g: kk.group || '' });
+        }));
+        arts.sort((a, b) => a.abs - b.abs);
+        arts.forEach((a, n) => {
+          if (!a.line) return;
+          const next = arts.slice(n + 1).find((x) => x.g === a.g), e = next ? next.abs : at(doc.bars.length, 0);
+          const p = e > a.abs && TC.score.atAbs(doc, e - 1);
+          if (!p) return;
+          if (!nums.has(a.g)) nums.set(a.g, Math.min(6, nums.size + 1));
+          const num = nums.get(a.g);
+          ksStart.set(a.bi + ':' + a.t + ':' + a.g, num);
+          if (!ksStops.has(p.bar)) ksStops.set(p.bar, []);
+          ksStops.get(p.bar).push({ x: e - TC.score.absTick(doc, p.bar, 0), num });
+        });
+      }
       let ts = null, run = meta.tempo;
       bars.forEach((h, i) => {
         const L = TC.barTicks(h.ts);
@@ -198,10 +230,14 @@
         }
         // chord symbols: over the melody track the chords follow (else the first part), each at its place in the bar
         if (t === chordPart) TC.score.chordsIn(doc, i).forEach((x) => o.push(harmonyXml(x.ch, x.t)));
-        // dynamics under the staff (a piano: at the upper one): levels with how loud they sound, hairpins start / stop
+        // dynamics under the staff (a piano: at the upper one): levels with how loud they sound, hairpins start / stop -
+        // written in the run of the notes, before the note they belong to (an offset only within that note): Guitar Pro
+        // reads a direction at the note it stands before, ignoring <offset> - all at the start of the bar, a hairpin
+        // began and ended on the first note and was lost (Rückmeldung 2026-12-04)
+        const pending = []; // { t (ticks in the bar), xml(offset) }
         {
           const stf = lh ? '<staff>1</staff>' : '', off = (x) => (x ? `<offset>${x}</offset>` : '');
-          const dir = (inner, x, sound = '') => o.push(`<direction placement="below"><direction-type>${inner}</direction-type>${off(x)}${stf}${sound}</direction>`);
+          const dir = (inner, x, sound = '', place = 'below') => pending.push({ t: x || 0, xml: (d) => `<direction placement="${place}"><direction-type>${inner}</direction-type>${off(d)}${stf}${sound}</direction>` });
           TC.score.dynIn(t, i).forEach((d) => {
             if (d.v) dir(`<dynamics><${d.v}/></dynamics>`, d.t, `<sound dynamics="${Math.round(TC.score.DYN_FACTORS[TC.score.DYN_LEVELS.indexOf(d.v)] * 0.72 * 127 / 0.9)}"/>`);
             else dir(`<wedge type="${d.w === 'cresc' ? 'crescendo' : 'diminuendo'}" number="1"/>`, d.t);
@@ -210,8 +246,14 @@
           // keyswitches (ways of playing of the VST): their names above the staff (P.M., Dead, slide …)
           if (TC.ksw && t.kind === 'pitched') ((t.bars[i] && t.bars[i].ks) || []).forEach((m) => {
             const k = TC.ksw.keyOf(t, m.k);
-            if (k && TC.ksw.markText(k)) o.push(`<direction placement="above"><direction-type><words>${esc(TC.ksw.markText(k))}</words></direction-type>${off(m.t)}${stf}</direction>`);
+            if (!k || !TC.ksw.markText(k)) return;
+            const num = k.kind === 'art' ? ksStart.get(i + ':' + m.t + ':' + (k.group || '')) : undefined;
+            dir(`<words>${esc(TC.ksw.markText(k))}</words>` + (num ? `</direction-type><direction-type><dashes type="start" number="${num}"/>` : ''), m.t, '', 'above');
           });
+          (ksStops.get(i) || []).forEach((s) => dir(`<dashes type="stop" number="${s.num}"/>`, s.x, '', 'above'));
+          // in the order of their places; at one place a hairpin's stop before the next one's start (both number 1)
+          const stopFirst = (p) => (/<(wedge|dashes) type="stop"/.test(p.xml(0)) ? 0 : 1);
+          pending.sort((a, b) => a.t - b.t || stopFirst(a) - stopFirst(b));
         }
 
         // the notes: those the bar plays (a %-bar: the bar it repeats, for playback), voice by voice -
@@ -245,6 +287,11 @@
           items.forEach((it) => { if (it.tup) { if (!tups.has(it.tup.s)) tups.set(it.tup.s, []); tups.get(it.tup.s).push(it); } });
           tups.forEach((list) => { tupFirst.add(list[0]); tupLast.add(list[list.length - 1]); });
           for (const it of items) {
+            // the directions (dynamics, hairpins, ways of playing) that begin within this note / rest: before it
+            while (pending.length && pending[0].t < it.tick + (it.measure ? L : it.dur)) {
+              const p = pending.shift();
+              o.push(p.xml(Math.max(0, p.t - it.tick)));
+            }
             const tm = it.tup ? `<time-modification><actual-notes>${it.tup.n || 3}</actual-notes><normal-notes>${it.tup.m || 2}</normal-notes></time-modification>` : '';
             const tupN = (tupFirst.has(it) ? '<tuplet type="start" bracket="no"/>' : '') + (tupLast.has(it) ? '<tuplet type="stop"/>' : '');
             if (it.kind === 'rest') {
@@ -264,6 +311,7 @@
               const bm = beams.get(it), acc = Math.max(...ns.map((n) => n.accent || 0), sg.includes('marc') ? 2 : sg.includes('acc') ? 1 : 0);
               const artic = { stacc: '<staccato/>', staccmo: '<staccatissimo/>', ten: '<tenuto/>', port: '<detached-legato/>' };
               const more = sg.map((s) => artic[s] || '').join('');
+              const palm = palmAt(t, src, it.tick); // (each note under P.M. - also one tied on, as Guitar Pro writes it)
               ns.forEach((n, c) => {
                 const sp = sb.spell.get(n.id), step = 'CDEFGAB'[((sp.dia % 7) + 7) % 7], oct = Math.floor(sp.dia / 7);
                 const sign = sb.acc.get(it.tick + ':' + n.id);
@@ -285,7 +333,8 @@
                   (two ? `<stem>${stem}</stem>` : '') + stf + // (two voices in the bar: voice 1 up, voice 2 down; one voice: the reader decides)
                   (c === 0 && bm ? bm.map((b, lv) => `<beam number="${lv + 1}">${b}</beam>`).join('') : '') +
                   (nots.length ? `<notations>${nots.join('')}</notations>` : '') +
-                  (c === 0 && vi === 0 && !it.cont && it.tick === it.ev.tick && lyr ? lyricXml(lyr.get(it.ev)) : '') + '</note>');
+                  (c === 0 && vi === 0 && !it.cont && it.tick === it.ev.tick && lyr ? lyricXml(lyr.get(it.ev)) : '') +
+                  (palm ? '<play><mute>palm</mute></play>' : '') + '</note>');
               });
               continue;
             }
@@ -328,6 +377,8 @@
                 (c === 0 && stick ? `<lyric number="1" placement="below"><syllabic>single</syllabic><text>${esc(stick)}</text></lyric>` : '') + '</note>');
             });
           }
+          // what ends at the end of the bar (a hairpin, a P.M. line): after its last note
+          while (pending.length) o.push(pending.shift().xml(0));
         });
         }
 

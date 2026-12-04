@@ -721,7 +721,7 @@
       (midi ? `<div class="mix-row"><span class="mix-lab">${tr('Plays on')}</span><select data-action="setOutputOf">${outputOptions(t, (v) => t.id + '|' + v)}</select></div>` : '') +
       '</div>';
     return `<section><h3>${tr('Tracks')}</h3>
-      <div class="mixer">${masterStrip()}${ts.map(strip).join('')}${padStrip()}</div>
+      <div class="mixer">${masterStrip()}${ts.map(strip).join('')}${padStrip()}${backingStrip()}</div>
       <div class="btn-row">${btn('addTrackMenu', undefined, '+ ' + tr('Track…'), false, tr('Drums, a percussion instrument on one line, or an instrument with tones (voice, guitar, bass, piano …)'))}</div>
       <p class="hint tight">${esc(tr('Instrument, writing and sound of the track being written: panel "Bar · score" → Track.'))}</p>
       ${many ? `<p class="hint tight">${tr('Click into a staff or on a name: you write into that track. Playback plays all tracks (hidden ones too) except the muted ones.')}</p>` : ''}
@@ -856,7 +856,51 @@
       <div class="row"><label>${tr('Swing')}</label><select data-action="setSwing">${TC.SWINGS.map(([v, l]) => `<option value="${v}"${v === (m.swing || 50) ? ' selected' : ''}>${esc(tr(l))}</option>`).join('')}</select>
         <select data-action="setSwingUnit"${(m.swing || 50) === 50 ? ' disabled' : ''}><option value="8"${m.swingUnit !== 16 ? ' selected' : ''}>${tr('8ths')}</option><option value="16"${m.swingUnit === 16 ? ' selected' : ''}>${tr('16ths')}</option></select></div>
       ${(m.swing || 50) !== 50 ? check('toggleSwingMidi', S.doc.meta.swingMidi !== false, tr('Swing in the MIDI export too (off: straight, to swing it in the DAW)')) : ''}
+      ${backingRows()}
     </section>`;
+  }
+
+  const mb = (bytes) => (bytes / 1048576).toFixed(1).replace('.', de() ? ',' : '.') + ' MB';
+  const minSec = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  /**
+   * The backing track of the score (js/backing.js): a recording that plays along with ▶ - where bar 1 starts in it,
+   * loudness, saved in the score file or only in this browser, another file, remove. Missing in this browser: choose it.
+   */
+  function backingRows() {
+    const BK = TC.backing, m = S.doc.backing;
+    if (!BK) return '';
+    if (!m) {
+      return `<h3 class="sub">${tr('Backing track')}</h3>
+        <div class="btn-row">${btn('chooseBacking', undefined, '+ ' + tr('Backing track (MP3 …)…'), false, tr('A recording (MP3, WAV …) that plays along with ▶ - e.g. the song without drums'))}</div>
+        <p class="hint tight">${tr('Or drop the file on the window. It plays in time with the notes - from any bar, in the loop.')}</p>`;
+    }
+    const st = BK.state(), dur = BK.duration();
+    const info = [mb(m.size)].concat(dur ? [minSec(dur)] : []).join(' · ');
+    const status = st === 'loading' ? `<p class="hint tight">${tr('Loading the recording…')}</p>`
+      : st === 'missing' ? `<p class="hint warn tight">${tr('Not in this browser (another device?) - choose the file once; it is then kept here.')}</p>
+          <div class="btn-row">${btn('chooseBacking', undefined, tr('Choose "{name}"…', { name: esc(m.name) }), false, tr('The recording - its settings stay'))}</div>`
+      : st === 'failed' ? `<p class="hint warn tight">${tr('The browser cannot play this file - try an MP3 or WAV.')}</p>` : '';
+    return `<h3 class="sub">${tr('Backing track')}</h3>
+      <div class="row backing-name"><span title="${esc(m.name)}">♫ ${esc(m.name)}</span> <span class="muted">${esc(info)}</span></div>
+      ${status}
+      <div class="row"><label>${tr('Bar 1 at')}</label><input type="number" step="0.01" min="-600" max="3600" data-backingoffset value="${m.offset}" title="${esc(tr('Seconds into the recording where bar 1 starts'))}"> <span class="muted">s</span>
+        ${btn('nudgeBacking', -10, '−', false, tr('10 ms less: the recording comes later'), 'icon')}${btn('nudgeBacking', 10, '+', false, tr('10 ms more: the recording comes sooner'), 'icon')}</div>
+      <p class="hint tight">${tr('Where bar 1 starts in the recording (negative: the recording starts that much after bar 1). The tempo of the score must be the one of the recording, tempo changes too.')}</p>
+      <div class="row"><label>${tr('Volume')}</label><input type="range" min="0" max="100" step="1" value="${m.vol}" data-backingvol title="${esc(tr('Volume ({n})', { n: m.vol }))}"> <span class="muted">${m.vol}</span></div>
+      ${check('toggleBackingMute', m.mute, tr('Mute'))}
+      ${check('toggleBackingEmbed', m.embed, tr('Save it in the score file'))}
+      <p class="hint tight">${m.embed ? tr('The file gets about {n} larger and has everything - for the phone, another device. Off: it is taken out at the next save.', { n: mb(m.size * 4 / 3) })
+        : tr('Only in this browser: the score file stays small; on another device Tactus asks for the recording once.')}</p>
+      <div class="btn-row">${btn('chooseBacking', undefined, tr('Other file…'), false, tr('Another recording - the settings stay'))}${btn('removeBacking', undefined, tr('Remove'), false, tr('Take the backing track out of this score'))}</div>`;
+  }
+
+  /** The backing track as a strip of the mixer: on / off (mute) and its volume. */
+  function backingStrip() {
+    const m = S.doc.backing;
+    if (!m) return '';
+    return `<div class="mix-strip backing-strip"><div class="track-item"><span class="mix-name" title="${esc(m.name)}">♫ ${tr('Backing track')}</span>
+        ${btn('toggleBackingMute', undefined, 'M', m.mute, tr(m.mute ? 'Muted – click: play' : 'Mute (not played)'), 'icon ms mute')}</div>
+      <div class="mix-row"><span class="mix-lab">${tr('Volume')}</span><input type="range" min="0" max="100" step="1" value="${m.vol}" data-backingvol title="${esc(tr('Volume ({n})', { n: m.vol }))}"><span class="mix-val">${m.vol}</span></div></div>`;
   }
 
   /** Own keyswitch profiles (js/kswlib.js) - next to the kit profiles; chosen at a melody track (panel → Track → Sound). */
@@ -1118,7 +1162,7 @@
     const cur = TC.curTrack(), curBar = S.selBar !== null && cur.bars[S.selBar];
     const keyS = JSON.stringify([S.selBar, S.selBarEnd, S.selBar !== null && S.doc.bars[S.selBar], S.selBar !== null && !!(S.doc.bars[S.selBar + 1] || {}).lineBreak, S.doc.meta, lang,
       cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.velRange, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
-      S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, S.chordSlotFor, [...S.selection].join(), TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
+      S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, S.chordSlotFor, [...S.selection].join(), TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, S.doc.backing || 0, TC.backing && [TC.backing.state(), TC.backing.duration()], TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
     if ((force || keyS !== lastSet) && !(!force && typing(setRoot))) {
       lastSet = keyS;
       const scroll = setRoot.scrollTop;
@@ -1342,6 +1386,11 @@
     } else if (el.matches('input[data-chord]')) {
       el.blur();
       TC.actions.typeChord(el.value);
+    } else if (el.matches('input[data-backingoffset]')) {
+      el.blur();
+      TC.backing.setOffset(el.value);
+    } else if (el.matches('input[data-backingvol]')) {
+      TC.backing.setVol(el.value);
     } else if (el.matches('input[data-chordvol]')) {
       TC.actions.setChordVol(el.value);
     } else if (el.matches('input[data-meta]')) {

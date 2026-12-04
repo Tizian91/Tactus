@@ -56,6 +56,7 @@
   AU.reportedDelay = () => (ctx ? ctx.outputLatency || ctx.baseLatency || 0 : 0);
   AU.outputDelay = () => AU.reportedDelay() + TC.clamp(Number(S.settings.audioDelay) || 0, 0, 500) / 1000;
   AU.now = () => (ctx ? ctx.currentTime : 0);
+  AU.sampleRate = () => (ctx ? ctx.sampleRate : 0);
   AU.setVolume = (v) => { if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.02); };
 
   // ---- Building blocks -------------------------------------------------------------------
@@ -460,6 +461,9 @@
   const P = (TC.player = { playing: false });
   const AHEAD = 0.15;
   let shownN = 0, tl = null, idx = 0, t0 = 0, timer = 0, raf = 0, rev = -1, tempo = 0, range = null, loopLen = 0, lap = 0, until = -1, bus = null, cbus = null;
+  // the backing track (js/backing.js): the pieces of the recording this run plays (timeline.backingSegments), its output
+  // (straight out - not under the master volume, not pressed by the drums' compressor) and the sources handed over
+  let segs = [], segSig = '', bkOut = null, bkSrc = [];
   // ran to the end without loop: the next start (without a new bar chosen) is from bar 1, the whole piece
   let endedSel = null;
   const selKey = () => [S.selBar, S.selBarEnd].join();
@@ -469,6 +473,45 @@
     rev = S.rev;
     tempo = S.doc.meta.tempo;
     loopLen = tl.end - tl.start;
+    const buf = TC.backing && TC.backing.buffer();
+    segs = buf ? TC.timeline.backingSegments(S.doc, tl, S.doc.backing.offset).filter((s) => s.at < buf.duration) : [];
+    segSig = JSON.stringify(segs);
+  }
+
+  /** Loudness of the backing track (0 muted) - also while it plays. */
+  const backingGain = () => { const m = S.doc.backing; return m && !m.mute ? m.vol / 100 : 0; };
+  AU.backingLevel = function () {
+    if (bkOut) bkOut.gain.setTargetAtTime(backingGain(), ctx.currentTime, 0.02);
+  };
+  /** The pieces of the backing track of round `l` of the run to the audio clock (sample-exact, with the strokes). */
+  function startBacking(l) {
+    const buf = TC.backing && TC.backing.buffer();
+    if (!segs.length || !buf) return;
+    if (!bkOut) {
+      bkOut = ctx.createGain();
+      bkOut.gain.value = backingGain();
+      bkOut.connect(ctx.destination);
+    }
+    for (const s of segs) {
+      const when = t0 + s.t + l * loopLen, late = Math.max(0, ctx.currentTime - when);
+      if (late >= s.dur) continue;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(bkOut);
+      src.start(when + late, s.at + late, s.dur - late);
+      bkSrc.push(src);
+    }
+  }
+  function stopBacking() {
+    if (!bkOut) return;
+    const g = bkOut, list = bkSrc, now = ctx.currentTime;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(g.gain.value, now);
+    g.gain.linearRampToValueAtTime(0, now + 0.04);
+    list.forEach((s) => { try { s.stop(now + 0.05); } catch (e) { /* not started */ } });
+    setTimeout(() => g.disconnect(), 400);
+    bkOut = null;
+    bkSrc = [];
   }
 
   /** Time in the timeline now (with loops folded back). */
@@ -483,8 +526,10 @@
     if (S.rev !== rev) {
       if (S.doc.meta.tempo !== tempo || range[1] >= S.doc.bars.length) return P.restartHere();
       // the score was changed: rebuild, keep the place (strokes already handed over stay)
-      const keepLap = lap;
+      const keepLap = lap, sig = segSig;
       build();
+      // the backing track would be somewhere else now (where bar 1 starts, another recording, it came in): again from here
+      if (segSig !== sig) return P.restartHere();
       lap = keepLap;
       idx = tl.hits.findIndex((h) => h.t > until);
       if (idx < 0) idx = tl.hits.length;
@@ -505,6 +550,7 @@
           build();
           t0 += s - tl.start;
         }
+        startBacking(lap);
         idx = tl.hits.findIndex((h) => h.t >= tl.start);
         if (idx < 0) break;
         continue;
@@ -672,6 +718,7 @@
     bus.connect(master);
     cbus = AU.clickBus(); // (the clicks: their own output, not under the volume slider)
     P.playing = true;
+    startBacking(0);
     schedule();
     tick(true);
     follow();
@@ -707,6 +754,7 @@
     P.playing = false;
     tick(false);
     if (TC.midiOut) TC.midiOut.stop();
+    stopBacking();
     cancelAnimationFrame(raf);
     TC.render.drawCursor(null);
     if (bus) {
@@ -736,6 +784,8 @@
   P.toggle = () => (P.playing ? P.stop() : P.play());
   /** A bar was chosen to start from (a part jumped to): the next start is there, even after running to the end. */
   P.cue = () => { endedSel = null; };
+  /** The pieces of the backing track of this run and the sources handed to the audio clock (for the tests). */
+  P.backingPieces = () => ({ segs, sources: bkSrc.length });
   /** The bars being played [first, last] (for the tests). */
   P.range = () => range;
 

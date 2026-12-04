@@ -1662,6 +1662,69 @@ setTimeout(() => {
           };
           // MusicXML import: a packed .mxl (a zip, the score deflated as MuseScore writes it) - the dialog lists its parts
           // (drums, a piano on two staves), the import replaces the score: drum track, piano with its left hand, tempo
+          // backing track (js/backing.js): a recording chosen, decoded, played along from where bar 1 starts, in the score
+          // file or not, kept in the browser, missing on "another device", removed
+          const bkTest = (done) => {
+            (async () => {
+              try {
+                const rate = 8000, n = rate * 3, ab = new ArrayBuffer(44 + n * 2), dv = new DataView(ab); // a WAV of 3 s
+                const w = (o, s) => [...s].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+                w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+                dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+                for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.round(Math.sin(i / 10) * 1000), true);
+                const file = new File([ab], 'Backing Test.wav', { type: 'audio/wav' }), BK = TC.backing;
+                TC.storage.setDoc(TC.emptyScore(4), 'Backing.tactus.json');
+                const panelHas = (sel) => !!document.querySelector('#panel-settings ' + sel);
+                ok('backing: none at first, the panel offers it', BK.state() === 'none' && panelHas('[data-action="chooseBacking"]'));
+                await BK.addFile(file);
+                await BK.loaded();
+                ok('backing: chosen and decoded (' + BK.state() + ', ' + BK.duration().toFixed(2) + ' s)', BK.state() === 'ready' && Math.abs(BK.duration() - 3) < 0.05 && S.doc.backing.name === 'Backing Test.wav');
+                TC.refresh();
+                ok('backing: its settings in the panel (bar 1 at, volume)', panelHas('input[data-backingoffset]') && panelHas('input[data-backingvol]'));
+                BK.setOffset('0,5');
+                BK.setVol(50);
+                ok('backing: bar 1 at 0.5 s (comma typed), volume 50', S.doc.backing.offset === 0.5 && S.doc.backing.vol === 50);
+                TC.player.play(0);
+                const pc = TC.player.backingPieces();
+                ok('backing: played along from 0.5 s of the recording ' + JSON.stringify(pc), pc.sources === 1 && pc.segs[0].at === 0.5);
+                TC.player.play(1);
+                const pc2 = TC.player.backingPieces();
+                ok('backing: from bar 2 - the recording from bar 2 (2.5 s at 120) ' + JSON.stringify(pc2.segs), pc2.segs[0].at === 2.5);
+                TC.player.stop();
+                ok('backing: not in the file unless wanted', !TC.storage.fileText().includes('backingData'));
+                TC.actions.toggleBackingEmbed();
+                const text = TC.storage.fileText();
+                ok('backing: "save it in the score file" - the recording in the file (' + Math.round(text.length / 1024) + ' KB)', text.includes('"backingData"') && S.doc.backing.embed === true);
+                ok('backing: not in the autosave / undo of the score', !JSON.stringify(S.doc).includes('backingData'));
+                // "another device": a score with a recording this browser does not have
+                TC.storage.setDoc(TC.normalizeDoc({ bars: [{}], backing: { name: 'Not here.mp3', size: 12345 } }), 'Other.tactus.json');
+                await BK.loaded();
+                TC.refresh();
+                ok('backing: not in this browser - missing, the panel asks for the file', BK.state() === 'missing' && panelHas('[data-action="chooseBacking"]') && /Not here/.test(document.getElementById('panel-settings').textContent));
+                // the file with the recording in it opened: there again (and the browser keeps it)
+                TC.storage.setDoc(TC.storage.parse(text), 'Backing.tactus.json');
+                await BK.loaded();
+                ok('backing: the file opened - the recording from it (' + BK.state() + ')', BK.state() === 'ready' && S.doc.backing.embed && S.doc.backing.offset === 0.5);
+                // the same score without the recording in it: from the browser's store
+                TC.storage.setDoc(TC.normalizeDoc({ bars: [{}], backing: { name: 'Not here.mp3', size: 12345 } }), 'Other.tactus.json');
+                await BK.loaded();
+                const plain = JSON.parse(text);
+                delete plain.backingData;
+                TC.storage.setDoc(TC.storage.parse(JSON.stringify(plain)), 'Backing.tactus.json');
+                await BK.loaded();
+                await new Promise((r) => setTimeout(r, 300)); // (decoding)
+                ok('backing: a score without it in the file - kept in this browser (' + BK.state() + ')', BK.state() === 'ready');
+                TC.actions.toggleBackingEmbed();
+                ok('backing: "save it in the score file" off - out of the file at the next save', !TC.storage.fileText().includes('backingData'));
+                TC.actions.removeBacking();
+                TC.refresh();
+                ok('backing: removed', !S.doc.backing && BK.state() === 'none' && !TC.storage.fileText().includes('backingData'));
+              } catch (e) {
+                ok('backing: crashed ' + (e && e.stack || e), false);
+              }
+              done();
+            })();
+          };
           const xmlTest = (done) => {
             (async () => {
               try {
@@ -1780,13 +1843,13 @@ setTimeout(() => {
                 window.__exNames.length > 0 && window.__exNames.every((n) => !/FakeKit/.test(n)) && window.__exNames.some((n) => /Iron\.mid$/.test(n)));
               if (window.__exRestore) window.__exRestore();
               ok('view held with the middle button: not drawn anew in a pause (' + heldT + '), drawn when let go', !!heldT && svgEl.style.transform === '');
-              ckTest(() => handTest(() => xmlTest(() => {
+              ckTest(() => handTest(() => xmlTest(() => bkTest(() => {
                 S.doc.view.x = 190; TC.refresh();
                 const pre = document.createElement('pre');
                 pre.style.cssText = 'position:fixed;right:10px;bottom:30px;background:#fff;color:#000;border:2px solid #333;padding:8px;font:12px monospace;z-index:9999';
                 pre.textContent = out.join('\n');
                 document.body.appendChild(pre);
-              })));
+              }))));
             }, 300);
           }, 400);
           };

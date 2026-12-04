@@ -167,6 +167,28 @@
     al: /DoubleCoda$/.test(j) ? 'doubleCoda' : /Coda$/.test(j) ? 'coda' : /Fine$/.test(j) ? 'fine' : null,
   });
   TC.newHarmony = () => ({ key: { l: 0, a: 0, id: 'major' }, pad: true, vol: 60, pan: 0, midiOut: '', midiCh: 14 });
+  /**
+   * A backing track (js/backing.js): a recording played along with the score - here only what describes it; the sound
+   * itself is kept in the browser (IndexedDB) and, with embed, written into the score file (backingData, base64).
+   *   { name, size, type      the file (name + size find it again in the browser)
+   *     offset                seconds into the recording where bar 1 starts (negative: the recording starts later)
+   *     vol, mute             loudness 0 … 100, muted
+   *     embed }               saved in the score file too (another device, the phone)
+   * Anything else: null.
+   */
+  TC.cleanBacking = function (b) {
+    if (!b || typeof b !== 'object' || typeof b.name !== 'string' || !b.name.trim()) return null;
+    const n = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+    return {
+      name: b.name.trim().slice(0, 200),
+      size: Math.max(0, Math.round(n(b.size, 0))),
+      type: typeof b.type === 'string' ? b.type.slice(0, 60) : '',
+      offset: Math.round(TC.clamp(n(b.offset, 0), -600, 3600) * 1000) / 1000,
+      vol: TC.clamp(Math.round(n(b.vol, 80)), 0, 100),
+      mute: !!b.mute,
+      embed: !!b.embed,
+    };
+  };
   TC.GUIDES = ['off', 'mark', 'lock'];
   TC.newPage = () => ({ barsPerLine: 0, barNumbers: 'system', margin: 15, header: true, multiRest: true, simile: 'combine', staffGap: 80, lineGap: 100, scaleNames: true, lyrics: true,
     notation: 'tactus', stems: 'low', stemsLow: [43, 41], counts: false, count16: '', count3: '' });
@@ -440,6 +462,8 @@
     doc.page.count3 = TC.rhythm ? TC.rhythm.cleanSyl(pg.count3, 2) : '';
     if (!raw.meta || raw.meta.swingMidi === undefined) doc.meta.swingMidi = st.swingMidi !== false;
     // copies of the kit profiles it uses (js/kits.js K.embed): for a device that does not have them
+    const bk = TC.cleanBacking(raw.backing);
+    if (bk) doc.backing = bk;
     if (Array.isArray(raw.kitProfiles)) {
       const kp = raw.kitProfiles.filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && p.assign && typeof p.assign === 'object' && typeof p.drm === 'string');
       if (kp.length) doc.kitProfiles = JSON.parse(JSON.stringify(kp));

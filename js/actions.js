@@ -2214,6 +2214,12 @@
     S.doc.harmony.pan = p;
     TC.commit();
   };
+  // the backing track of the score (js/backing.js): a recording played along
+  A.chooseBacking = () => TC.backing.choose();
+  A.removeBacking = () => TC.backing.remove();
+  A.toggleBackingMute = () => TC.backing.toggleMute();
+  A.toggleBackingEmbed = () => TC.backing.setEmbed();
+  A.nudgeBacking = (ms) => TC.backing.nudge(ms);
   A.setChordVol = function (v) {
     const n = TC.clamp(Math.round(Number(v) || 0), 0, 100);
     if (n === S.doc.harmony.vol) return;

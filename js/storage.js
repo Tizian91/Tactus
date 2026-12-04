@@ -105,6 +105,7 @@
     S.dirty = false;
     TC.history.reset();
     S.rev++;
+    if (TC.backing) TC.backing.attach(doc); // (its backing track: from the browser, or asked for)
     ST.autosave();
     TC.refresh();
   }
@@ -124,9 +125,21 @@
     TC.actions.home();
   };
 
+  /**
+   * The open score as the text of its file: copies of its kit profiles go along, and its backing track when it is to
+   * be saved in the file (backingData, base64 - js/backing.js). Await TC.backing.loaded() before.
+   */
   const toText = () => {
-    if (TC.kits) TC.kits.embed(S.doc); // (copies of its kit profiles go along)
-    return JSON.stringify(S.doc, null, 1);
+    if (TC.kits) TC.kits.embed(S.doc);
+    const data = TC.backing && TC.backing.fileData(S.doc);
+    return JSON.stringify(data ? Object.assign({}, S.doc, { backingData: data }) : S.doc, null, 1);
+  };
+  ST.fileText = toText;
+  /** A score file's text read: its backing track into this browser, the score in the current shape. */
+  ST.parse = function (text) {
+    const raw = JSON.parse(text);
+    if (TC.backing) TC.backing.unpack(raw);
+    return TC.normalizeDoc(raw);
   };
 
   const suggestName = () => {
@@ -138,6 +151,7 @@
   ST.save = async function (saveAs) {
     // a song from Dropbox goes back there ("Save as…" saves a copy on this device)
     if (!saveAs && S.file.dropbox && TC.dropbox && TC.dropbox.allowed) return TC.dropbox.saveSong(false);
+    if (TC.backing) await TC.backing.loaded(); // (the backing track read from the browser - for the file)
     const text = toText();
     try {
       if (window.showSaveFilePicker) {
@@ -171,7 +185,7 @@
 
   async function readFile(file, handle) {
     try {
-      const doc = TC.normalizeDoc(JSON.parse(await file.text()));
+      const doc = ST.parse(await file.text());
       setDoc(doc, file.name, handle);
       TC.ui.hint(tr('Opened: {name}', { name: file.name }));
     } catch (e) {

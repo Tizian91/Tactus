@@ -118,9 +118,11 @@
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (!f) return;
       e.preventDefault();
+      // a recording (MP3, WAV …): the score's backing track
+      if (TC.backing && (TC.backing.FILE_RE.test(f.name) || /^audio\//.test(f.type))) return void TC.backing.addFile(f);
       const xml = /\.(musicxml|xml|mxl)$/i.test(f.name);
       if (!xml && !/\.midi?$/i.test(f.name)) {
-        UI.hint(tr('Drop a MIDI file (.mid) or MusicXML (.musicxml, .mxl) here to import it.'));
+        UI.hint(tr('Drop a MIDI file (.mid), MusicXML (.musicxml, .mxl) or a recording (MP3 …, the backing track) here.'));
         return;
       }
       const r = new FileReader();
@@ -137,6 +139,10 @@
     } else {
       S.doc = TC.storage.demoDoc(); // first start: an example to look at
       S.file.name = 'Example.tactus.json';
+    }
+    if (TC.backing) {
+      TC.backing.attach(S.doc); // (its backing track from the browser)
+      setTimeout(() => TC.backing.prune(), 5000); // (recordings no score used for months leave the browser)
     }
     // one MIDI output for all tracks (before 2026-11-16): the tracks of this score get it, once - now each has its own
     if (S.settings.midiOut) {

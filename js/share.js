@@ -31,6 +31,7 @@
     const d = JSON.parse(JSON.stringify(doc));
     delete d.view;
     delete d.kitProfiles; // (the copies of the kit profiles: too long for a link - the names stay)
+    delete d.backing; // (a backing track: its recording cannot go into a link)
     if (d.harmony && JSON.stringify(d.harmony) === JSON.stringify(TC.newHarmony())) delete d.harmony;
     const strip = (o, defs) => Object.keys(defs).forEach((k) => { if (JSON.stringify(o[k]) === JSON.stringify(defs[k])) delete o[k]; });
     d.bars.forEach((h) => strip(h, BAR_DEFAULTS));

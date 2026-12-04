@@ -36,7 +36,7 @@
       <ol><li><a href="#melodie-setzen">Töne setzen</a></li><li><a href="#melodie-aendern">Ändern</a></li><li><a href="#tonleitern">Tonleitern</a></li><li><a href="#akkorde">Akkorde</a></li><li><a href="#liedtext">Liedtext</a></li><li><a href="#klavier">Klavier</a></li><li><a href="#akkordnoten">Akkorde setzen</a></li><li><a href="#noten-pruefen">Noten prüfen</a></li><li><a href="#spielweisen">Spielweisen</a></li><li><a href="#keyswitch">Keyswitches</a></li></ol></li>
     <li><a href="#notenblatt">9. Notenblatt und PDF</a></li>
     <li><a href="#wiedergabe">10. Wiedergabe und Klang</a>
-      <ol><li><a href="#verzoegerung">Verzögerung ausgleichen</a></li></ol></li>
+      <ol><li><a href="#backingtrack">Backingtrack (MP3) mitspielen</a></li><li><a href="#verzoegerung">Verzögerung ausgleichen</a></li></ol></li>
     <li><a href="#speichern">11. Speichern und Teilen</a></li>
     <li><a href="#nachschlagen">12. Nachschlagen</a>
       <ol><li><a href="#linien">Welche Linie ist was?</a></li><li><a href="#kuerzel">Gesten und Tastenkürzel</a></li></ol></li>
@@ -825,6 +825,29 @@ wie ein Fader am Mischpult. Mit Tactus-Klängen wird die Spur leiser / lauter. �
 Kanal-Lautstärke (CC 7, ihr Klang bleibt), eine <b>Schlagzeug-Spur</b> schwächere Anschläge – Drum-VSTs wie EZDrummer überhören CC 7. <b>Pan</b>: Tactus-Klänge kommen links / rechts aus dem Lautsprecher; über MIDI bekommt eine Melodie-Spur (und das Pad) den Pan-Regler CC 10, auch im MIDI-Export. Ein Drum-VST verteilt seine Instrumente selbst im Stereobild.</p>
 <figure><img src="help/img/dynamik.png" alt="Gesang mp mit Crescendo zu f, Schlagzeug p mit Crescendo zu f; links das Noten-Panel mit der Dynamik"><figcaption>Gesang <i>mp</i>, über zwei Takte lauter bis <i>f</i>; das Schlagzeug von <i>p</i> nach <i>f</i>. Links das Noten-Panel mit den Stufen und den Gabeln.</figcaption></figure>
 
+<h3 id="backingtrack">Backingtrack (MP3) mitspielen</h3>
+<p>Zu den Schlagzeugnoten eine <b>Aufnahme</b> abspielen – z. B. den Song ohne Schlagzeug –, während der Cursor über die Noten läuft:
+Panel <span class="ui">Takt · Stück → Stück → + Backingtrack (MP3 …)…</span>, oder die Datei einfach ins Fenster ziehen.
+MP3, WAV, OGG, M4A und FLAC gehen (was der Browser abspielen kann).</p>
+<ul>
+  <li><b>Takt 1 bei … s:</b> an welcher Sekunde der Aufnahme Takt 1 beginnt (z. B. <code>2,35</code> nach einem Intro-Rauschen).
+    <span class="ui">−</span> / <span class="ui">+</span> verschieben um 10 ms; läuft die Wiedergabe, geht es sofort an der Stelle neu los – so lässt
+    es sich nach Gehör einstellen. Negativ: die Aufnahme beginnt erst so viel nach Takt 1.</li>
+  <li><b>Im Takt:</b> die Aufnahme läuft auf derselben Uhr wie die Noten, der Klick und der Cursor – ab jedem Takt, in der
+    <span class="ui">⟳ Schleife</span> und durch Wiederholungen und Sprünge (Tactus springt in der Aufnahme mit). Beim Einzähler schweigt sie.
+    Über ein Drum-VST (MIDI) gleicht der <a href="#vst-wiedergabe">Vorlauf</a> das VST aus wie beim Klick.</li>
+  <li><b>Tempo:</b> das Tempo des Stücks muss das der Aufnahme sein, auch die Tempowechsel – die Aufnahme wird nicht schneller oder langsamer.</li>
+  <li><b>Lautstärke / Stumm:</b> im Panel und als eigene Zeile im <span class="ui">Mischpult</span> (nicht unter dem Master-Regler – der regelt die Tactus-Klänge).</li>
+  <li><b>Wo die Aufnahme liegt:</b> Tactus behält sie in <b>diesem Browser</b> – nach einem Neustart ist sie wieder da, auch in jedem anderen
+    Stück mit derselben Datei; die Datei des Stücks merkt sich nur Name und Einstellungen und bleibt klein. Auf einem <b>anderen Gerät</b> fragt
+    Tactus einmal nach der Datei (<span class="ui">„…“ wählen…</span>). Eine Aufnahme, die monatelang kein Stück benutzt hat, räumt Tactus wieder weg.</li>
+  <li><b>Im Stück speichern:</b> angehakt kommt die Aufnahme beim nächsten Speichern mit <b>in die Datei</b> (<code>.tactus.json</code>, auch in
+    Dropbox) – etwa ein Drittel größer als die MP3, dafür hat das Handy oder ein anderes Gerät alles in einer Datei. Den Haken wieder
+    wegnehmen: beim nächsten Speichern ist sie wieder draußen (im Browser bleibt sie). <span class="ui">Entfernen</span> nimmt den
+    Backingtrack ganz aus dem Stück.</li>
+  <li>Nicht im <b>Teilen-Link</b> (eine Aufnahme passt nicht in eine Adresse), nicht im MIDI- oder MusicXML-Export.</li>
+</ul>
+
 <h3 id="verzoegerung">Verzögerung ausgleichen</h3>
 <p>Bluetooth-Kopfhörer und manche Soundkarten spielen den Ton hörbar später, als der Cursor läuft. Feld
 <span class="ui">Ausgabe-Verzögerung</span> (<span class="ui">Mischpult → Ausgabe</span>): den Unterschied eintragen (darunter steht, wie viel der Browser selbst meldet – das ist schon eingerechnet).
@@ -835,7 +858,8 @@ Reihenfolge: erst mit Tactus-Klängen die Ausgabe-Verzögerung, dann mit MIDI de
 <h2 id="speichern">11. Speichern und Teilen</h2>
 <ul>
   <li><b>Automatisch:</b> das offene Stück bleibt im Browser gespeichert, auch nach dem Schließen.</li>
-  <li><span class="ui">Datei → Speichern / Speichern unter…</span>: eine Datei <code>.tactus.json</code>; <span class="ui">Öffnen…</span> lädt sie wieder.</li>
+  <li><span class="ui">Datei → Speichern / Speichern unter…</span>: eine Datei <code>.tactus.json</code>; <span class="ui">Öffnen…</span> lädt sie wieder.
+    Ein <a href="#backingtrack">Backingtrack</a> steckt nur darin, wenn <span class="ui">Im Stück speichern</span> angehakt ist.</li>
   <li><b>Dropbox</b>: <span class="ui">Datei → Mit Dropbox verbinden…</span> (einmal anmelden; Tactus sieht nur seinen eigenen App-Ordner).
     Dann <span class="ui">In Dropbox speichern</span> / <span class="ui">Aus Dropbox öffnen…</span>; <kbd>Strg</kbd>+<kbd>S</kbd> speichert ein Dropbox-Stück dorthin zurück.
     Wurde es inzwischen auf einem anderen Gerät geändert, fragt Tactus nach. <b>Kit-Profile</b> werden automatisch abgeglichen.</li>

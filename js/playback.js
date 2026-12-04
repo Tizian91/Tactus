@@ -17,6 +17,8 @@
  *              (stroke count + flags of the note), 3 strokes are a closed (buzz) roll
  *   %-bar      plays the bar it repeats
  *   tempo      score tempo; a bar with its own tempo changes it from there on
+ *
+ *   TC.timeline.backingSegments(doc, tl, offset) -> the pieces of a backing track (a recording) a timeline plays along
  */
 (function (TC) {
   const T = (TC.timeline = {});
@@ -218,6 +220,49 @@
     hits.forEach((x) => { x.t = Math.max(0, x.t); });
     hits.sort((a, b) => a.t - b.t);
     return { hits, bars, start, end: t };
+  };
+
+  /**
+   * Seconds from the start of the piece (bar 1, first time) to each played bar - index n - 1 (n: played bar number,
+   * model.js playOrder: repeats and jumps as played). Where a bar is in a recording of the whole song.
+   */
+  T.playStarts = function (doc) {
+    const out = [];
+    let t = 0;
+    for (const o of TC.score.playOrder(doc)) {
+      out.push(t);
+      t += TC.barTicks(doc.bars[o.bar].ts) * 60 / (T.tempoAt(doc, o.bar) * TC.TPQ);
+    }
+    return out;
+  };
+
+  /**
+   * The backing track (js/backing.js) along a timeline: the pieces of the recording a run plays - [{ t, at, dur }]: from
+   * t (seconds of the timeline) `dur` seconds of the recording from `at`. Played bars that follow each other in the song
+   * are one piece; a jump of the run (from a later bar, a loop, a repeat back to before the first bar) starts a new one.
+   * offset: where bar 1 starts in the recording (negative: the recording starts that much after bar 1 - silence before).
+   * The count-in has no piece.
+   */
+  T.backingSegments = function (doc, tl, offset = 0) {
+    const starts = T.playStarts(doc), segs = [];
+    let cur = null;
+    for (const b of tl.bars) {
+      if (!b.n || starts[b.n - 1] === undefined) { cur = null; continue; }
+      if (cur && b.n === cur.n + 1 && Math.abs(b.t0 - cur.end) < 1e-6) {
+        cur.dur += b.t1 - b.t0;
+        cur.end = b.t1;
+        cur.n = b.n;
+        continue;
+      }
+      cur = { t: b.t0, at: starts[b.n - 1] + offset, dur: b.t1 - b.t0, end: b.t1, n: b.n };
+      segs.push(cur);
+    }
+    const r = (x) => Math.round(x * 1e6) / 1e6;
+    return segs.map((s) => {
+      let { t, at, dur } = s;
+      if (at < 0) { t -= at; dur += at; at = 0; } // (the recording has not started yet)
+      return dur > 1e-6 ? { t: r(t), at: r(at), dur: r(dur) } : null;
+    }).filter(Boolean);
   };
 
   /**

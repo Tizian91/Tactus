@@ -153,6 +153,17 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    (`TC.velRange` / `levelVel`; 40 … 100: 40 · 55 · 70 · 85 · 100); Abspielen (`T.velocity(n, track)`, auch Tactus-Klänge) und MIDI-Export,
    im Stück gespeichert, beide Hände eines Klaviers. Ohne Einstellung wie bisher (28 · 70 · 91 · 110 · 127, Akzent im Tactus-Klang etwas lauter).
    Noch nicht: der MIDI-Import liest mit den festen Grenzen (49 / 81 / 101 / 119); Flam / Drag-Vorschläge bleiben fest leise.
+16. **Backingtrack (MP3) mitspielen** (Wunsch 2026-12-04: zu den Schlagzeugnoten den Backingtrack hören, während der Cursor läuft;
+   Speichern wahlweise in der Datei oder nur verknüpft – „spontan entscheiden“, aus der Datei jederzeit wieder herausnehmbar).
+   `js/backing.js`: Panel Stück → „+ Backingtrack (MP3 …)…“ oder Datei ins Fenster ziehen; `doc.backing = { name, size, type, offset, vol,
+   mute, embed }` (`TC.cleanBacking`, nicht in Undo / Teilen-Link). Der Klang liegt im Browser (IndexedDB `tactus-backing`, Schlüssel
+   Name|Größe – statt eines Dateipfads, den ein Browser nicht speichern darf; kein Erlaubnis-Klick nötig), nach 90 Tagen ohne Nutzung weg.
+   „Im Stück speichern“: beim Speichern `backingData` (base64, +33 %) in die `.tactus.json` (auch Dropbox); Haken weg = beim nächsten
+   Speichern wieder draußen. Fehlt er im Browser (anderes Gerät, nicht eingebettet): Panel fragt einmal nach der Datei, Einstellungen bleiben.
+   Wiedergabe (`js/audio.js`): AudioBuffer (offline dekodiert) auf der Audio-Uhr mit den Schlägen; `timeline.backingSegments` – Stücke der
+   Aufnahme je Lauf (ab Takt n, Schleife, Wiederholungen / Sprünge: springt in der Aufnahme mit, Einzähler still, negativer Start = Stille
+   davor); „Takt 1 bei … s“ (± 10 ms) startet beim Abspielen sofort neu; Lautstärke / Stumm live, eigener Ausgang (nicht Master /
+   Kompressor), Zeile im Mischpult. Noch nicht: Tempo zum Üben langsamer (Time-Stretch), Wellenform unter den Noten, Takt 1 per Tippen finden.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

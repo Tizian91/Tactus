@@ -497,7 +497,7 @@
       b.disabled = true;
       try {
         const r = await DB.read(s.path);
-        const doc = TC.normalizeDoc(JSON.parse(r.text));
+        const doc = TC.storage.parse(r.text); // (a backing track in it: into this browser)
         DB.close();
         TC.storage.setDoc(doc, s.name, null, { path: s.path, rev: r.rev || s.rev });
         TC.ui.hint(tr('Opened from Dropbox: {name}', { name: s.name }));
@@ -519,8 +519,8 @@
   DB.saveSong = async function (saveAs) {
     const S = TC.state;
     if (!DB.signedIn()) return DB.login('save');
-    if (TC.kits) TC.kits.embed(S.doc); // (copies of its kit profiles go along)
-    const text = JSON.stringify(S.doc, null, 1);
+    if (TC.backing) await TC.backing.loaded();
+    const text = TC.storage.fileText(); // (copies of its kit profiles go along, the backing track if it is to)
     let target = S.file.dropbox && !saveAs ? S.file.dropbox : null;
     let meta;
     try {

@@ -20,6 +20,7 @@
  *                changes, clef, sound (<midi-program>), accents
  *   bars         time signatures, tempo and tempo changes, rehearsal marks (bar texts), line and page breaks, an upbeat
  *                (a short first bar: its notes at the end of a full bar)
+ *   ways         palm muted notes (<play><mute>palm</mute></play>, as Guitar Pro writes them): P.M. … let ring
  *   not yet      (step 2) repeats / endings / jumps, chord symbols, lyrics, dynamics, grace notes (flam / drag), rolls,
  *                sticking, %-bars - a grace note is left out
  */
@@ -239,6 +240,9 @@
             const accent = artic.some((a) => kid(a, 'strong-accent')) ? 2 : artic.some((a) => kid(a, 'accent')) ? 1 : 0;
             const head = kid(el, 'notehead');
             const n = { bar: bi, tick: start, dur, voice, accent, tieStop: ties.includes('stop') || nots.some((x) => kids(x, 'tied').some((t) => t.attrs.type === 'stop')) };
+            // palm muted: Guitar Pro (and Tactus) write it at each note - <play><mute>palm</mute></play>
+            const play = kid(el, 'play');
+            if (play && kids(play, 'mute').some((m) => txt(m) === 'palm')) n.palm = true;
             const un = kid(el, 'unpitched'), pt = kid(el, 'pitch');
             if (un) {
               unpitched++;
@@ -381,6 +385,27 @@
     if (t) track.tuning = t;
   }
 
+  /**
+   * Palm muted notes (n.palm, <mute>palm</mute> at each note) as the ways of playing of the track: "P.M." at the first muted
+   * note of a run, "let ring" at the first open one after it (it ends the P.M. line) - as if set by hand (js/keyswitch.js:
+   * drawn with its dashed line, played muted, a VST profile gets its keys). Voice 1 decides; only where the track has
+   * these ways (a guitar / bass, or a profile with them).
+   */
+  function palmMarks(track, groups) {
+    const KS = TC.ksw;
+    if (!KS || !KS.keyOf(track, 'muted') || !KS.keyOf(track, 'open')) return;
+    const list = groups.filter((g) => g.vi === 0).sort((a, b) => a.bar - b.bar || a.tick - b.tick);
+    let on = false;
+    for (const g of list) {
+      const palm = g.notes.some((e) => e.palm);
+      if (palm === on) continue;
+      on = palm;
+      const bar = track.bars[g.bar];
+      if (!bar) continue;
+      bar.ks = (bar.ks || []).filter((m) => m.t !== g.tick || (m.k !== 'muted' && m.k !== 'open')).concat([{ t: g.tick, k: on ? 'muted' : 'open' }]).sort((a, b) => a.t - b.t);
+    }
+  }
+
   /** One melody part -> a melody track (two staves: a piano - the second its left hand). */
   function melodyTracks(doc, song, part) {
     const SC = TC.score, staves = part.staves.filter((s) => !s.tab || part.staves.every((x) => x.tab));
@@ -426,6 +451,7 @@
         count += notes.length;
       });
       track.bars.forEach((b, i) => SC.fitBar(doc, track, i));
+      if (si === 0) palmMarks(track, [...groups.values()]);
       // a tie inside the bar (a quarter tied to an eighth): one longer note, drawn tied again as Tactus writes it
       track.bars.forEach((b) => b.voices.forEach((v, vi) => {
         for (let i = v.length - 1; i > 0; i--) {

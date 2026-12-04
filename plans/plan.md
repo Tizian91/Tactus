@@ -67,7 +67,9 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    Note, an einer Stelle das Ende vor dem nächsten Anfang. **P.M.** wie Guitar Pro es selbst schreibt (Export des Nutzers, `training/`,
    nicht im Repo): jede Note darunter `<play><mute>palm</mute></play>` (auch ½ M., auch übergebundene), „P.M.“ als Text am Anfang, keine Linie;
    Spielweisen ohne Merkmal an der Note (Dead, Picking, Legato) mit `<dashes type="start" / "stop">` bis zur nächsten ihrer Gruppe.
-   Prüfen: Gabeln und P.M. in Guitar Pro. Noch nicht: der MusicXML-Import liest `<mute>palm</mute>` (Guitar Pro → Tactus) nicht.
+   Prüfen: Gabeln und P.M. in Guitar Pro. **Rückweg** (Wunsch 2026-12-04): der MusicXML-Import liest `<play><mute>palm</mute></play>`
+   (`js/xmlin.js` `palmMarks`): Läufe gedämpfter Noten (Stimme 1) → „P.M.“ an der ersten, „let ring“ an der ersten offenen danach – wie von Hand
+   gesetzt (Linie, Klang, Keyswitch); nur wo die Spur diese Spielweisen hat (Gitarre / Bass). Mit der Guitar-Pro-Datei des Nutzers geprüft.
 4. ~~**Mehrere Spuren über MIDI in Cubase**~~ ✅ (2026-11-23): ein loopMIDI-Port, Schlagzeug und Melodie auf verschiedenen Kanälen, jedes
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen

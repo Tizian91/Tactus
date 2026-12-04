@@ -4,7 +4,7 @@
 // two staves (left hand), a tablature staff left out; upbeat, tempo, bar texts, page breaks; the round trip Tactus ->
 // MusicXML -> Tactus; the files of a .mxl (zip).
 module.exports = function (T) {
-  const TC = T.load(['state.js', 'model.js', 'drummap.js', 'rhythm.js', 'pitch.js', 'cubase.js', 'kits.js', 'musicxml.js', 'midiin.js', 'xmlin.js']);
+  const TC = T.load(['state.js', 'model.js', 'drummap.js', 'rhythm.js', 'pitch.js', 'cubase.js', 'kits.js', 'musicxml.js', 'midiin.js', 'xmlin.js', 'accomp.js', 'keyswitch.js']);
   const XI = TC.xmlIn, SC = TC.score;
   TC.drums.setNotation('tactus');
   const evs = (t, bi, vi) => (t.bars[bi].voices[vi] || []).map((e) => e.tick + ':' + e.dur + ':' + e.notes.map((n) => (n.art !== undefined ? n.art : n.pitch) + (n.tie ? '~' : '') + (n.ghost ? 'g' : '') + (n.accent ? '>' + n.accent : '')).sort().join('+'));
@@ -142,4 +142,29 @@ module.exports = function (T) {
   const zip = XI.zipEntries(new Uint8Array(bytes));
   T.eq('.mxl: the files of the zip, their data', zip.map((f) => [f.name, f.method, String.fromCharCode(...f.data)]), files.map(([n, t]) => [n, 0, t]));
   T.ok('not MusicXML: an error', (() => { try { XI.parse('<html></html>'); return false; } catch (e) { return true; } })());
+
+  // ---- palm mute: Guitar Pro writes it at each note (<play><mute>palm</mute></play>; its own export, 2026-12-04) -> P.M. … let ring
+  const q = (step, palm) => `<note><pitch><step>${step}</step><octave>2</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>${palm ? '<play><mute>palm</mute></play>' : ''}</note>`;
+  const gp = `<?xml version="1.0"?><score-partwise version="2.0"><part-list><score-part id="P1"><part-name>Gitarre</part-name>
+    <midi-instrument id="P1"><midi-channel>1</midi-channel><midi-program>30</midi-program></midi-instrument></score-part></part-list>
+    <part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+    <direction placement="above"><direction-type><words>P.M.</words></direction-type></direction>${q('A', 1)}${q('A', 1)}${q('C', 0)}${q('C', 0)}</measure>
+    <measure number="2">${q('A', 1)}${q('A', 1)}${q('A', 1)}${q('A', 1)}</measure></part></score-partwise>`;
+  const pmTrack = XI.toScore(XI.parse(gp)).doc.tracks[0];
+  T.eq('Guitar Pro palm mute: P.M. at the first muted note, let ring at the first open one, P.M. again (a guitar)',
+    [pmTrack.inst, pmTrack.bars[0].ks, pmTrack.bars[1].ks], ['guitar', [{ t: 0, k: 'muted' }, { t: 1920, k: 'open' }], [{ t: 0, k: 'muted' }]]);
+  const pmWays = TC.ksw.ways(pmTrack);
+  T.eq('… and they hold: muted on beat 1 and 2, open on 3, muted in bar 2', [[0, 0], [0, 960], [0, 1920], [1, 2880]].map(([b, t]) => !!TC.ksw.soundOf(pmWays(b, t)).mute), [true, true, false, true]);
+  const fl = XI.toScore(XI.parse(gp.replace('<midi-program>30</midi-program>', '<midi-program>73</midi-program>'))).doc.tracks[0];
+  T.eq('a flute with <mute>palm</mute>: no P.M. (it has no such way)', fl.bars[0].ks || null, null);
+  // round trip: Tactus -> MusicXML -> Tactus keeps the P.M.
+  const pmd = TC.emptyScore(2), pmg = SC.addTrack(pmd, 'Guitar', null, 'pitched');
+  pmd.tracks = [pmg];
+  pmg.inst = 'guitar';
+  pmg.program = 29;
+  [0, 960, 1920, 2880].forEach((t) => [0, 1].forEach((bi) => SC.place(pmd, pmg, bi, 0, t, 960, TC.newPitchNote(40, null, {}))));
+  pmg.bars[0].ks = [{ t: 960, k: 'muted' }];
+  pmg.bars[1].ks = [{ t: 960, k: 'open' }];
+  const pmb = XI.toScore(XI.parse(TC.musicxml.build(pmd))).doc.tracks[0];
+  T.eq('round trip: the P.M. comes back where it was', [pmb.bars[0].ks, pmb.bars[1].ks], [[{ t: 960, k: 'muted' }], [{ t: 960, k: 'open' }]]);
 };

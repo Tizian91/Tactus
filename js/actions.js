@@ -1985,6 +1985,15 @@
     t.ksw.noteShift = n;
     TC.commit();
   };
+  /** The VST's lowest playable key ('C3'; '' none: above its highest keyswitch) - tones below go an octave up. */
+  A.setKswLow = function (value) {
+    const t = TC.curTrack(), name = String(value || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b');
+    if (!t || !t.ksw) return;
+    if (name && TC.ksw.noteOf(name, t.ksw.c3) === null) { TC.ui.hint(tr('"{name}" is no key - e.g. F#2, Bb2, C1', { name })); TC.refresh(); return; }
+    if (name) t.ksw.low = name.charAt(0).toUpperCase() + name.slice(1);
+    else t.ksw.low = '';
+    TC.commit();
+  };
   /** Which MIDI note the VST calls C3 (60 or 48) - all its keys and its notes move along. */
   A.setKswC3 = function (v) {
     const t = TC.curTrack();

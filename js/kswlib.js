@@ -242,6 +242,7 @@
       body = `<div class="ksw-head">
           <label>C3 = <select data-f="c3"><option value="60"${p.c3 !== 48 ? ' selected' : ''}>MIDI 60</option><option value="48"${p.c3 === 48 ? ' selected' : ''}>MIDI 48</option></select></label>
           <label>${tr('Shift notes')} <select data-f="noteShift">${[-24, -12, 0, 12, 24, 36].map((n) => `<option value="${n}"${n === p.noteShift ? ' selected' : ''}>${n > 0 ? '+' : ''}${n}</option>`).join('')}</select></label>
+          <label title="${esc(tr('The lowest key the VST plays as a tone, as it names it - below it lie its keyswitches. Empty: above the highest keyswitch'))}">${tr('Lowest key')} <input type="text" class="ksw-note" data-f="low" value="${esc(p.low || '')}" maxlength="4" placeholder="${esc(KS.floor(p) ? KS.nameOf(KS.floor(p), p.c3) : '–')}"></label>
           <label title="${esc(tr('How many tones the VST plays at a time (a tapped chord is written for it); empty: any'))}">${tr('Tones at a time')} <input type="number" data-f="poly" min="0" max="16" value="${p.poly || ''}" placeholder="–"></label>
         </div>
         <div class="ksw-head" title="${esc(tr('For a VST whose loudness follows a controller (e.g. Iconica: the modulation wheel) - the dynamics of the score (ppp … fff, cresc. / dim.) are sent as this controller as well'))}">
@@ -433,6 +434,12 @@
     }
     const f = el.dataset.f, k = el.dataset.id && p.keys.find((x) => x.id === el.dataset.id);
     if (f === 'c3') { p.c3 = Number(el.value) === 48 ? 48 : 60; return changed(false); }
+    if (f === 'low') {
+      const name = el.value.trim().replace(/♯/g, '#').replace(/♭/g, 'b');
+      if (name && KS.noteOf(name, p.c3) === null) { badKey(name); el.value = p.low || ''; return; }
+      p.low = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+      return changed(false);
+    }
     if (f === 'noteShift') { p.noteShift = Math.max(-36, Math.min(36, parseInt(el.value, 10) || 0)); return changed(false); }
     if (f === 'dynCC') {
       const cc = el.value === 'pb' ? 'pb' : parseInt(el.value, 10);

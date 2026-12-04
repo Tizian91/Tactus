@@ -819,6 +819,7 @@
     const libRow = `<div class="btn-row">${btn('openKswLib', undefined, tr('Keyswitch profiles…'), false, tr('Make your own (any instrument VST: UJAM, orchestral …), kept in Dropbox'))}${p ? btn('saveKswPreset', undefined, tr('Keep as own profile…'), false, tr('The keyswitches of this track, as corrected here, as an own profile - for other tracks and songs')) : ''}</div>`;
     let more = '';
     if (p) {
+      const floor = TC.ksw.floor(p), low = TC.ksw.below(t);
       const KIND = { art: 'way of playing', once: 'before a note', event: 'at its place', down: 'down stroke', up: 'up stroke', mode: 'switch' };
       const rows = p.keys.map((k) => `<div class="ksw-row">${btn('testKsw', k.id, '▶', false, tr('Send this key now'), 'icon')}
           <span class="ksw-name">${esc(tr(k.name))} <span class="muted">${esc(tr(KIND[k.kind]))}</span></span>
@@ -826,6 +827,8 @@
       more = `<div class="row"><label>C3 =</label><div class="seg">${btn('setKswC3', 60, 'MIDI 60', p.c3 !== 48, tr('C3 is middle C (Cubase, most VSTs)'))}${btn('setKswC3', 48, 'MIDI 48', p.c3 === 48, tr('C3 an octave lower'))}</div></div>
         <div class="row"><label>${tr('Shift notes')}</label><select data-action="setKswShift">${[-12, 0, 12, 24, 36].map((n) => `<option value="${n}"${n === p.noteShift ? ' selected' : ''}>${n > 0 ? '+' : ''}${n}</option>`).join('')}</select></div>
         <p class="hint tight">${esc(tr('Notes go to the VST {n} semitones higher (check: a low note must sound as the VST\'s lowest string); at most {p} tones at a time.', { n: p.noteShift, p: p.poly || '–' }))}</p>
+        <div class="row"><label>${tr('Lowest key')}</label><input type="text" class="ksw-note" data-kswlow value="${esc(p.low || '')}" maxlength="4" placeholder="${esc(floor ? TC.ksw.nameOf(floor, p.c3) : '–')}" title="${esc(tr('The lowest key the VST plays as a tone, as it names it - below it lie its keyswitches. Empty: above the highest keyswitch'))}"></div>
+        ${low.n ? `<p class="hint tight">${esc(tr('{n} notes of this track (the lowest: {low}) would land below {key}, on the keyswitches - they go an octave higher. Many of them: the octave is likely off - "Shift notes" +12 more, then the lowest string must sound as the VST\'s lowest.', { n: low.n, low: TC.ksw.nameOf(low.lowest, 48), key: TC.ksw.nameOf(floor, p.c3) }))}</p>` : ''}
         <details class="ksw-list"><summary>${tr('Check / change the keys ({n})', { n: p.keys.length })}</summary>${rows}
           <p class="hint tight">${tr('▶ sends the key: the VST should show that way of playing. Wrong everywhere: switch C3 above.')}</p></details>`;
     }
@@ -1161,7 +1164,7 @@
     }
     const cur = TC.curTrack(), curBar = S.selBar !== null && cur.bars[S.selBar];
     const keyS = JSON.stringify([S.selBar, S.selBarEnd, S.selBar !== null && S.doc.bars[S.selBar], S.selBar !== null && !!(S.doc.bars[S.selBar + 1] || {}).lineBreak, S.doc.meta, lang,
-      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.velRange, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
+      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.ksw && TC.ksw.below(t).n, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.velRange, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
       S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, S.chordSlotFor, [...S.selection].join(), TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, S.doc.backing || 0, TC.backing && [TC.backing.state(), TC.backing.duration()], TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
     if ((force || keyS !== lastSet) && !(!force && typing(setRoot))) {
       lastSet = keyS;
@@ -1367,6 +1370,8 @@
       TC.actions.setCountSyl(el.dataset.countsyl, el.value);
     } else if (el.matches('input[data-clickvol]')) {
       TC.actions.setClickVol(el.value);
+    } else if (el.matches('input[data-kswlow]')) {
+      TC.actions.setKswLow(el.value);
     } else if (el.matches('input[data-kswnote]')) {
       TC.actions.setKswNote(el.dataset.id + '|' + el.value);
     } else if (el.matches('input[data-trackvol]')) {

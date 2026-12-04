@@ -707,6 +707,13 @@ Abspielen und im MIDI-Export die richtige Taste kurz vor die Noten.</p>
     „Pre-Intros“), Legato an / aus (F#0 / C#0), Dead Notes (A0, B0), Silent Dead Note (G0, schaltet die Tasten auf Dead Notes um und zurück),
     Full Stop (Bb0). Die Noten gehen eine Oktave höher ans VST (wie bei Iron); passt es bei einem anderen VST nicht, hilft
     <span class="ui">Noten verschieben</span> im Profil anpassen.</li>
+  <li><b>C3 = MIDI 60 / 48</b> ist nur eine Namensfrage: welche MIDI-Note das VST „C3“ nennt (Cubase, UJAM und die meisten: 60; manche zählen
+    eine Oktave tiefer, 48). Danach richten sich die Tastennamen des Profils (<code>F#2</code> …) – nicht die Töne selbst.</li>
+  <li><b>Tiefste Taste:</b> Unter dem Tonumfang eines VSTs liegen seine Keyswitches (Iron: C1–B2, Töne ab C3). Eine Note, die mit
+    „Noten verschieben“ dort landen würde (der tiefste Ton eines Akkords), würde sonst die Spielweise umschalten statt zu klingen – Tactus
+    schickt sie deshalb eine Oktave höher. Iron hat C3 als tiefste Taste; leer heißt: über dem höchsten Keyswitch. Das Panel sagt, wie viele
+    Noten der Spur das betrifft – sind es viele, stimmt wohl die Oktave nicht: „Noten verschieben“ um 12 erhöhen, dann muss die tiefste
+    Saite als tiefste des VSTs klingen.</li>
   <li>Das Profil wird mit dem Stück gespeichert (auch deine geänderten Tasten). MusicXML schreibt die Spielweisen als Text über die Noten.</li>
 </ul>
 <figure><img src="help/img/keyswitch.png" alt="Eine Gitarre mit UJAM Iron 2: P.M. über anderthalb Takte, dann ein Slide und Dead Notes; links das Panel Spielweise"><figcaption>Eine Gitarren-Spur mit UJAM Iron 2: „P.M.“ gilt bis zum „let ring“ in Takt 2, dort ein Slide, in Takt 3 Dead Notes. Links das Noten-Panel mit den Spielweisen von Iron.</figcaption></figure>
@@ -731,7 +738,7 @@ welcher Taste deines VSTs sie liegt.</p>
   <li>In der Tabelle bei jeder Spielweise, die das VST hat, seine <b>Taste</b> eintragen (so wie das VST sie nennt, z. B. <code>C0</code>,
     <code>F#1</code>, <code>Bb2</code>) – leer lassen, was es nicht hat. <span class="ui">▶</span> schickt die Taste zum Prüfen (die Spur, die
     gerade geschrieben wird, braucht dafür den MIDI-Ausgang des VSTs). Dieselbe Taste doppelt wird angezeigt.</li>
-  <li>Oben noch <span class="ui">C3 =</span>, <span class="ui">Noten verschieben</span> und <span class="ui">Töne gleichzeitig</span>
+  <li>Oben noch <span class="ui">C3 =</span>, <span class="ui">Noten verschieben</span>, <span class="ui">Tiefste Taste</span> und <span class="ui">Töne gleichzeitig</span>
     passend einstellen. Dann <span class="ui">Für diese Spur nehmen</span>.</li>
 </ol>
 <ul>

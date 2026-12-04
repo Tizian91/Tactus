@@ -28,7 +28,9 @@
  *   bar.ks = [{ t, k }]   a keyswitch k (its id) at tick t of a track's bar
  *
  * The notes of the play range: the VST plays them shifted (Iron: a guitar written an octave up, its C3 = the tone D2):
- * profile noteShift (semitones added when sending).
+ * profile noteShift (semitones added when sending). Below the play range lie the keyswitches: a note that would land
+ * there (a low chord tone) would switch instead of sounding - it goes up by octaves until it is in the range (profile
+ * low: the VST's lowest playable key, as it names it - Iron: C3; none: above the highest keyswitch, KS.floor).
  */
 (function (TC) {
   const KS = (TC.ksw = {});
@@ -88,7 +90,7 @@
     // (checked with Iron 2: C3 = 60; C1 is free - the slides start on D1; D#1 trigger mode on is needed, else the
     // notes do not play: sent at the start, unseen; open / muted / half / dead exclude each other, picking is its own)
     // (v: the version of the template - a profile saved with an older one is brought to it when loaded)
-    tpl: 'ujam-iron2', v: 2, name: 'UJAM Iron 2 (Instrument Mode)', c3: 60, noteShift: 12, poly: 4, init: ['trigOn'],
+    tpl: 'ujam-iron2', v: 2, name: 'UJAM Iron 2 (Instrument Mode)', c3: 60, noteShift: 12, low: 'C3', poly: 4, init: ['trigOn'],
     keys: Object.entries({ open: 'A#2', muted: 'F#2', half: 'G#2', dead: 'D#2', pick1: 'C2', pick2: 'D2', pick3: 'E2', pick4: 'F2', pick5: 'G2', pick6: 'A2',
       slideUp: 'D1', slideDown: 'E1', slideUpDown: 'F1', pickSlide: 'G1', up: 'A1', down: 'B1', stopUp: 'G#1', stopDown: 'A#1', release: 'C#2' })
       .map(([id, note]) => KS.catKey(id, note)).concat([KS.modeKey('trigOff', 'Trigger mode off', 'C#1'), KS.modeKey('trigOn', 'Trigger mode on', 'D#1'),
@@ -114,6 +116,38 @@
   /** A MIDI note as the VST names it (C3 = c3). */
   KS.nameOf = (n, c3 = 60) => NAMES[((n % 12) + 12) % 12] + (3 + Math.floor((n - c3) / 12)); // (c3 is a C: 60 or 48)
 
+  /**
+   * The lowest MIDI note the VST plays as a tone (profile.low; none given: one above its highest keyswitch, when the
+   * keys lie low - below its C4), 0: no limit.
+   */
+  KS.floor = function (p) {
+    if (!p) return 0;
+    const low = p.low ? KS.noteOf(p.low, p.c3) : null;
+    if (low !== null) return low;
+    const top = (p.keys || []).reduce((m, k) => { const n = KS.noteOf(k.note, p.c3); return n !== null && n > m ? n : m; }, -1);
+    return top >= 0 && top < p.c3 + 12 ? top + 1 : 0;
+  };
+  /**
+   * The MIDI note sent to the track's VST for a tone: shifted (noteShift) and, below its play range (where its
+   * keyswitches lie), an octave higher until it is in it - never a keyswitch by mistake.
+   */
+  KS.sendPitch = function (track, pitch) {
+    const p = track && track.ksw;
+    if (!p) return pitch;
+    let n = pitch + (p.noteShift || 0);
+    const f = KS.floor(p);
+    while (f && n < f && n + 12 <= 127) n += 12;
+    return Math.max(0, Math.min(127, n));
+  };
+  /** The tones of a track below its VST's play range (they go an octave higher): { n, lowest } - lowest as written. */
+  KS.below = function (track) {
+    const p = track && track.ksw, f = KS.floor(p), r = { n: 0, lowest: null };
+    if (!f) return r;
+    for (const b of track.bars || []) for (const v of b.voices || []) for (const e of v || []) for (const x of e.notes || [])
+      if (typeof x.pitch === 'number' && x.pitch + (p.noteShift || 0) < f) { r.n++; if (r.lowest === null || x.pitch < r.lowest) r.lowest = x.pitch; }
+    return r;
+  };
+
   /** A profile from the template (a copy: the track keeps it, with what is changed in it). */
   KS.fromTemplate = function (id) {
     const t = KS.template(id);
@@ -138,10 +172,13 @@
         typeof k.group === 'string' && k.group ? { group: k.group.slice(0, 20) } : {}, k.span === 'note' ? { span: 'note' } : {}));
     const dyn = KS.cleanDyn(p.dyn);
     if (!keys.length && !dyn && !empty) return null;
+    // the lowest playable key ('': above the highest keyswitch - kept, so a template's does not come back); the
+    // template's when the profile has none yet (saved before there was one)
+    const low = typeof p.low === 'string' ? { low: KS.noteOf(p.low) !== null ? p.low.trim() : '' } : tpl && tpl.low ? { low: tpl.low } : {};
     const ids = new Set(keys.map((k) => k.id));
     return Object.assign({ tpl: typeof p.tpl === 'string' ? p.tpl : '', v: Number.isInteger(p.v) ? p.v : 1 },
       typeof p.lib === 'string' && p.lib ? { lib: p.lib.slice(0, 40) } : {}, { name: String(p.name || 'Keyswitches').slice(0, 60), c3: p.c3 === 48 ? 48 : 60,
-        noteShift: Number.isInteger(p.noteShift) && Math.abs(p.noteShift) <= 36 ? p.noteShift : 0, poly: Number.isInteger(p.poly) && p.poly > 0 ? Math.min(p.poly, 16) : 0,
+        noteShift: Number.isInteger(p.noteShift) && Math.abs(p.noteShift) <= 36 ? p.noteShift : 0 }, low, { poly: Number.isInteger(p.poly) && p.poly > 0 ? Math.min(p.poly, 16) : 0,
         init: Array.isArray(p.init) ? p.init.filter((id) => ids.has(id)) : [] }, dyn ? { dyn } : {}, { keys });
   };
 

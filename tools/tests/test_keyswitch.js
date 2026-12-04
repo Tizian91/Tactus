@@ -59,7 +59,7 @@ module.exports = function (T) {
 
   // ---- MIDI export: notes an octave up, the keyswitches with their holds
   const m = TC.midi.read(TC.midi.build(doc, null, { tracks: [g] }).bytes);
-  T.eq('MIDI: the notes an octave up (E2 → 52), the keys as they are (F#2 54, A#2 58, D1 38, B1 47, D#1 39)', [m.notes.some((n) => n.note === 52), m.notes.some((n) => n.note === 40), [54, 58, 38, 47, 39].every((k) => m.notes.some((n) => n.note === k))], [true, false, true]);
+  T.eq('MIDI: the notes an octave up (C3 48 → 60, E3 52 → 64), the low E (40) not onto pick 3 (52) but to 64; the keys as they are (F#2 54, A#2 58, D1 38, B1 47, D#1 39)', [m.notes.some((n) => n.note === 60) && m.notes.some((n) => n.note === 64), m.notes.some((n) => n.note === 40 || n.note === 52), [54, 58, 38, 47, 39].every((k) => m.notes.some((n) => n.note === k))], [true, false, true]);
   const mutedOn = m.notes.find((n) => n.note === 54);
   T.eq('MIDI: muted just before bar 1', mutedOn.t, 0);
   void sev;
@@ -77,6 +77,22 @@ module.exports = function (T) {
   T.eq('Rowdy: a pre-intro slide held over its note only (not the next), legato on to the end', [be.find((e) => e.key === 24).hold, be.find((e) => e.key === 30).hold], [960, 3840]);
   const bm = TC.midi.read(TC.midi.build(bd, null, { tracks: [bt] }).bytes);
   T.eq('Rowdy: the low E (E1 = 28) goes to it an octave up (40)', bm.notes.some((n) => n.note === 40) && !bm.notes.some((n) => n.note === 28), true);
+  // ---- below the play range: never onto a keyswitch (Iron: keys C1 … B2, tones from C3 - a low E + 12 would be pick 3)
+  T.eq('lowest key: Iron C3 (60); Rowdy none - above its highest keyswitch B0 (36); no keys: no limit', [KS.floor(iron), KS.floor(rowdy), KS.floor({ c3: 60, keys: [] })], [60, 36, 0]);
+  T.eq('… keys lying high (above its C4): no limit taken from them', KS.floor({ c3: 60, keys: [{ note: 'C6' }] }), 0);
+  const ironT = { ksw: iron }, rowT = { ksw: rowdy };
+  T.eq('Iron: E3 (52) as E3 of Iron (64); the low E (40) not to 52 (pick 3) - an octave up (64); B2 (47) -> 71', [KS.sendPitch(ironT, 52), KS.sendPitch(ironT, 40), KS.sendPitch(ironT, 47), KS.sendPitch(ironT, 48)], [64, 64, 71, 60]);
+  T.eq('Rowdy: the low E as tested (40); a five-string low B (23 -> 35 = dead note B0) an octave up (47)', [KS.sendPitch(rowT, 28), KS.sendPitch(rowT, 23)], [40, 47]);
+  T.eq('no profile: as written', KS.sendPitch({}, 40), 40);
+  T.eq('lowest key kept with the score, an emptied one too (the template\'s does not come back); an old profile gets the template\'s',
+    [KS.clean(Object.assign({}, iron, { low: 'D3' })).low, KS.clean(Object.assign({}, iron, { low: '' })).low, KS.clean(Object.assign({}, iron, { low: undefined })).low, KS.clean(Object.assign({}, iron, { low: 'X9' })).low],
+    ['D3', '', 'C3', '']);
+  const lowD = TC.emptyScore(1), lowG = SC.addTrack(lowD, 'Guitar', null, 'pitched');
+  lowG.ksw = KS.fromTemplate('ujam-iron2');
+  [[0, 40], [960, 52], [1920, 45]].forEach(([t, p]) => SC.place(lowD, lowG, 0, 0, t, 960, TC.newPitchNote(p, null, {})));
+  T.eq('the notes below the range counted (the lowest as written)', KS.below(lowG), { n: 2, lowest: 40 });
+  const lowM = TC.midi.read(TC.midi.build(lowD, null, { tracks: [lowG] }).bytes);
+  T.eq('MIDI export: no tone on a keyswitch key (E2 52, A2 57), sent at 64 / 64 / 69', [lowM.notes.some((n) => n.note === 52 || n.note === 57), [64, 69].every((p) => lowM.notes.some((n) => n.note === p))], [false, true]);
   // ---- MusicXML: the ways of playing as directions
   const xml = TC.musicxml.build(doc);
   T.eq('MusicXML: P.M. and the slide as words above', [/<words>P\.M\.<\/words>/.test(xml), /<words>sl\. ↗<\/words>/.test(xml)], [true, true]);

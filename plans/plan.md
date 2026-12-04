@@ -70,6 +70,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    Prüfen: Gabeln und P.M. in Guitar Pro. **Rückweg** (Wunsch 2026-12-04): der MusicXML-Import liest `<play><mute>palm</mute></play>`
    (`js/xmlin.js` `palmMarks`): Läufe gedämpfter Noten (Stimme 1) → „P.M.“ an der ersten, „let ring“ an der ersten offenen danach – wie von Hand
    gesetzt (Linie, Klang, Keyswitch); nur wo die Spur diese Spielweisen hat (Gitarre / Bass). Mit der Guitar-Pro-Datei des Nutzers geprüft.
+   **Tiefste Taste** (2026-12-04, Iron 2 an einer Gitarre): Töne, die mit noteShift unter den Tonumfang des VSTs fielen, trafen seine
+   Keyswitches (tiefes E 40 + 12 = 52 = Picking 3). Profil `low` (Iron: C3; leer: über dem höchsten Keyswitch, wenn die Tasten unter C4
+   liegen - `KS.floor`); `KS.sendPitch` schiebt solche Töne oktavweise hoch (Senden, MIDI-Export); das Panel zählt sie (`KS.below`) und
+   rät bei vielen zu noteShift +12 mehr. Offen: ob Iron mit +24 richtig klingt (sein Umfang C3 … F5 = D2 … F4 spräche dafür) - beim Nutzer prüfen.
 4. ~~**Mehrere Spuren über MIDI in Cubase**~~ ✅ (2026-11-23): ein loopMIDI-Port, Schlagzeug und Melodie auf verschiedenen Kanälen, jedes
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen

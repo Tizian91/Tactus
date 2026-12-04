@@ -177,8 +177,8 @@
                   if (kn !== null && kn !== undefined) { put(Math.max(0, a - KS_TICKS), 0, [0x90 | ch, kn, 100]); put(Math.max(Math.max(0, a - KS_TICKS) + 1, Math.round(end - 10)), 1, [0x80 | ch, kn, 0]); } // (held while the chord sounds)
                 }
                 const sp = n.stroke && !own ? msTicks(T.strum(e, n) * 1000) : 0;
-                // (a VST that plays its notes shifted - keyswitch profile, Iron: an octave up)
-                const p = track.ksw && track.ksw.noteShift ? Math.max(0, Math.min(127, n.pitch + track.ksw.noteShift)) : n.pitch;
+                // (a VST that plays its notes shifted - keyswitch profile, Iron: an octave up; below its range: not onto a keyswitch)
+                const p = track.ksw && TC.ksw ? TC.ksw.sendPitch(track, n.pitch) : n.pitch;
                 put(a + sp, 2, [0x90 | ch, p, v]);
                 const off = { t: Math.max(Math.round(a) + 1, Math.round(end - 10)), order: 1, bytes: [0x80 | ch, p, 0] };
                 noteEv[ti].push(off);

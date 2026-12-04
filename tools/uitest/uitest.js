@@ -1560,7 +1560,7 @@ setTimeout(() => {
           const exd2 = document.querySelector('.midi-export-backdrop'), exRows = exd2 ? [...exd2.querySelectorAll('.export-row')] : [];
           const ironRow = exRows.find((r) => /Iron/.test(r.querySelector('b') ? r.querySelector('b').textContent : ''));
           ok('export dialog: the Iron track without a drum map, its keyswitch profile named ' + (ironRow ? ironRow.textContent.replace(/\s+/g, ' ').trim() : '-'),
-            !!ironRow && !ironRow.querySelector('select') && /UJAM Iron 2/.test(ironRow.querySelector('.export-info').textContent) && /Noten \+12/.test(ironRow.textContent) &&
+            !!ironRow && !ironRow.querySelector('select') && /UJAM Iron 2/.test(ironRow.querySelector('.export-info').textContent) && /Noten \+24/.test(ironRow.textContent) &&
             exRows.some((r) => r !== ironRow && r.querySelector('select[data-k="target"]')));
           if (exd2) exd2.querySelector('[data-k="close"]').click();
           // … exported with a kit profile chosen for all (Datei → MIDI exportieren für …): the melody track's file has no drum VST in its name

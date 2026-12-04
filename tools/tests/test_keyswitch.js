@@ -14,7 +14,7 @@ module.exports = function (T) {
   const iron = KS.fromTemplate('ujam-iron2');
   const keyOf = (id) => iron.keys.find((k) => k.id === id);
   T.eq('Iron 2: open A#2, muted F#2, half G#2, dead D#2, release C#2, downstroke B1 (the manual)', ['open', 'muted', 'half', 'dead', 'release', 'down'].map((id) => keyOf(id).note), ['A#2', 'F#2', 'G#2', 'D#2', 'C#2', 'B1']);
-  T.eq('Iron 2: notes an octave up, four tones, trigger mode on (D#1) at the start', [iron.noteShift, iron.poly, iron.c3, iron.init], [12, 4, 60, ['trigOn']]);
+  T.eq('Iron 2: notes two octaves up (checked: Tactus C2 its lowest tone, C3 an octave above), four tones, trigger mode on (D#1) at the start', [iron.noteShift, iron.poly, iron.c3, iron.init], [24, 4, 60, ['trigOn']]);
   T.eq('Iron 2: C1 free - the slides start on D1, pick slide G1, upstroke A1', ['slideUp', 'slideDown', 'slideUpDown', 'pickSlide', 'up'].map((id) => keyOf(id).note), ['D1', 'E1', 'F1', 'G1', 'A1']);
   const oldP = KS.clean({ tpl: 'ujam-iron2', name: 'x', c3: 48, keys: [{ id: 'slideUp', name: 'Slide up', note: 'C1', kind: 'once' }] });
   T.eq('a profile saved before the correction: the corrected template, its C3 kept', [oldP.keys.find((k) => k.id === 'slideUp').note, oldP.init, oldP.c3], ['D1', ['trigOn'], 48]);
@@ -59,7 +59,7 @@ module.exports = function (T) {
 
   // ---- MIDI export: notes an octave up, the keyswitches with their holds
   const m = TC.midi.read(TC.midi.build(doc, null, { tracks: [g] }).bytes);
-  T.eq('MIDI: the notes an octave up (C3 48 → 60, E3 52 → 64), the low E (40) not onto pick 3 (52) but to 64; the keys as they are (F#2 54, A#2 58, D1 38, B1 47, D#1 39)', [m.notes.some((n) => n.note === 60) && m.notes.some((n) => n.note === 64), m.notes.some((n) => n.note === 40 || n.note === 52), [54, 58, 38, 47, 39].every((k) => m.notes.some((n) => n.note === k))], [true, false, true]);
+  T.eq('MIDI: the notes two octaves up (C3 48 → 72, E3 52 → 76, the low E 40 → 64 - its E3), none on a keyswitch (40, 52); the keys as they are (F#2 54, A#2 58, D1 38, B1 47, D#1 39)', [[64, 72, 76].every((p) => m.notes.some((n) => n.note === p)), m.notes.some((n) => n.note === 40 || n.note === 52), [54, 58, 38, 47, 39].every((k) => m.notes.some((n) => n.note === k))], [true, false, true]);
   const mutedOn = m.notes.find((n) => n.note === 54);
   T.eq('MIDI: muted just before bar 1', mutedOn.t, 0);
   void sev;
@@ -80,15 +80,16 @@ module.exports = function (T) {
   // ---- below the play range: never onto a keyswitch (Iron: keys C1 … B2, tones from C3 - a low E + 12 would be pick 3)
   T.eq('lowest key: Iron C3 (60); Rowdy none - above its highest keyswitch B0 (36); no keys: no limit', [KS.floor(iron), KS.floor(rowdy), KS.floor({ c3: 60, keys: [] })], [60, 36, 0]);
   T.eq('… keys lying high (above its C4): no limit taken from them', KS.floor({ c3: 60, keys: [{ note: 'C6' }] }), 0);
-  const ironT = { ksw: iron }, rowT = { ksw: rowdy };
-  T.eq('Iron: E3 (52) as E3 of Iron (64); the low E (40) not to 52 (pick 3) - an octave up (64); B2 (47) -> 71', [KS.sendPitch(ironT, 52), KS.sendPitch(ironT, 40), KS.sendPitch(ironT, 47), KS.sendPitch(ironT, 48)], [64, 64, 71, 60]);
+  const ironT = { ksw: iron }, iron12 = { ksw: Object.assign({}, iron, { noteShift: 12 }) }, rowT = { ksw: rowdy };
+  T.eq('Iron (+24): the low E (40) to its E3 (64), E3 (52) to 76, C2 (36) to its lowest key C3 (60)', [KS.sendPitch(ironT, 40), KS.sendPitch(ironT, 52), KS.sendPitch(ironT, 36)], [64, 76, 60]);
+  T.eq('Iron at +12 (a track saved before): E3 (52) to 64; the low E (40) not to 52 (pick 3) - an octave up (64); B2 (47) -> 71', [KS.sendPitch(iron12, 52), KS.sendPitch(iron12, 40), KS.sendPitch(iron12, 47), KS.sendPitch(iron12, 48)], [64, 64, 71, 60]);
   T.eq('Rowdy: the low E as tested (40); a five-string low B (23 -> 35 = dead note B0) an octave up (47)', [KS.sendPitch(rowT, 28), KS.sendPitch(rowT, 23)], [40, 47]);
   T.eq('no profile: as written', KS.sendPitch({}, 40), 40);
   T.eq('lowest key kept with the score, an emptied one too (the template\'s does not come back); an old profile gets the template\'s',
     [KS.clean(Object.assign({}, iron, { low: 'D3' })).low, KS.clean(Object.assign({}, iron, { low: '' })).low, KS.clean(Object.assign({}, iron, { low: undefined })).low, KS.clean(Object.assign({}, iron, { low: 'X9' })).low],
     ['D3', '', 'C3', '']);
   const lowD = TC.emptyScore(1), lowG = SC.addTrack(lowD, 'Guitar', null, 'pitched');
-  lowG.ksw = KS.fromTemplate('ujam-iron2');
+  lowG.ksw = Object.assign(KS.fromTemplate('ujam-iron2'), { noteShift: 12 }); // (a track saved with +12)
   [[0, 40], [960, 52], [1920, 45]].forEach(([t, p]) => SC.place(lowD, lowG, 0, 0, t, 960, TC.newPitchNote(p, null, {})));
   T.eq('the notes below the range counted (the lowest as written)', KS.below(lowG), { n: 2, lowest: 40 });
   const lowM = TC.midi.read(TC.midi.build(lowD, null, { tracks: [lowG] }).bytes);

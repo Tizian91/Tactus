@@ -235,7 +235,7 @@ und den MIDI-Export, und wird mit dem Stück gespeichert; <span class="ui">↺</
   <li>Swing wie gehört – oder gerade (Panel <span class="ui">Stück → Swing</span>), wenn du in Cubase swingen willst (wird mit dem Stück gespeichert).</li>
 </ul>
 <p>In Cubase: die Datei auf die Schlagzeugspur ziehen. Für <b>Guitar Pro</b> nimm <span class="ui">General MIDI</span> (Guitar Pro liest dabei Triolen leider nicht als Triolen).</p>
-<p><b>Mehrere Spuren:</b> Der Export-Dialog zeigt jede Spur. Bei Schlagzeug-Spuren wählst du das Kit-Profil; <b>Melodie-Spuren</b> brauchen keins – ihre Töne gehen mit ihrer Tonhöhe hinaus, dazu ihr Keyswitch-Profil (Spielweisen, „Noten verschieben“, Dynamik über CC / Pitchbend). Der Dialog zeigt bei ihnen, was mitgeht, z. B. „Keyswitches: UJAM Iron 2 · Noten +12“.</p>
+<p><b>Mehrere Spuren:</b> Der Export-Dialog zeigt jede Spur. Bei Schlagzeug-Spuren wählst du das Kit-Profil; <b>Melodie-Spuren</b> brauchen keins – ihre Töne gehen mit ihrer Tonhöhe hinaus, dazu ihr Keyswitch-Profil (Spielweisen, „Noten verschieben“, Dynamik über CC / Pitchbend). Der Dialog zeigt bei ihnen, was mitgeht, z. B. „Keyswitches: UJAM Iron 2 · Noten +24“.</p>
 
 <h3 id="drummap-export">Drummap für Cubase, Reaper und Studio One</h3>
 <p>Damit Cubase dein Schlagzeug genauso notiert wie Tactus: im Kit-Profil <span class="ui">Drummap für Cubase 14+ speichern</span> (mit Notenköpfen,
@@ -699,13 +699,15 @@ Abspielen und im MIDI-Export die richtige Taste kurz vor die Noten.</p>
 <ul>
   <li><b>Ab- und Aufschlag</b> (⊓ / V an einem Akkord, siehe oben): mit dem Profil schickt Tactus Irons eigene Tasten Downstroke / Upstroke
     – Iron schlägt den Akkord selbst an.</li>
-  <li>Iron spielt die Gitarre eine Oktave höher als sie klingt und höchstens <b>vier Töne</b> zugleich: Tactus schickt die Noten passend
-    verschoben, angetippte Akkorde werden enge Griffe (4 Saiten). Im Notenbild steht alles, wie es klingt.</li>
+  <li>Iron spielt höchstens <b>vier Töne</b> zugleich, und seine Noten liegen zwei Oktaven über dem Klang (Iron nennt MIDI 60 „C3“,
+    Tactus „C4“, und es spielt die Gitarre wie in Gitarrennoten eine Oktave höher): Tactus schickt sie <b>+24</b> verschoben – Irons tiefste
+    Taste C3 ist dann ein C2 in Tactus. Eine Spur, die noch mit +12 gespeichert ist, klingt eine Oktave zu tief: im Panel auf +24 stellen.
+    Angetippte Akkorde werden enge Griffe (4 Saiten), angetippte Akkorde werden enge Griffe (4 Saiten). Im Notenbild steht alles, wie es klingt.</li>
   <li>Iron braucht den <b>Trigger Mode</b> (D#1), sonst spielen die Noten nicht: Tactus schickt ihn beim Start unsichtbar mit. Slides, Stop und
     Release stehen in einer eigenen Reihe unter den Spielweisen.</li>
   <li><b>UJAM Virtual Bassist Rowdy</b> (Instrument Mode) gibt es ebenfalls als Vorlage: Slides 1–3 (C0–E0, gehalten über die Note – für
     „Pre-Intros“), Legato an / aus (F#0 / C#0), Dead Notes (A0, B0), Silent Dead Note (G0, schaltet die Tasten auf Dead Notes um und zurück),
-    Full Stop (Bb0). Die Noten gehen eine Oktave höher ans VST (wie bei Iron); passt es bei einem anderen VST nicht, hilft
+    Full Stop (Bb0). Die Noten gehen eine Oktave höher ans VST (mit einem tiefen E geprüft); passt es bei einem anderen VST nicht, hilft
     <span class="ui">Noten verschieben</span> im Profil anpassen.</li>
   <li><b>C3 = MIDI 60 / 48</b> ist nur eine Namensfrage: welche MIDI-Note das VST „C3“ nennt (Cubase, UJAM und die meisten: 60; manche zählen
     eine Oktave tiefer, 48). Danach richten sich die Tastennamen des Profils (<code>F#2</code> …) – nicht die Töne selbst.</li>

@@ -24,7 +24,7 @@ module.exports = function (T) {
   L.setKey(sketch, 'pizz', '');
 
   const carbon = L.fromTemplate('ujam-iron2', 'UJAM Carbon');
-  T.eq('from a template: its keys, a name of its own, no template (never replaced by a newer template version)', [carbon.name, carbon.keys.length === KS.template('ujam-iron2').keys.length, carbon.tpl, carbon.init, carbon.noteShift], ['UJAM Carbon', true, '', ['trigOn'], 12]);
+  T.eq('from a template: its keys, a name of its own, no template (never replaced by a newer template version)', [carbon.name, carbon.keys.length === KS.template('ujam-iron2').keys.length, carbon.tpl, carbon.init, carbon.noteShift], ['UJAM Carbon', true, '', ['trigOn'], 24]);
   T.eq('a template copy: the template itself unchanged', KS.TEMPLATES[0].name, 'UJAM Iron 2 (Instrument Mode)');
 
   // ---- storage

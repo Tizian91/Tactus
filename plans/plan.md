@@ -73,7 +73,9 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    **Tiefste Taste** (2026-12-04, Iron 2 an einer Gitarre): Töne, die mit noteShift unter den Tonumfang des VSTs fielen, trafen seine
    Keyswitches (tiefes E 40 + 12 = 52 = Picking 3). Profil `low` (Iron: C3; leer: über dem höchsten Keyswitch, wenn die Tasten unter C4
    liegen - `KS.floor`); `KS.sendPitch` schiebt solche Töne oktavweise hoch (Senden, MIDI-Export); das Panel zählt sie (`KS.below`) und
-   rät bei vielen zu noteShift +12 mehr. Offen: ob Iron mit +24 richtig klingt (sein Umfang C3 … F5 = D2 … F4 spräche dafür) - beim Nutzer prüfen.
+   rät bei vielen zu noteShift +12 mehr. Iron klingt mit **+24** richtig (beim Nutzer geprüft: mit +12 klangen Tactus-C2 und -C3 beide als
+   Irons tiefster Ton): Vorlage auf +24; mit +12 gespeicherte Spuren behalten es (kein Versionssprung - der ersetzte das ganze Profil).
+   Beim Test war „C3 = MIDI 48“ eingestellt - dann zählt auch die tiefste Taste eine Oktave tiefer (Iron: 60).
 4. ~~**Mehrere Spuren über MIDI in Cubase**~~ ✅ (2026-11-23): ein loopMIDI-Port, Schlagzeug und Melodie auf verschiedenen Kanälen, jedes
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen

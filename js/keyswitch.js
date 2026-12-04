@@ -89,8 +89,11 @@
     // UJAM Iron 2, Instrument Mode (the manual's key switch table; play range C3 … F5 = D2 … F4, four tones at a time)
     // (checked with Iron 2: C3 = 60; C1 is free - the slides start on D1; D#1 trigger mode on is needed, else the
     // notes do not play: sent at the start, unseen; open / muted / half / dead exclude each other, picking is its own)
+    // (notes +24: Iron calls MIDI 60 C3, Tactus C4, and plays a guitar written an octave up - its C3 key is its lowest
+    // tone; checked 2026-12-04: with +12 a C2 and a C3 of Tactus both sounded as that lowest tone. A track saved with
+    // +12 keeps it - set it in the panel)
     // (v: the version of the template - a profile saved with an older one is brought to it when loaded)
-    tpl: 'ujam-iron2', v: 2, name: 'UJAM Iron 2 (Instrument Mode)', c3: 60, noteShift: 12, low: 'C3', poly: 4, init: ['trigOn'],
+    tpl: 'ujam-iron2', v: 2, name: 'UJAM Iron 2 (Instrument Mode)', c3: 60, noteShift: 24, low: 'C3', poly: 4, init: ['trigOn'],
     keys: Object.entries({ open: 'A#2', muted: 'F#2', half: 'G#2', dead: 'D#2', pick1: 'C2', pick2: 'D2', pick3: 'E2', pick4: 'F2', pick5: 'G2', pick6: 'A2',
       slideUp: 'D1', slideDown: 'E1', slideUpDown: 'F1', pickSlide: 'G1', up: 'A1', down: 'B1', stopUp: 'G#1', stopDown: 'A#1', release: 'C#2' })
       .map(([id, note]) => KS.catKey(id, note)).concat([KS.modeKey('trigOff', 'Trigger mode off', 'C#1'), KS.modeKey('trigOn', 'Trigger mode on', 'D#1'),

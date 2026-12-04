@@ -49,10 +49,10 @@ module.exports = function (T) {
   T.eq('melody: its sound, instrument, channel, scale (E minor from the tones), clef', [lead.kind, lead.program, lead.inst, lead.channel, lead.scale.id, lead.scale.l, lead.clef],
     ['pitched', 73, 'voice', 2, 'minor', 2, 'treble']);
 
-  // the guitar without its profile: the keyswitch keys are low notes, its notes an octave up
+  // the guitar without its profile: the keyswitch keys are low notes, its notes two octaves up
   const raw = MI.toMelody(midi, { track: src[1].i, grid: 240 }).doc.tracks[0];
   const pitches = (t, bi) => (t.bars[bi].voices[0] || []).flatMap((e) => e.notes.map((n) => n.pitch));
-  T.eq('without a keyswitch profile: the keys are notes (P.M. = F#2 = 54), the tones an octave up (64)', [pitches(raw, 0).includes(54), pitches(raw, 0).includes(64), pitches(raw, 0).includes(52)], [true, true, false]);
+  T.eq('without a keyswitch profile: the keys are notes (P.M. = F#2 = 54), the tones two octaves up (76)', [pitches(raw, 0).includes(54), pitches(raw, 0).includes(76), pitches(raw, 0).includes(52)], [true, true, false]);
   // with Iron 2: shifted back, the keys become marks / strokes again
   const r = MI.toMelody(midi, { track: src[1].i, grid: 240, ksw: KS.fromTemplate('ujam-iron2') });
   const iron = r.doc.tracks[0];

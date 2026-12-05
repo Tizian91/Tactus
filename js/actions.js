@@ -548,6 +548,27 @@
     TC.commit();
     TC.ui.status(`${tr('Tuning')}: ${TC.pitch.tuningName(t, de())} (${TC.pitch.stringsText(t, de())})`);
   };
+  /** Guitar / bass being written: its tablature under the staff ('below') or none ('off') - js/tab.js. */
+  A.setTrackTab = function (v) {
+    const t = TC.curTrack();
+    if (!t || !TC.tab || !TC.tab.can(t)) return;
+    if (v === 'below') t.tab = 'below';
+    else delete t.tab;
+    TC.commit();
+  };
+  /** The selected notes of a guitar / bass: on string s (1 = the highest; 0: Tactus chooses) - where it can play them. */
+  A.setNoteStr = function (v) {
+    const s = Number(v) || 0;
+    let n = 0;
+    for (const id of S.selection) {
+      const hit = TC.score.findNote(S.doc, id), TB = TC.tab;
+      if (!hit || hit.note.pitch === undefined || !TB || !TB.can(hit.track)) continue;
+      const open = TB.strings(hit.track);
+      if (!s) { delete hit.note.str; n++; } else if (TB.fretOn(open, s, hit.note.pitch, TB.frets(hit.track)) !== null) { hit.note.str = s; n++; }
+    }
+    if (n) TC.commit();
+    else TC.ui.hint(tr('This string cannot play that tone'));
+  };
   A.setTrackDrop = (v) => A.setTrackTuning('drop', v);
   A.setTrackDown = (v) => A.setTrackTuning('down', v);
 

@@ -73,12 +73,12 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    **Tiefste Taste** (2026-12-04, Iron 2 an einer Gitarre): Töne, die mit noteShift unter den Tonumfang des VSTs fielen, trafen seine
    Keyswitches (tiefes E 40 + 12 = 52 = Picking 3). Profil `low` (Iron: C3; leer: über dem höchsten Keyswitch, wenn die Tasten unter C4
    liegen - `KS.floor`); `KS.sendPitch` schiebt solche Töne oktavweise hoch (Senden, MIDI-Export); das Panel zählt sie (`KS.below`) und
-   rät bei vielen zu noteShift +12 mehr. Iron klingt mit **+24** richtig (beim Nutzer geprüft: mit +12 klangen Tactus-C2 und -C3 beide als
+   rät bei vielen zu noteShift +12 mehr. Iron klingt mit **+24** richtig, keine Keyswitches mehr durch tiefe Töne (Rückmeldung 2026-12-05: „alles funktioniert“) (beim Nutzer geprüft: mit +12 klangen Tactus-C2 und -C3 beide als
    Irons tiefster Ton): Vorlage auf +24; mit +12 gespeicherte Spuren behalten es (kein Versionssprung - der ersetzte das ganze Profil).
    Beim Test war „C3 = MIDI 48“ eingestellt - dann zählt auch die tiefste Taste eine Oktave tiefer (Iron: 60).
    **Vorlage UJAM Virtual Guitarist Carbon** (User Guide S. 13, 44-46): +36, tiefste Taste F#3 (Tasten F#3 … F#6 = Töne F#1 … F#4,
    8-Saiter); Katalog um „Long mutes“ (Gruppe mute), Shreds und Wiederholungen ('once', über ihre Note gehalten) erweitert. Mit Carbon
-   noch nicht gehört - beim Nutzer prüfen (Oktave, Shreds über die Notenlänge). Cinedream: laut Nutzer wie Iron (+24, C3).
+   beim Nutzer gehört: klingt richtig (Rückmeldung 2026-12-05). Cinedream: laut Nutzer wie Iron (+24, C3).
 4. ~~**Mehrere Spuren über MIDI in Cubase**~~ ✅ (2026-11-23): ein loopMIDI-Port, Schlagzeug und Melodie auf verschiedenen Kanälen, jedes
    VST auf seinen Kanal gefiltert – läuft; der MIDI-Export geht in Cubase. Ein zweiter loopMIDI-Port bekommt unter Windows 11 (neue
    Windows MIDI Services) keine Daten, obwohl der Browser ihn öffnet – wohl loopMIDIs Kompatibilitätsschicht; falls nötig: die eigenen
@@ -91,13 +91,13 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    unten) – geben die Lagen die Griffe / Begleitungen, die man erwartet?
 8. ~~**Akkord-Teppich / Flächen kommen zu spät**~~ ✅ (geändert 2026-11-26, Rückmeldung 2026-11-30: „kommt jetzt viel besser“) – Ein- und
    Ausschwingen hängen beim Abspielen am Tempo (Einschwingen höchstens 1/8 Schlag, Ausklingen höchstens 1/3 Schlag; `AU.tone`, `js/audio.js`).
-9. **Radierer und Länge ziehen ruhiger** (Rückmeldung 2026-11-30: Radieren hakt bei vollen Seiten; eine Note bis zum Taktende ziehen springt
+9. ~~**Radierer und Länge ziehen ruhiger**~~ ✅ (Rückmeldung 2026-12-05: hakt nicht mehr) (Rückmeldung 2026-11-30: Radieren hakt bei vollen Seiten; eine Note bis zum Taktende ziehen springt
    oft in den nächsten Takt, dessen Breite sich dann ändert). Ursache: jeder Schritt baute das ganze Layout neu – Takte werden schmaler, wenn
    ihre feinste Note verschwindet oder eine Pause entsteht, Takte rutschen in andere Zeilen, die Noten wandern unter dem Finger weg.
    Geändert: beim Wischen und beim Länge-Ziehen behält jeder Takt Breite und Zeile (`RD.freeze`, `S.drag.freeze`; `computeLayout` → `place`),
    neu gesetzt erst beim Loslassen; der Radierer zeichnet höchstens einmal pro Bild (`requestAnimationFrame`). Länge ziehen geht **höchstens bis
    zum Taktende** (Statuszeile „bis zum Taktende – länger: mit Haltebogen“); länger über den Taktstrich: Note im nächsten Takt + „⁀ Haltebogen
-   zur nächsten Note“; eine schon übergebundene Note behält beim Ziehen ihre Länge. Prüfen: hakt der Radierer auf einer vollen Seite noch?
+   zur nächsten Note“; eine schon übergebundene Note behält beim Ziehen ihre Länge. Geprüft 2026-12-05: hakt nicht mehr.
    (Gezeichnet wird weiterhin das ganze Blatt – falls ja: nur die betroffenen Zeilen neu zeichnen.)
 10. **Superior Drummer 3** (2026-11-30): die Cubase-Drummap von Toontrack (`Superior Drummer 3 Full-MLI`) wird erkannt – erste Taste ist die
    General-MIDI-Taste (Trigger / Kopien auf 1–33 nur für den Import), Cymbal 2 / 4 / 5 / 3 = Crash hoch / mittel / China / Splash wie auf
@@ -162,7 +162,7 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
      bleiben (`KS.keyOf` / `scoreKeys`: `noKey`) – im Panel und im Notenbild türkis (`#1a9aa0`, nicht im PDF), Legende im Abschnitt
      Spielweise; geschrieben und mit Tactus-Klang gespielt, nicht gesendet. Ein Profil, das später gewählt wird, verliert nichts. Jede Spielweise
      des Katalogs bekommt eine Taste im eigenen Profil (Profil-Editor: alle nach Gruppen).
-   - Prüfen: klingen P.M. / Staccato / Bending mit den Tactus-Klängen gut? Finden sich Griffe der Linie auf dem Tablet (Fingergröße)?
+   - Rückmeldung 2026-12-05: P.M. klingt stimmig. Noch prüfen: Staccato / Bending mit den Tactus-Klängen? Finden sich Griffe der Linie auf dem Tablet (Fingergröße)?
 14. **Akkord auswählen** (Wunsch 2026-12-01: nachträglich ganze Akkorde statt einzelner Noten): alle Noten, die auf derselben Zählzeit beginnen,
    in allen Stimmen des Notensystems (Klavier: die Hand) – `A.chordOf` / `A.selectChordOf`. Entschieden mit dem Nutzer: **Alt + Klick** (Schreib-
    und Auswahl-Werkzeug; Alt + Shift / Strg: dazu), auf Handy / Tablet (Finger und Stift) **Note halten und loslassen → „Akkord auswählen
@@ -202,10 +202,20 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
 
 ### Später
 
-- **Tabulatur für Gitarre / Bass** (Phase 6, Wunsch 2026-11-23): je Gitarren- / Bass-Spur umschaltbar **Noten · Tab · beides
+- **Tabulatur für Gitarre / Bass** (Phase 6, Wunsch 2026-11-23, begonnen 2026-12-05): je Gitarren- / Bass-Spur umschaltbar **Noten · Tab · beides
   untereinander** (wie Guitar Pro). Dazu: Stimmung je Spur (Standard, Drop D …, Bass 4 / 5 Saiten), jede Note mit Saite und Bund
   (automatisch die naheliegende Lage, änderbar), in die Tab-Zeilen tippen = Saite, Bund eingeben; Akkordgriffe aus der „Lage der
   Akkorde“ direkt als Tab; Export: MusicXML mit Tab-System (`<staff-details>`, `<string>` / `<fret>`), später .gp.
+  - **Schritt 1 ✅ (2026-12-05, zum Ausprobieren): Anzeige unter den Noten.** `js/tab.js`: `track.tab = 'below'` (Panel Spur → Instrument →
+    Tabulatur), `note.str` (1 = höchste Saite, nur wenn gewählt). `TB.fingering` – gleichzeitig beginnende Noten (alle Stimmen) = ein Griff
+    (`TB.grip`: Suche über die Saiten; Kosten: Spanne (über 4 Bünde teuer), Abstand zur Lage davor, hohe Bünde etwas, Leersaiten nur in der
+    ersten Lage frei, übersprungene Saiten); übergebundene Note (`note.tie`) auf der Saite der Note davor, Bund in Klammern; ohne Saite: rotes „?“
+    (nicht im Druck). Gezeichnet (`js/render.js` `staves` / `content`): Tab unter Notenzeile und P.M.-Reihe, Lyrics / Dynamik darunter,
+    „TAB“, Taktstriche (Wiederholung, Schluss), Zahl mit Hintergrund. Klick auf eine Zahl wählt die Note (kein Ziehen, nichts geschrieben;
+    `L.tabs`, `interaction.js target`); Noten-Panel „Saite: Auto / …“ (`A.setNoteStr`, nur Saiten, die den Ton spielen können).
+  - **Schritt 2:** in der Tab schreiben (Saite antippen + Bund tippen; Pfeile auf / ab = andere Saite, gleicher Ton).
+  - **Schritt 3:** MusicXML `<technical><string><fret>` und Tab-System hinaus / herein (Guitar Pro).
+  - **Schritt 4:** nur Tab (mit Rhythmus-Hälsen darunter); Akkordgriffe aus „Lage der Akkorde“ direkt mit ihren Saiten.
 - MIDI-Import von Melodien; .gp-Export (Phase 7).
 - Eine lange Note unter einer bewegten Melodie: automatisch in Stimme 2.
 - Klavier: Pedal-Zeichen, *l.v.*

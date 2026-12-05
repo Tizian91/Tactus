@@ -47,6 +47,8 @@
  *                                                    (else: a melody is, a left hand / accompaniment not - js/check.js)
  *                                         inst: 'voice' | 'keys' | 'guitar' | 'bass' | 'ensemble' | 'pad'   the
  *                                                    instrument: how chords are written for it (js/accomp.js)
+ *                                         tuning: { drop, down }   (only when set) a guitar / bass tuned otherwise (js/pitch.js)
+ *                                         tab: 'below'   (only when set) a guitar / bass: its tablature under the staff (js/tab.js)
  *                                         ksw: { tpl, name, c3, noteShift, poly, keys }   (only when set) the
  *                                                    keyswitches of its VST (js/keyswitch.js)
  *                                         guide: 'mark'   how the chords guide writing into it: 'off' | 'mark' (the
@@ -73,6 +75,8 @@
  *                         stick: '' | 'R' | 'L' }       sticking (right / left hand), written under the staff
  *              pitched: { id, pitch, dia, accent, ghost, vel }   pitch: MIDI note (sounding), dia: how it is spelled
  *                                                                (place on the staff, see js/pitch.js; null = from the scale)
+ *                         str: 1 … 8              (only when chosen) the string it is played on, 1 = the highest
+ *                                                 (tablature, js/tab.js; else Tactus finds one)
  *                         stroke: 'd' | 'u'       (only when set) struck as a stroke down / up (a strummed guitar,
  *                                                 js/accomp.js): a mark above it, played a little spread
  *                         chordNote: true         (only when set) written as a chord (note panel "Write: chord"):
@@ -369,6 +373,7 @@
     out.trem = [1, 2, 3].includes(n.trem) ? n.trem : 0;
     out.stick = n.stick === 'R' || n.stick === 'L' ? n.stick : '';
     if (kind !== 'drums' && n.tie) out.tie = true; // melody: tied on from the note before (same pitch)
+    if (kind !== 'drums' && Number.isInteger(n.str) && n.str >= 1 && n.str <= 8) out.str = n.str; // the string it is played on (tablature, js/tab.js)
     if (kind !== 'drums' && (n.stroke === 'd' || n.stroke === 'u')) out.stroke = n.stroke; // struck as a stroke ↓ / ↑ (js/accomp.js)
     if (kind !== 'drums' && n.chordNote) out.chordNote = true; // written as a chord (held + down / up: its stroke)
     if (kind !== 'drums' && Array.isArray(n.lyr)) { // lyrics: a syllable per verse
@@ -510,6 +515,7 @@
         if (t.voice === 'gtrDropD') out.voice = 'gtr6';
         const tun = (out.inst === 'guitar' || out.inst === 'bass') && TC.pitch ? TC.pitch.cleanTuning(t.voice === 'gtrDropD' ? Object.assign({}, t.tuning, { drop: true }) : t.tuning) : null;
         if (tun) out.tuning = tun;
+        if (t.tab === 'below' && (out.inst === 'guitar' || out.inst === 'bass')) out.tab = 'below'; // its tablature under the staff (js/tab.js)
         // keyswitches of its VST (js/keyswitch.js) - kept with the score
         if (t.ksw) { const k = TC.ksw ? TC.ksw.clean(t.ksw) : JSON.parse(JSON.stringify(t.ksw)); if (k) out.ksw = k; }
       }

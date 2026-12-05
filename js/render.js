@@ -222,6 +222,7 @@
   // A staff k is drawn at translate(0, dy) inside its line; its notes keep staff coordinates (y from
   // its own top line), so RD.toLocal() also says which staff a point is on.
   const STAFF_ABOVE = 5 * SP;     // room above a staff under another one (notes and accents above it)
+  const TAB_SP = (RD.TAB_SP = 1.5 * SP); // between two lines of a tablature (js/tab.js)
   const staffBelow = (under) => (under ? 12.4 : 8.4) * SP; // … below a staff (with sticking / counting)
   /** Room below staff z: its lyrics (then the counting under them), else staffBelow. */
   const belowOf = (z, under) => (z.lyrRows ? Math.max(staffBelow(under), lyrEnd(z) + (under ? 3.4 : 1.6) * SP) : staffBelow(under));
@@ -271,10 +272,20 @@
         if (z.lyrRows) z.lyrY = Math.max(z.lyrY, z.ksY2 + 2.2 * SP);
         z.below = Math.max(belowOf(z, under), z.ksY2 + 1.4 * SP);
       }
+      // tablature (a guitar / bass, js/tab.js): a line per string under the staff - under its lowest note and the ways of
+      // playing (P.M. between the staff and the tab, as in Guitar Pro); the lyrics and the dynamics below it
+      if (TC.tab && TC.tab.shown(track)) {
+        z.tabN = TC.tab.strings(track).length;
+        z.tabY = Math.max(6.4 * SP, ...bars.map((b) => lowestInk(b.parts[k]) + 2.0 * SP), z.ksY !== undefined ? z.ksY2 + 1.3 * SP : 0);
+        z.tabEnd = z.tabY + (z.tabN - 1) * TAB_SP;
+        z.tabFr = TC.tab.fingering(track);
+        if (z.lyrRows) z.lyrY = Math.max(z.lyrY, z.tabEnd + 2.6 * SP);
+        z.below = Math.max(belowOf(z, under), z.tabEnd + 1.6 * SP);
+      }
       // dynamics (ppp … fff, hairpins): a row under the staff - drums between the stems and the counting, a melody
       // under its lowest note or under its lyrics (a piano: once, under the right hand - its left hand has the same)
       if (!track.lh && track.bars.some((b) => b.dyn)) {
-        const low = track.kind === 'pitched' ? Math.max(6.8 * SP, ...bars.map((b) => lowestInk(b.parts[k]) + 2.2 * SP)) : 9.6 * SP;
+        const low = track.kind === 'pitched' ? Math.max(6.8 * SP, ...bars.map((b) => lowestInk(b.parts[k]) + 2.2 * SP), z.tabEnd !== undefined ? z.tabEnd + 2.4 * SP : 0) : 9.6 * SP;
         z.dynY = z.lyrRows ? lyrEnd(z) + 2.4 * SP : z.ksY !== undefined ? Math.max(low, z.ksY2 + 2.4 * SP) : low;
         z.below = Math.max(z.below, z.dynY + 1.6 * SP + (under && track.kind === 'pitched' ? 3.4 * SP : 0));
       }
@@ -964,6 +975,13 @@
           o.push(glyph(String.fromCharCode(c.glyph), s.ox + 0.9 * SP, stepY(c.line)));
           if (pi) drawKey(o, s.ox + CLEF_W - 0.2 * SP, { to: pi.fifths }, z.track.clef);
         } else o.push(glyph('\uE069', s.ox + 0.9 * SP, 2 * SP)); // percussion clef
+        if (z.tabY !== undefined) {
+          // the tablature: a line per string, "TAB" at the start of the line, a line joining it at the left
+          for (let k = 0; k < z.tabN; k++) o.push(line(s.ox, z.tabY + k * TAB_SP, s.end, z.tabY + k * TAB_SP, 'staff tab-line'));
+          const mid = (z.tabY + z.tabEnd) / 2, gap = Math.min(1.35 * SP, (z.tabEnd - z.tabY) / 3);
+          o.push(`<text class="tab-clef" x="${f(s.ox + 1.6 * SP)}" y="${f(mid)}"><tspan x="${f(s.ox + 1.6 * SP)}" dy="${f(-gap)}">T</tspan><tspan x="${f(s.ox + 1.6 * SP)}" dy="${f(gap)}">A</tspan><tspan x="${f(s.ox + 1.6 * SP)}" dy="${f(gap)}">B</tspan></text>`);
+          o.push(line(s.ox, z.tabY, s.ox, z.tabEnd, 'barline'));
+        }
         // several staves: the name of the track above its staff (the one being written in colour)
         // (a piano: its name once, over the upper staff; a brace joins its two staves)
         const lower = lowerOf(L, z);
@@ -1023,6 +1041,14 @@
           else if (lastOf === L.bars.length - 1) { thin(end - 0.75 * SP); so.push(rect(end - 0.5 * SP, g0, 0.5 * SP, g1 - g0, 'barline-thick')); }
           else thin(end);
           if (b.rs) { so.push(rect(b.x, g0, 0.5 * SP, g1 - g0, 'barline-thick')); thin(b.x + 0.85 * SP); }
+        }
+        // the tablature: its bar lines (a repeat, the end: thin and thick)
+        if (z.tabY !== undefined) {
+          const t0 = z.tabY, t1 = z.tabEnd;
+          if (b.re) so.push(line(end - 0.85 * SP, t0, end - 0.85 * SP, t1, 'barline'), rect(end - 0.5 * SP, t0, 0.5 * SP, t1 - t0, 'barline-thick'));
+          else if (lastOf === L.bars.length - 1) so.push(line(end - 0.75 * SP, t0, end - 0.75 * SP, t1, 'barline'), rect(end - 0.5 * SP, t0, 0.5 * SP, t1 - t0, 'barline-thick'));
+          else so.push(line(end, t0, end, t1, 'barline'));
+          if (b.rs) so.push(rect(b.x, t0, 0.5 * SP, t1 - t0, 'barline-thick'), line(b.x + 0.85 * SP, t0, b.x + 0.85 * SP, t1, 'barline'));
         }
       }
       // played more than twice: "3×" above the first staff
@@ -1220,6 +1246,28 @@
           if (sel && !plain && a === w.abs) o.push(handle(x0, yc, 's'));
           if (sel && !plain && e === w.end) o.push(handle(x1, yc, 'e'));
         }
+      }
+    }
+
+    // tablature (js/tab.js): each note as the number of its fret on its string, the line broken behind it; a note tied
+    // on in brackets; a note no string can play: "?" (not printed)
+    L.tabs = [];
+    for (const z of L.staves) {
+      if (z.tabY === undefined) continue;
+      for (const b of L.bars) {
+        if (b.hidden !== undefined || RD.simileAt(b, z.track)) continue;
+        const tb = z.track.bars[b.i], so = OS(b, z);
+        if (!tb) continue;
+        (tb.voices || []).forEach((v) => (v || []).forEach((e) => (e.notes || []).forEach((n) => {
+          const fr = z.tabFr.get(n.id);
+          if (!fr || (fr.str === null && plain)) return;
+          const x = RD.tickX(b, e.tick), y = fr.str === null ? z.tabEnd + 1.2 * SP : z.tabY + (fr.str - 1) * TAB_SP;
+          const txt = fr.str === null ? '?' : fr.tied ? '(' + fr.fret + ')' : String(fr.fret);
+          const w = (txt.length * 0.62 + 0.25) * SP, sel = !plain && S.selection.has(n.id);
+          so.push(rect(x - w / 2, y - 0.6 * SP, w, 1.2 * SP, page ? 'tab-bg on-page' : 'tab-bg'),
+            `<text class="tab-fret${sel ? ' sel' : ''}${fr.str === null ? ' bad' : ''}" x="${f(x)}" y="${f(y)}">${txt}</text>`);
+          L.tabs.push({ x, y, id: n.id, bar: b.i, tick: e.tick, track: z.track, str: fr.str });
+        })));
       }
     }
 

@@ -183,6 +183,7 @@
       ${voiceRow}
       <div class="btn-row">${tie}</div>
       ${tieOne ? `<div class="btn-row">${tieOne}</div>` : ''}
+      ${stringRow(hit)}
       ${accentRow(hit.note.accent || 0)}
       <div class="btn-row">${btn('deleteSelection', undefined, '🗑 ' + tr('Delete'), false, tr('Delete (Del)'), 'danger')}
         ${btn('selectNone', undefined, tr('Deselect'), false, 'Esc')}</div>
@@ -228,7 +229,8 @@
     const downs = Array.from({ length: P.TUNE_DOWN_MAX + 1 }, (x, k) => opt(k, k === 0 ? tr('as usual') : tr(k === 1 ? '{n} semitone lower' : '{n} semitones lower', { n: k }), tun.down === k)).join('');
     const tuning = strung ? `<div class="row"><label>${tr('Tuning')}</label><select data-action="setTrackDrop" class="narrow">
         ${opt('0', tr('Standard'), !tun.drop)}${opt('1', 'Drop', tun.drop)}</select><select data-action="setTrackDown">${downs}</select></div>
-      <p class="hint tight">${esc(P.tuningName(t, de()))}: ${esc(P.stringsText(t, de()))} · ${tr('lowest tone')} ${esc(lowName(P.strings(t)[0]))}</p>` : '';
+      <p class="hint tight">${esc(P.tuningName(t, de()))}: ${esc(P.stringsText(t, de()))} · ${tr('lowest tone')} ${esc(lowName(P.strings(t)[0]))}</p>
+      <div class="row"><label>${tr('Tablature')}</label><div class="seg">${btn('setTrackTab', 'off', tr('Off'), t.tab !== 'below', tr('Notes only'))}${btn('setTrackTab', 'below', tr('Under the notes'), t.tab === 'below', tr('The frets under the staff, a line per string (as in Guitar Pro)'))}</div></div>` : '';
     const clefs = Object.keys(P.CLEFS).map((k) => opt(k, de() ? P.CLEFS[k].de : P.CLEFS[k].en, t.clef === k)).join('');
     const listed = TC.MELODY_SOUNDS.some(([, , l]) => l.some(([p]) => p === t.program));
     const sounds = (listed ? '' : opt(t.program, TC.soundName(t.program, de()), true)) + TC.MELODY_SOUNDS.map(([en, dname, list]) =>
@@ -426,6 +428,21 @@
       <div class="row"><label>${tr('Own')}</label><input type="text" data-chord maxlength="16" value="${esc(typed)}" placeholder="${esc(tr('e.g. C7, Fadd9, G/B'))}"></div>
       ${key}
       ${pad}</section>`;
+  }
+
+  /**
+   * A note of a guitar / bass with its tablature shown: the string it is played on - Auto (Tactus finds one) or one of
+   * the strings that can play it (its fret on it in the title).
+   */
+  function stringRow(hit) {
+    const t = hit.track, TB = TC.tab;
+    if (!TB || !TB.shown(t) || hit.note.pitch === undefined) return '';
+    const open = TB.strings(t), fr = TB.fingering(t).get(hit.note.id) || {}, own = TB.cleanStr(hit.note.str), max = TB.frets(t);
+    const names = TB.names(t);
+    const btns = open.map((_, k) => k + 1).filter((s) => TB.fretOn(open, s, hit.note.pitch, max) !== null).map((s) =>
+      btn('setNoteStr', s, String(s), own === s, tr('String {s} ({name}), fret {f}', { s, name: names[s - 1], f: TB.fretOn(open, s, hit.note.pitch, max) }))).join('');
+    return `<div class="row"><label>${tr('String')}</label><div class="seg">${btn('setNoteStr', 0, tr('Auto'), !own, tr('Tactus chooses the string (close to the notes around it)'))}${btns}</div></div>
+      <p class="hint tight">${fr.str ? esc(tr('String {s} ({name}), fret {f}', { s: fr.str, name: names[fr.str - 1], f: fr.fret })) : esc(tr('No string can play this tone'))}</p>`;
   }
 
   /**
@@ -1164,7 +1181,7 @@
     }
     const cur = TC.curTrack(), curBar = S.selBar !== null && cur.bars[S.selBar];
     const keyS = JSON.stringify([S.selBar, S.selBarEnd, S.selBar !== null && S.doc.bars[S.selBar], S.selBar !== null && !!(S.doc.bars[S.selBar + 1] || {}).lineBreak, S.doc.meta, lang,
-      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.ksw && TC.ksw.below(t).n, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.velRange, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
+      cur.id, !!(curBar && curBar.simile), S.input.art, JSON.stringify(S.doc.tracks.map((t) => [t.id, t.name, t.hidden, t.kit, t.oneLine, t.mute, t.solo, t.profile, t.midiOut, t.midiCh, t.kind, t.clef, t.voice, t.scale, t.program, t.volume, t.inst, t.ksw, t.ksw && TC.ksw.below(t).n, t.fill, t.pan, t.guide, t.kitPreset, t.scaleGuide, t.tuning, t.tab, t.velRange, t.bars.map((b) => b.guide || '').join(), S.selBar !== null && t.bars[S.selBar] && t.bars[S.selBar].dyn])), S.dynAll, cur.kind === 'pitched' && JSON.stringify([TC.score.scaleAt(cur, S.selBar || 0), curBar && curBar.scale]), TC.kits.list.map((p) => p.id + p.name).join(), TC.kswLib && TC.kswLib.list.map((p) => p.id + p.name).join(),
       S.settings, S.tsMode, !!S.clipboard, !!(S.clipboard && S.clipboard.only), S.doc.tracks.length, TC.curTrack().id, TC.curTrack().name, S.doc.bars.length, S.chordSlot, S.chordSlotFor, [...S.selection].join(), TC.gridTicks(S.input), !!S.analyze && S.rev, TC.actions.checking() && [S.rev, [...S.selection].join()], S.doc.harmony, S.doc.backing || 0, TC.backing && [TC.backing.state(), TC.backing.duration()], TC.score.harmonyScale(S.doc, S.selBar || 0), S.doc.bars.map((b) => (b.guide || '') + (b.chords ? b.chords.length : '')).join(), TC.samples && TC.samples.state(), Math.round(TC.audio.reportedDelay() * 1000), S.doc.bars.map((b) => [b.tempo || 0, b.mark, b.end, b.jump, b.repeatStart ? 1 : 0, b.repeatEnd, b.volta].join(":")).join(), TC.midiOut && TC.midiOut.outputs().join(), TC.midiOut && TC.midiOut.active()]);
     if ((force || keyS !== lastSet) && !(!force && typing(setRoot))) {
       lastSet = keyS;

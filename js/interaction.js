@@ -177,6 +177,17 @@
     if (!bar) return null;
     const track = p.track || TC.curTrack();
     if (RD.simileAt(bar, track)) return { kind: 'bar', bar: bar.i, simile: true }; // "%" bar: nothing to write into
+    // in the tablature (js/tab.js): a fret tapped selects its note; nothing is written there (yet)
+    if (p.staff && p.staff.tabY !== undefined && p.y > p.staff.tabY - 1.1 * RD.SP) {
+      let best = null, bd = 1;
+      for (const h of L.tabs || []) {
+        if (h.track !== track) continue;
+        const d = Math.hypot((p.x - h.x) / (1.3 * RD.SP), (p.y - h.y) / (0.8 * RD.SP));
+        if (d < bd) { bd = d; best = h; }
+      }
+      if (best) return { kind: 'head', bar: best.bar, tick: best.tick, line: 4, tab: true, head: { id: best.id, x: best.x, y: best.y, bar: best.bar, tick: best.tick, line: 4, track } };
+      return { kind: 'bar', bar: bar.i };
+    }
     if (!isMelody(track) && I.locked(e) && lineArt(p) && p.x >= bar.x0) {
       // the height does not matter: the selected instrument at this grid position
       const art = TC.drums.byId(S.input.art);
@@ -386,7 +397,7 @@
       if (holdMenu) holdTimer = setTimeout(() => menuOnHold(e.pointerId, 'aim'), HOLD_MS);
       return;
     }
-    if (t && t.kind === 'head' && fingerWrites(e)) {
+    if (t && t.kind === 'head' && fingerWrites(e) && !t.tab) { // (a fret in the tablature: tapped, not dragged)
       const hit = TC.score.findNote(S.doc, t.head.id);
       if (!hit) return;
       S.drag = Object.assign(base, { mode: 'note', t, hit, row: !touch && (e.ctrlKey || e.metaKey), pos0: p ? TC.render.posAt(p.y) : null });

@@ -1664,6 +1664,36 @@ setTimeout(() => {
           // (drums, a piano on two staves), the import replaces the score: drum track, piano with its left hand, tempo
           // backing track (js/backing.js): a recording chosen, decoded, played along from where bar 1 starts, in the score
           // file or not, kept in the browser, missing on "another device", removed
+          // tablature (js/tab.js): switched on in the panel, the frets drawn under the staff, a fret tapped selects its note,
+          // the string chosen in the note panel
+          const tabTest = (done) => {
+            try {
+              const d = TC.emptyScore(2), g = TC.score.addTrack(d, 'Gitarre', null, 'pitched');
+              g.inst = 'guitar'; g.clef = 'treble8';
+              d.tracks.splice(0, 1);
+              const r0 = TC.score.place(d, g, 0, 0, 0, 1920, TC.newPitchNote(48, null, {}));
+              [52, 55, 60, 64].forEach((p) => r0.ev.notes.push(TC.newPitchNote(p, null, {})));
+              TC.storage.setDoc(TC.normalizeDoc(JSON.parse(JSON.stringify(d))), 'Tab.tactus.json');
+              TC.refresh();
+              const tabBtn = document.querySelector('[data-action="setTrackTab"][data-value="below"]');
+              ok('tablature: the switch in the panel for a guitar', !!tabBtn);
+              if (tabBtn) tabBtn.click();
+              const L = TC.render.layout, z = L.staves[0];
+              ok('tablature: under the staff, six lines, the C chord as 3 2 0 1 0 (' + (L.tabs || []).map((h) => h.str).join(',') + ')',
+                S.doc.tracks[0].tab === 'below' && z.tabY > 4 * TC.render.SP && document.querySelectorAll('#score .tab-line').length >= 6 &&
+                [...document.querySelectorAll('#score .tab-fret')].map((x) => x.textContent).sort().join('') === '00123');
+              const c = L.tabs.find((h) => h.str === 5); // (C3 on the A string, 3rd fret)
+              S.selection.clear();
+              click(c.bar, c.tick, 0, { dy: c.y });
+              const sel = [...S.selection], hit = sel.length === 1 && TC.score.findNote(S.doc, sel[0]);
+              ok('tablature: a fret tapped selects its note (C3), nothing written', !!hit && hit.note.pitch === 48 && S.doc.tracks[0].bars[0].voices[0].length === 1 && S.doc.tracks[0].bars[0].voices[0][0].notes.length === 5);
+              const s4 = document.querySelector('[data-action="setNoteStr"][data-value="6"]');
+              ok('tablature: the note panel offers the strings that can play it (5, 6)', !!s4 && !document.querySelector('[data-action="setNoteStr"][data-value="4"]'));
+              if (s4) s4.click();
+              ok('tablature: on string 6 its fret is 8', hit && hit.note.str === 6 && TC.tab.fingering(S.doc.tracks[0]).get(hit.note.id).fret === 8);
+            } catch (err) { ok('tablature: ' + err.message, false); }
+            done();
+          };
           const bkTest = (done) => {
             (async () => {
               try {
@@ -1843,13 +1873,13 @@ setTimeout(() => {
                 window.__exNames.length > 0 && window.__exNames.every((n) => !/FakeKit/.test(n)) && window.__exNames.some((n) => /Iron\.mid$/.test(n)));
               if (window.__exRestore) window.__exRestore();
               ok('view held with the middle button: not drawn anew in a pause (' + heldT + '), drawn when let go', !!heldT && svgEl.style.transform === '');
-              ckTest(() => handTest(() => xmlTest(() => bkTest(() => {
+              ckTest(() => handTest(() => xmlTest(() => bkTest(() => tabTest(() => {
                 S.doc.view.x = 190; TC.refresh();
                 const pre = document.createElement('pre');
                 pre.style.cssText = 'position:fixed;right:10px;bottom:30px;background:#fff;color:#000;border:2px solid #333;padding:8px;font:12px monospace;z-index:9999';
                 pre.textContent = out.join('\n');
                 document.body.appendChild(pre);
-              }))));
+              })))));
             }, 300);
           }, 400);
           };

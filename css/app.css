@@ -307,6 +307,13 @@ input.ksw-note { width: 46px; }
 .score .ks-end { stroke: var(--ink); stroke-width: 1; }
 .score .ks-grip { fill: transparent; cursor: ew-resize; pointer-events: all; }
 .score .ks-grip:hover { fill: var(--accent-soft); }
+.score .tab-fret { font: 600 12px "Segoe UI", system-ui, -apple-system, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.score .tab-fret.sel { fill: var(--accent); }
+.score .tab-fret.bad { fill: #c0392b; }
+.score .tab-bg { fill: var(--canvas); }
+.score .tab-bg.on-page { fill: var(--panel); }
+.score.print .tab-bg { fill: #fff; }
+.score .tab-clef { font: 700 13px "Segoe UI", system-ui, -apple-system, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
 .score .ks-mark.nokey { fill: #1a9aa0; } /* (no key in the VST profile: not printed) */
 .ks-pal button.nokey { border-color: #1a9aa0; color: #1a9aa0; }
 .ks-pal button.nokey.active { background: #1a9aa0; color: #fff; }

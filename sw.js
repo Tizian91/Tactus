@@ -6,7 +6,7 @@
  * Network first: online you always get the current files, the cache is only the offline copy.
  * New file in index.html? Add it to FILES, so it is there offline from the start.
  */
-const CACHE = 'tactus-v150';
+const CACHE = 'tactus-v151';
 const SAMPLES = 'tactus-samples-v1'; // samples/*.flac (new version only when the recordings change)
 const FILES = [
   './',
@@ -59,6 +59,7 @@ const FILES = [
   'js/accomp.js',
   'js/check.js',
   'js/keyswitch.js',
+  'js/tab.js',
   'js/kswlib.js',
   'js/playback.js',
   'js/audio.js',

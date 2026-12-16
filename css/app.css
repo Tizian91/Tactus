@@ -450,6 +450,7 @@ input.ksw-note { width: 46px; }
 .score .marker-text { font-size: 12px; font-weight: 700; fill: var(--ink); }
 .score .chord-sym { font-size: 15px; font-weight: 700; fill: var(--ink); }
 .score .chord-sym.sel { fill: var(--accent); }
+.score .chord-sym.own { font-size: 13px; font-style: italic; }
 .score .chord-hit { fill: transparent; cursor: grab; pointer-events: all; }
 @media print { .score .chord-hit { display: none; } }
 

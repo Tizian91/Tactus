@@ -556,6 +556,14 @@
     else delete t.tab;
     TC.commit();
   };
+  /** The track being written: its own chord symbols over its staff, read from its notes (on), or none (off) - SC.trackChords. */
+  A.setTrackChordSyms = function (v) {
+    const t = TC.curTrack();
+    if (!t || t.kind !== 'pitched' || t.lh) return;
+    if (v === true || v === 'on' || v === 'true') t.chordSyms = true;
+    else delete t.chordSyms;
+    TC.commit();
+  };
   /** The selected notes of a guitar / bass: on string s (1 = the highest; 0: Tactus chooses) - where it can play them. */
   A.setNoteStr = function (v) {
     const s = Number(v) || 0;
@@ -584,6 +592,7 @@
     const t = TC.score.addTrack(S.doc, TC.score.freeTrackName(S.doc, name), TC.curTrack(), 'pitched');
     applyPreset(t, def, false);
     if (vdef) { t.voice = voice; t.clef = vdef.clef; }
+    if (t.inst === 'guitar') t.chordSyms = true; // (a guitar: its own chord symbols where it plays others - B5 under Bm)
     S.trackId = t.id;
     S.selection.clear();
     TC.commit();

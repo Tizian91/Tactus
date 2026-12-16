@@ -1594,6 +1594,26 @@ setTimeout(() => {
             G().bars[1] = JSON.parse(keep1);
             TC.commit();
           }
+          // a track's own chord symbols (panel Track → Instrument → Chord symbols: from its notes): Cmaj7 in the score, the
+          // guitar plays C E G - "C" over the guitar (smaller, in italics); off: gone
+          {
+            S.trackId = gtr.id;
+            const chords0 = JSON.stringify(S.doc.bars[0].chords || null);
+            TC.actions.typeChord('Cmaj7', 0, 0);
+            const wasOn = !!G().chordSyms;
+            TC.actions.setTrackChordSyms('off');
+            TC.panel.update(true);
+            const onBtn = document.querySelector('#panel-settings [data-action="setTrackChordSyms"][data-value="on"], #panel-notes [data-action="setTrackChordSyms"][data-value="on"]');
+            if (onBtn) onBtn.click();
+            const own = [...document.querySelectorAll('#score .chord-sym.own')].map((x) => x.textContent.replace(/^So spielt.*?\)|^Played.*?\)/, ''));
+            TC.actions.setTrackChordSyms('off');
+            const gone = !document.querySelector('#score .chord-sym.own');
+            if (JSON.parse(chords0)) S.doc.bars[0].chords = JSON.parse(chords0); else delete S.doc.bars[0].chords;
+            TC.commit();
+            ok('own chord symbols: Cmaj7 in the score, the guitar plays C E G - "C" over the guitar; off: gone ' + JSON.stringify(own),
+              !!onBtn && own.includes('C') && gone);
+            if (wasOn) TC.actions.setTrackChordSyms('on');
+          }
           S.selection.clear();
           TC.actions.setChordMode('d');
           TC.refresh();

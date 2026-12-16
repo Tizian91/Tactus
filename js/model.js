@@ -49,6 +49,8 @@
  *                                                    instrument: how chords are written for it (js/accomp.js)
  *                                         tuning: { drop, down }   (only when set) a guitar / bass tuned otherwise (js/pitch.js)
  *                                         tab: 'below'   (only when set) a guitar / bass: its tablature under the staff (js/tab.js)
+ *                                         chordSyms: true   (only when set) its own chord symbols over its staff, read from
+ *                                                    its notes, where they differ from the score's (B5 under Bm - SC.trackChords)
  *                                         ksw: { tpl, name, c3, noteShift, poly, keys }   (only when set) the
  *                                                    keyswitches of its VST (js/keyswitch.js)
  *                                         guide: 'mark'   how the chords guide writing into it: 'off' | 'mark' (the
@@ -516,6 +518,7 @@
         const tun = (out.inst === 'guitar' || out.inst === 'bass') && TC.pitch ? TC.pitch.cleanTuning(t.voice === 'gtrDropD' ? Object.assign({}, t.tuning, { drop: true }) : t.tuning) : null;
         if (tun) out.tuning = tun;
         if (t.tab === 'below' && (out.inst === 'guitar' || out.inst === 'bass')) out.tab = 'below'; // its tablature under the staff (js/tab.js)
+        if (t.chordSyms === true && !t.lh) out.chordSyms = true; // its own chord symbols, where it plays others (SC.trackChords)
         // keyswitches of its VST (js/keyswitch.js) - kept with the score
         if (t.ksw) { const k = TC.ksw ? TC.ksw.clean(t.ksw) : JSON.parse(JSON.stringify(t.ksw)); if (k) out.ksw = k; }
       }
@@ -740,6 +743,46 @@
       if (list.length) return Object.assign({ bar: i }, list[list.length - 1]);
     }
     return null;
+  };
+  /**
+   * A track's own chord symbols (track.chordSyms - Wunsch 2026-12-17: Bm in the score, the guitar plays B5): the chords
+   * its notes sound (all voices at a place; notes tied on do not strike anew), named from the score's chord there
+   * (P.chordFromPcs) - only where that differs from the score's symbol, and once until it changes (or the score's next
+   * symbol comes). [{ bar, t, ch }].
+   */
+  SC.trackChords = function (doc, track) {
+    const out = [], P = TC.pitch;
+    if (!track || track.kind !== 'pitched' || !track.chordSyms || !P) return out;
+    let span = null, cur = '';
+    track.bars.forEach((bar, bi) => {
+      if (!bar || bar.simile || !doc.bars[bi]) return;
+      const at = new Map(); // tick -> notes struck there
+      (bar.voices || []).forEach((v) => (v || []).forEach((ev) => {
+        const ns = (ev.notes || []).filter((n) => n.pitch !== undefined);
+        if (!ns.length || ns.every((n) => n.tie)) return;
+        at.set(ev.tick, (at.get(ev.tick) || []).concat(ns));
+      }));
+      const scale = SC.scaleAt(track, bi);
+      [...at.keys()].sort((a, b) => a - b).forEach((tick) => {
+        const ns = at.get(tick), hint = SC.chordAt(doc, bi, tick);
+        const key = hint ? hint.bar + '|' + hint.t : '';
+        if (key !== span) {
+          span = key;
+          cur = hint ? P.chordText(hint.ch) : '';
+        }
+        const spell = (pc) => {
+          const n = ns.find((x) => ((x.pitch % 12) + 12) % 12 === pc), sp = P.noteSpell(n, scale);
+          return { l: ((sp.dia % 7) + 7) % 7, a: sp.a };
+        };
+        const ch = P.chordFromPcs(ns.map((n) => n.pitch), Math.min(...ns.map((n) => n.pitch)), hint ? hint.ch : null, spell);
+        if (!ch) return;
+        const name = P.chordText(ch);
+        if (name === cur) return;
+        out.push({ bar: bi, t: tick, ch });
+        cur = name;
+      });
+    });
+    return out;
   };
   /** Set the chord symbol at (bar bi, tick t) - entry { deg, sev } or { name } - or remove it (null). */
   SC.setChord = function (doc, bi, t, entry) {

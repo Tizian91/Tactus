@@ -245,7 +245,11 @@
     let dy = 0;
     return tracks.map((track, k) => {
       const under = !!S.doc.page.counts || bars.some((b) => hasSticking(b.parts[k]));
-      const z = { k, track, dy, one: TC.drums.oneLine(track) };
+      // its own chord symbols (B5 where the score says Bm - js/model.js SC.trackChords): a row above it, room made for it
+      const cs = TC.score.trackChords(S.doc, track), csAt = new Map();
+      cs.forEach((x) => csAt.set(x.bar, (csAt.get(x.bar) || []).concat([x])));
+      if (cs.length && k > 0) dy += 2.2 * SP * gap;
+      const z = { k, track, dy, one: TC.drums.oneLine(track), csAt };
       // melody: the rows of the lyrics (a verse each; the one being typed counts), under the lowest note of the track
       if (track.kind === 'pitched') {
         const ed = S.lyricEdit && S.lyricEdit.track === track.id ? S.lyricEdit.v + 1 : 0;
@@ -643,7 +647,7 @@
           const under = S.doc.page.counts || ln.some((b) => hasSticking(b.parts[lastSv.k])); // (of the lowest staff)
           // the space between two lines (above the first staff, below the last one): ⚙ → Page, % of the basic space
           const lg = (doc.page.lineGap || 100) / 100;
-          s.above = ((text ? 9.8 : 7.2) + (ln.some((b) => b.chords.length) ? 2.2 : 0)) * SP * lg; // (chord symbols: a row more)
+          s.above = ((text ? 9.8 : 7.2) + (ln.some((b) => b.chords.length) ? 2.2 : 0) + (ln.some((b) => sv[0].csAt.has(b.i)) ? 2.2 : 0)) * SP * lg; // (chord symbols: a row more; the first staff's own: one more)
           if (k === 0) s.above = Math.max(s.above, 9.8 * SP); // (the first line: room for the tempo under the title)
           s.below = belowOf(lastSv, under) * lg;
           const h = s.above + stackH + s.below;
@@ -1136,6 +1140,7 @@
         part.voices.forEach((items, vi) => drawVoice(o, pb, items, vi, used, z.track, part.pitch));
         drawUnder(o, pb);
         if (z.k === 0) b.top = pb.top;
+        (b.ztop || (b.ztop = []))[z.k] = pb.top; // (each staff's highest ink: its own chord symbols go above it)
       }
     }
     staffNow = null;
@@ -1327,6 +1332,32 @@
       }
     }
 
+    // a track's own chord symbols (track.chordSyms, js/model.js SC.trackChords - B5 where the score says Bm): a row above
+    // its staff, above its highest note; read from its notes, not tapped (smaller, in italics)
+    const ownRow = new Map(); // system -> its row over the first staff (the score's symbols go above it)
+    for (const z of L.staves) {
+      if (!z.csAt || !z.csAt.size) continue;
+      L.systems.forEach((s) => {
+        let top = 0, any = false;
+        for (let i = s.first; i <= s.last; i++) {
+          const b = L.bars[i];
+          if (b.hidden !== undefined) continue;
+          top = Math.min(top, (b.ztop && b.ztop[z.k]) || 0);
+          if (z.csAt.has(b.i)) any = true;
+        }
+        if (!any) return;
+        const y = Math.min(-2.6 * SP, top - 1.1 * SP), o = staffOut[s.i][z.k];
+        if (z.k === 0) ownRow.set(s.i, y);
+        for (let i = s.first; i <= s.last; i++) {
+          const b = L.bars[i];
+          if (b.hidden !== undefined) continue;
+          (z.csAt.get(b.i) || []).forEach((x) => {
+            const name = TC.pitch.chordName(x.ch, TC.getLang && TC.getLang() === 'de');
+            o.push(`<text class="chord-sym own" x="${f(RD.tickX(b, x.t) - 0.4 * SP)}" y="${f(y)}"><title>${esc(TC.tr('Played by this track (read from its notes)'))}</title>${esc(name)}</text>`);
+          });
+        }
+      });
+    }
     // chord symbols above the first staff: one row per line, above its highest note (as in a lead sheet)
     const chordRow = new Map();
     L.systems.forEach((s) => {
@@ -1335,7 +1366,7 @@
         top = Math.min(top, L.bars[i].top || 0);
         if (L.bars[i].chords.length && L.bars[i].hidden === undefined) any = true;
       }
-      if (any) chordRow.set(s.i, Math.min(CHORD_Y, top - 1.1 * SP));
+      if (any) chordRow.set(s.i, Math.min(CHORD_Y, top - 1.1 * SP, ownRow.has(s.i) ? ownRow.get(s.i) - 2.0 * SP : 0));
     });
     L.bars.forEach((b, i) => {
       if (!b.chords.length || b.hidden !== undefined) return;

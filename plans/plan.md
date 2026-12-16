@@ -202,6 +202,13 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    seitlich gezogen – wurde nicht länger; erst Bogen weg, Länge ändern, Bogen wieder setzen). Ursache: `beginLen` / `lenMove` rechneten von der
    ersten Note der Kette und ließen sie nicht länger als die Kette werden. Jetzt von der gehaltenen Note aus (`tieChain` ab ihr): sie wird selbst
    länger / kürzer, der Bogen in sie bleibt; die erste Note einer Kette wie bisher. Klicktest.
+20. **Eigene Akkordsymbole einer Spur** (Wunsch 2026-12-17: Bm im Takt, die Gitarre spielt Powerchords – über der Gitarre B5). Entschieden mit
+   dem Nutzer: nur wo die Spur abweicht; ein Schalter pro Spur (Panel Spur → Instrument → Akkordsymbole: Aus / Aus den Noten, `track.chordSyms`,
+   bei neuen Gitarren an). Aus den Noten gelesen, nicht gespeichert: `P.chordFromPcs` (zuerst auf dem Grundton des Stück-Akkords – B + F♯ unter
+   Bm = B5; Töne, die im Stück-Akkord mit seinem Grundton liegen, zählen als dieser; sonst ein anderer Grundton, der Bass zuerst; Bass ≠
+   Grundton: /Bass), `SC.trackChords` (alle Stimmen einer Stelle, übergebundene schlagen nicht neu an; einmal bis zur Änderung oder bis zum
+   nächsten Stück-Symbol). Gezeichnet über der Notenzeile (eigene Reihe, Platz darüber; über der ersten Notenzeile unter den Stück-Symbolen),
+   kleiner und kursiv. Noch nicht: im MusicXML-Export (dort nur die Stück-Symbole), Klavier (beide Hände zusammen).
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

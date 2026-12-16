@@ -389,6 +389,39 @@
   /** The quality with these semitones above the root, or null. */
   const qualOf = (iv) => P.QUALS.find((q) => sameIv(q.iv, iv)) || null;
 
+  /**
+   * The chord some tones sound (Wunsch 2026-12-17: Bm in the score, the guitar plays a power chord - B5 over it): pcs the
+   * pitch classes played, bass the lowest one, hint the chord symbol of the score there (or null), spell(pc) -> { l, a }
+   * how that tone is written. On the hint's root first (B + F♯ under Bm: B5); tones that are part of the hint with its
+   * root (B + D under Bm: the fifth left out) count as the hint itself; else any of the tones as the root (the bass first).
+   * Fewer than two tones, or no known chord: null.
+   */
+  P.chordFromPcs = function (pcs, bass, hint, spell) {
+    const set = [...new Set([...pcs].map((p) => mod(p, 12)))];
+    if (set.length < 2) return null;
+    const onRoot = (r) => {
+      const iv = set.map((p) => mod(p - r, 12)).sort((a, b) => a - b);
+      return qualOf(iv) || (iv.includes(2) ? qualOf(iv.map((i) => (i === 2 ? 14 : i)).sort((a, b) => a - b)) : null);
+    };
+    const make = (r, root, q) => ({ root, q: q.id, bass: mod(bass, 12) !== r ? spell(mod(bass, 12)) : null });
+    if (hint) {
+      const r = P.pc(hint.root.l, hint.root.a), q = onRoot(r);
+      if (q) {
+        const ch = make(r, hint.root, q);
+        // (the hint's own bass written, e.g. C/G: kept when the bass is that tone)
+        if (ch.bass && hint.bass && P.pc(hint.bass.l, hint.bass.a) === mod(bass, 12)) ch.bass = hint.bass;
+        return ch;
+      }
+      const hp = new Set(P.chordPcs(hint).concat(hint.bass ? [P.pc(hint.bass.l, hint.bass.a)] : []));
+      if (set.includes(r) && set.every((p) => hp.has(p))) return hint;
+    }
+    for (const r of [mod(bass, 12)].concat(set.filter((p) => p !== mod(bass, 12)))) {
+      const q = onRoot(r);
+      if (q) return make(r, spell(r), q);
+    }
+    return null;
+  };
+
   /** Pitch classes of a chord (root first; an odd chord of an exotic scale keeps its own tones in ch.iv). */
   P.chordPcs = function (ch) {
     const r = P.pc(ch.root.l, ch.root.a), q = P.qual(ch.q);

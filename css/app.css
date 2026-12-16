@@ -449,6 +449,9 @@ input.ksw-note { width: 46px; }
 .score .marker-box { fill: none; stroke: var(--ink); stroke-width: 1.1; }
 .score .marker-text { font-size: 12px; font-weight: 700; fill: var(--ink); }
 .score .chord-sym { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.score .chord-sym.sel { fill: var(--accent); }
+.score .chord-hit { fill: transparent; cursor: grab; pointer-events: all; }
+@media print { .score .chord-hit { display: none; } }
 
 /* PDF / print: only the pages (TC.render.print), black on white */
 #print-root { display: none; }

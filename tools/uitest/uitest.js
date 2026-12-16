@@ -1068,6 +1068,32 @@ setTimeout(() => {
           ok('chords: the chord bar of the panel sets a chord above bar 1', !!cb && !!S.doc.bars[0].chords && !!document.querySelector('.chord-sym'));
           TC.actions.typeChord('F#m7/C#', 0, 0);
           ok('chords: a typed chord is shown', [...document.querySelectorAll('.chord-sym')].some((e) => e.textContent === 'F♯m7/C♯'));
+          // a chord symbol pressed as a note: tapped - selected; dragged - it moves (to beat 3); its menu; tapped again - it goes
+          const chPress = (id, toTick) => {
+            const el = document.querySelector('#score .chord-hit');
+            if (!el) return false;
+            const r = el.getBoundingClientRect(), y = r.top + r.height / 2, x0 = r.left + 4;
+            const vr = vp.getBoundingClientRect(), v = S.doc.view, b0 = TC.render.layout.bars[0];
+            const x1 = toTick === undefined ? x0 : vr.left + v.x + (TC.render.tickX(b0, toTick) + TC.render.layout.systems[b0.sys].tx) * v.zoom;
+            const pe = (type, x) => new PointerEvent(type, { bubbles: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: id, pointerType: 'mouse', clientX: x, clientY: y });
+            el.dispatchEvent(pe('pointerdown', x0));
+            if (toTick !== undefined) vp.dispatchEvent(pe('pointermove', x1));
+            vp.dispatchEvent(pe('pointerup', x1));
+            return true;
+          };
+          const chTap = chPress(31), chSel = TC.actions.chordSelected(), chColoured = !!document.querySelector('#score .chord-sym.sel');
+          chPress(32, 1920);
+          const chMoved = JSON.stringify(S.doc.bars[0].chords), chSel2 = TC.actions.chordSelected();
+          TC.actions.dynMenu(10, 10);
+          const chItems = [...document.querySelectorAll('#context-menu .menu-item')], chLabels = chItems.map((m) => m.querySelector('.menu-label').textContent);
+          if (chItems[0]) chItems[0].click(); // (the first chord of the scale, in its place)
+          const chDeg = JSON.stringify(S.doc.bars[0].chords);
+          chPress(33);
+          const chGone = !S.doc.bars[0].chords;
+          ok('chords: the symbol tapped - selected; dragged to beat 3 - moved there; its menu - the chords of the scale; tapped again - removed ' + JSON.stringify([chMoved, chLabels.slice(0, 2), chDeg]),
+            chTap && !!chSel && chSel.t === 0 && chColoured && /"t":1920/.test(chMoved) && !/"t":0/.test(chMoved) && !!chSel2 && chSel2.t === 1920 &&
+            chLabels.length > 6 && chLabels.includes('Entfernen') && /"t":1920,"deg":1/.test(chDeg) && chGone);
+          TC.actions.typeChord('F#m7/C#', 0, 0);
           TC.actions.clearBarChords(0);
           ok('chords: removed', !S.doc.bars[0].chords && !document.querySelector('.chord-sym'));
           // dynamics: the notes are the help to find the place - p at a tapped note, a hairpin from the first selected note to

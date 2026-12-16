@@ -837,6 +837,7 @@
       // (no notes: the dynamics sign / hairpin or the way of playing selected in the score)
       if (A.dynSelected()) return A.clearDyn();
       if (A.ksSelected()) return A.removeKs();
+      if (A.chordSelected()) return A.removeChordSym();
       return;
     }
     // melody: the notes tied on from a deleted one go with it (the ones before it stay)
@@ -850,6 +851,7 @@
   A.selectNone = function () {
     S.dynSel = null;
     S.ksSel = null;
+    S.chordSel = null;
     S.selection.clear();
     TC.selectBar(null);
     TC.refresh();
@@ -1674,6 +1676,7 @@
     S.selection = add ? new Set([...S.selection, ...ids]) : new Set(ids);
     S.dynSel = null;
     S.ksSel = null;
+    S.chordSel = null;
     TC.selectBar(h.bar);
     TC.refresh();
     TC.ui.status(tr('Chord: {n} notes selected', { n: ids.length }) + (add ? ' · ' + tr('{n} note(s) selected', { n: S.selection.size }) : ''));
@@ -1748,6 +1751,7 @@
     TC.selectBar(bar);
     S.dynSel = { track: tk.id, bar, t, w: kind === 'w' };
     S.ksSel = null;
+    S.chordSel = null;
     S.wedgeDraft = null;
     TC.refresh();
   };
@@ -1912,6 +1916,8 @@
       const to = sel.d.to || (w ? L[w.to] : L[SC.levelAt(S.doc, sel.track, sel.bar, sel.t)]), sg = sel.d.w === 'cresc' ? '< ' : '> ';
       return TC.menu.open(L.map((v) => ({ label: sg + v, raw: true, checked: to === v, action: () => A.setWedgeTo(v) })).concat(['-', { label: 'Remove', action: () => A.clearDyn('w') }]), x, y);
     }
+    const cs = A.chordSelected();
+    if (cs) return TC.menu.open(chordSymItems(cs), x, y);
     const ks = A.ksSelected();
     if (!ks) return;
     const KS = TC.ksw, same = KS.scoreKeys(ks.track).filter((o) => o.kind === ks.key.kind && (o.kind !== 'art' || (o.group || '') === (ks.key.group || '')));
@@ -1937,6 +1943,7 @@
     TC.selectBar(bar);
     S.chordSlot = t;
     S.chordSlotFor = selKey();
+    S.chordSel = null;
     S.ksSel = { track: tk.id, bar, t, k };
     TC.refresh();
   };
@@ -2281,9 +2288,78 @@
     t = t === undefined ? chordTick(i) : Number(t);
     if (!(S.doc.bars[i].chords || []).some((c) => c.t === t)) return;
     TC.score.setChord(S.doc, i, t, null);
+    if (S.chordSel && S.chordSel.bar === i && S.chordSel.t === t) S.chordSel = null;
     TC.commit();
     chordHint(i, t);
   };
+
+  // ---- A chord symbol tapped in the score (as a note: tapped it is selected, tapped again it goes, dragged it moves,
+  // held: its menu) -------------------------------------------------------------------------------------------------
+  /** The chord symbol selected in the score: { bar, t, c (the entry), ch } - or null (gone, or notes selected). */
+  A.chordSelected = function () {
+    const s = !S.selection.size && S.chordSel, x = s && TC.score.chordsIn(S.doc, s.bar).find((c) => c.t === s.t);
+    return x ? { bar: s.bar, t: s.t, c: x.c, ch: x.ch } : null;
+  };
+  /** Select the chord symbol at (bar, t): the bar and that place in the panel ("Chords"). */
+  A.selectChordSym = function (bar, t) {
+    if (!S.doc.bars[bar]) return;
+    S.selection.clear();
+    S.dynSel = null;
+    S.ksSel = null;
+    TC.selectBar(bar);
+    S.chordSlot = t;
+    S.chordSlotFor = selKey();
+    S.chordSel = { bar, t };
+    TC.refresh();
+    chordHint(bar, t);
+  };
+  /** Remove the selected chord symbol. */
+  A.removeChordSym = function () {
+    const sel = A.chordSelected();
+    if (sel) A.clearChord(sel.t, sel.bar);
+  };
+  /**
+   * The places a chord symbol can be dragged to (js/interaction.js): the places a chord may stand in each bar (the note
+   * value of the panel, js/model.js chordSlots) that have no chord yet - [{ bar, t, x, sys }]; keep: its own place.
+   */
+  A.chordSnaps = function (keep) {
+    const L = TC.render.layout, out = [];
+    if (!L) return out;
+    for (const b of L.bars) {
+      if (b.hidden !== undefined) continue;
+      const taken = new Set((S.doc.bars[b.i].chords || []).map((c) => c.t));
+      TC.score.chordSlots(S.doc, b.i, chordGrid()).forEach((t) => {
+        if (!taken.has(t) || (keep && keep.bar === b.i && keep.t === t)) out.push({ bar: b.i, t, x: TC.render.tickX(b, t), sys: b.sys });
+      });
+    }
+    return out;
+  };
+  /** Move the chord symbol at (bar, t) to (bar2, t2) - a free place; it stays selected there. */
+  A.moveChordSym = function (bar, t, bar2, t2) {
+    const h = S.doc.bars[bar], c = h && (h.chords || []).find((x) => x.t === t);
+    if (!c || !S.doc.bars[bar2] || (bar === bar2 && t === t2)) return;
+    if ((S.doc.bars[bar2].chords || []).some((x) => x.t === t2)) return TC.ui.hint(tr('There is already a chord there'));
+    const entry = Object.assign({}, c);
+    delete entry.t;
+    TC.score.setChord(S.doc, bar, t, null);
+    TC.score.setChord(S.doc, bar2, t2, entry);
+    S.chordSel = { bar: bar2, t: t2 };
+    TC.selectBar(bar2);
+    S.chordSlot = t2;
+    S.chordSlotFor = selKey();
+    TC.commit();
+    chordHint(bar2, t2);
+  };
+  /** The menu of the selected chord symbol: the chords of the scale (in its place), type one, seventh chords, remove. */
+  function chordSymItems(sel) {
+    const P = TC.pitch, i = sel.bar, t = sel.t, sc = TC.score.harmonyScale(S.doc, i), sev = !!S.settings.chordSev;
+    return P.degreeChords(sc, sev).map((c) => ({
+      label: `${P.chordName(c, de())}   ${c.roman}`, raw: true, checked: sel.c.deg === c.deg && !!sel.c.sev === sev,
+      action: () => A.setChordDeg(c.deg, i, t),
+    })).concat(['-', { label: 'Type a chord…', action: () => A.editChord(i, t) },
+      { label: 'Seventh chords', checked: sev, action: A.toggleChordSev },
+      '-', { label: 'Remove', action: () => A.clearChord(t, i) }]);
+  }
   /** Remove every chord of the selected bars. */
   A.clearBarChords = function (i = curBar()) {
     const [a, b] = rangeAt(i);

@@ -23,6 +23,7 @@ window.TC = window.TC || {};
     wedgeDraft: null,       // the hairpin being set up in the panel { abs, from, to, toEnd } (js/actions.js A.wedgeDraft)
     dynSel: null,           // a dynamics sign / hairpin tapped in the score { track, bar, t, w } (js/actions.js A.selectDyn)
     ksSel: null,            // a way of playing tapped in the score { track, bar, t, k } (js/actions.js A.selectKs)
+    chordSel: null,         // a chord symbol tapped in the score { bar, t } (js/actions.js A.selectChordSym)
     trackId: null,          // the track being written (null / unknown: the first one), see TC.curTrack
     tool: 'write',          // 'write' | 'select' (frame, move several) | 'erase' (note panel, keys W / V / E)
     hover: null,            // where the pointer is: { bar, tick, line, art } (render.js draws a preview)

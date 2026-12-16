@@ -174,6 +174,8 @@
     'Drag: where it ends': 'Ziehen: wo es endet',
     'Tap again: remove · hold: menu': 'Nochmal tippen: entfernen · halten: Menü',
     'release: menu': 'loslassen: Menü',
+    'Tap again: remove · drag: move · hold: menu': 'Nochmal tippen: entfernen · ziehen: verschieben · halten: Menü',
+    'There is already a chord there': 'Dort steht schon ein Akkord',
     '{name} starts {where}': '{name} beginnt {where}',
     '{name} ends {where}': '{name} endet {where}',
     '{name} over the selected notes - drag its ends in the score': '{name} über die ausgewählten Noten – die Enden im Notenbild ziehen',

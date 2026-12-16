@@ -66,6 +66,26 @@
     TC.ui.status(label);
   }
 
+  /**
+   * A chord symbol being dragged (S.drag.mode 'chm'): the free place for a chord nearest to the pointer, in the line under
+   * it (js/actions.js A.chordSnaps - the note value of the panel). Shown as a dashed line; moved there when released.
+   */
+  function chordMove(e) {
+    const d = S.drag, p = I.toLocal(e.clientX, e.clientY);
+    if (!p) return;
+    let best = null;
+    for (const s of d.snaps) {
+      if (s.sys !== p.sys.i) continue;
+      if (!best || Math.abs(s.x - p.x) < Math.abs(best.x - p.x)) best = s;
+    }
+    if (best && d.to && best.bar === d.to.bar && best.t === d.to.t) return;
+    d.to = best;
+    if (!best) return TC.render.drawDynDrag(null);
+    const label = tr('Bar {n}', { n: best.bar + 1 }) + ', ' + TC.rhythm.countLabel(best.t, S.doc.bars[best.bar].ts);
+    TC.render.drawDynDrag({ bar: best.bar, x: best.x, label });
+    TC.ui.status(label + ' · ' + tr('release: move here'));
+  }
+
   /** Select the notes of a track from the first one selected up to note `id` (both ways, over bar lines, every voice). */
   function selectNotesUpTo(id) {
     const to = TC.score.findNote(S.doc, id);
@@ -373,9 +393,9 @@
       holdTimer = setTimeout(markHeld, NOTE_HOLD_MS);
       return;
     }
-    // a dynamics sign, hairpin or way of playing - a note head under the pointer wins (a sign right below a low note, a
-    // hairpin over it: the note is tapped, the sign beside it)
-    let dz = !A().isPerforming() && e.target && e.target.closest ? e.target.closest('[data-dyn], [data-ks]') : null;
+    // a dynamics sign, hairpin, way of playing or chord symbol - a note head under the pointer wins (a sign right below a
+    // low note, a hairpin over it: the note is tapped, the sign beside it)
+    let dz = !A().isPerforming() && e.target && e.target.closest ? e.target.closest('[data-dyn], [data-ks], [data-chord]') : null;
     if (dz) {
       const tp = target(I.toLocal(e.clientX, e.clientY), e);
       if (tp && tp.kind === 'head') dz = null;
@@ -427,11 +447,12 @@
     if (holdMenu) holdTimer = setTimeout(() => menuOnHold(e.pointerId, 'tap'), HOLD_MS);
   }
 
-  // ---- Dynamics signs, hairpins, ways of playing: pressed as a note ------------------------------------------------
-  // mk: what was pressed - { dyn: [track, bar, t, 'v' | 'w'] } or { ks: [track, bar, t, key] }
+  // ---- Dynamics signs, hairpins, ways of playing, chord symbols: pressed as a note ------------------------------------
+  // mk: what was pressed - { dyn: [track, bar, t, 'v' | 'w'] }, { ks: [track, bar, t, key] } or { chord: [bar, t] }
 
   /** What element el of the score stands for (data-dyn, data-ks, or a way of playing's line: the mark at its start / end), or null. */
   function markOf(el) {
+    if (el.hasAttribute('data-chord')) return { chord: el.getAttribute('data-chord').split('|').map(Number) };
     if (el.hasAttribute('data-dyn')) {
       const [tid, bar, t, kind] = el.getAttribute('data-dyn').split('|');
       return { dyn: [tid, Number(bar), Number(t), kind] };
@@ -450,6 +471,10 @@
     return m ? { ks: [tid, q.bar, q.tick, m.k] } : null;
   }
   function markIsSel(mk) {
+    if (mk.chord) {
+      const s = A().chordSelected();
+      return !!s && s.bar === mk.chord[0] && s.t === mk.chord[1];
+    }
     if (mk.dyn) {
       const s = A().dynSelected(), [tid, bar, t, kind] = mk.dyn;
       return !!s && s.track.id === tid && s.bar === bar && s.t === t && s.w === (kind === 'w');
@@ -458,13 +483,18 @@
     return !!s && s.track.id === tid && s.bar === bar && s.t === t && s.m.k === k;
   }
   function selectMark(mk) {
-    if (mk.dyn) A().selectDyn(...mk.dyn);
+    if (mk.chord) A().selectChordSym(...mk.chord);
+    else if (mk.dyn) A().selectDyn(...mk.dyn);
     else A().selectKs(...mk.ks);
-    TC.ui.status(tr('Tap again: remove · hold: menu'));
+    TC.ui.status(tr(mk.chord ? 'Tap again: remove · drag: move · hold: menu' : 'Tap again: remove · hold: menu'));
   }
   function eraseMark(mk) {
     selectMark(mk);
-    if (mk.dyn) A().clearDyn();
+    removeMark(mk);
+  }
+  function removeMark(mk) {
+    if (mk.chord) A().removeChordSym();
+    else if (mk.dyn) A().clearDyn();
     else A().removeKs();
   }
   /** Held still on it: released, its menu opens (moved first: it is dragged / the view scrolls instead). */
@@ -482,10 +512,7 @@
       if (!markIsSel(d.mk)) selectMark(d.mk);
       return A().dynMenu(e.clientX, e.clientY);
     }
-    if (d.wasSel && markIsSel(d.mk)) {
-      if (d.mk.dyn) A().clearDyn();
-      else A().removeKs();
-    }
+    if (d.wasSel && markIsSel(d.mk)) removeMark(d.mk);
   }
 
   /**
@@ -538,11 +565,19 @@
         }
         return dynHandleMove(e);
       case 'mark':
-        // (a sign / hairpin / way of playing not yet selected, dragged: the view scrolls)
         if (!moved(d, e)) return;
         clearTimeout(holdTimer);
+        // (a chord symbol dragged: it moves; a sign / hairpin / way of playing not yet selected: the view scrolls)
+        if (d.mk.chord) {
+          d.mode = 'chm';
+          d.far = true;
+          d.held = false;
+          d.snaps = A().chordSnaps({ bar: d.mk.chord[0], t: d.mk.chord[1] });
+          return chordMove(e);
+        }
         startPan(e, d);
         return onPointerMove(e);
+      case 'chm': return chordMove(e);
       case 'note':
         if (!moved(d, e) && !stepped(d, e)) return;
         clearTimeout(holdTimer);
@@ -627,6 +662,10 @@
       TC.render.drawDynDrag(null);
       if (!cancelled && d.to && d.far) A().moveKsSpan(d.track.id, d.g, d.which, d.a0, d.e0, d.to.abs);
     }
+    if (d.mode === 'chm') {
+      TC.render.drawDynDrag(null);
+      if (!cancelled && d.to) A().moveChordSym(d.mk.chord[0], d.mk.chord[1], d.to.bar, d.to.t);
+    }
     if (!cancelled && !d.far && (d.mode === 'mark' || d.mode === 'dynh' || d.mode === 'ksh')) markUp(d, e); // (tapped / held: as a note)
     if (e.pointerType === 'touch') clearHover();
     else {
@@ -651,7 +690,7 @@
     if (S.drag && (S.drag.mode === 'alter' || S.drag.mode === 'len')) finishMelodyEdit(S.drag);
     if (S.drag && S.drag.mode === 'erase') finishErase(S.drag);
     if (S.drag && S.drag.mode === 'smove') finishSelMove(S.drag, true);
-    if (S.drag && (S.drag.mode === 'dynh' || S.drag.mode === 'ksh')) TC.render.drawDynDrag(null);
+    if (S.drag && (S.drag.mode === 'dynh' || S.drag.mode === 'ksh' || S.drag.mode === 'chm')) TC.render.drawDynDrag(null);
     TC.render.drawRect(null);
     S.drag = null;
     clearHover();
@@ -895,6 +934,7 @@
     }
     S.dynSel = null;
     S.ksSel = null;
+    S.chordSel = null;
     if (t.kind === 'head' && e.altKey) {
       // Alt + click a note: the whole chord - every note on that beat in its staff (Shift / Ctrl: added to the selection)
       A().selectChordOf(t.head.id, e.shiftKey || e.ctrlKey || e.metaKey);
@@ -1613,7 +1653,7 @@
     if (!e.fromHold && (touches.size || Date.now() - lastTouch < 1000)) return;
     // a dynamics sign, a hairpin, a way of playing: selected, its menu (as when held - levels, another way, remove)
     const el = e.target && e.target.closest ? e.target : document.elementFromPoint(e.clientX, e.clientY);
-    const dz = !A().isPerforming() && el && el.closest ? el.closest('[data-dyn], [data-ks], [data-ksh], [data-dynh]') : null;
+    const dz = !A().isPerforming() && el && el.closest ? el.closest('[data-dyn], [data-ks], [data-ksh], [data-dynh], [data-chord]') : null;
     const mk = dz && (dz.hasAttribute('data-dynh') && !dz.hasAttribute('data-dyn') ? (A().dynSelected() ? {} : null) : markOf(dz));
     if (mk) {
       if (mk.dyn || mk.ks) selectMark(mk); // (a hairpin's round handle: it is selected already)

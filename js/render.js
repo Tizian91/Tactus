@@ -1339,10 +1339,13 @@
     });
     L.bars.forEach((b, i) => {
       if (!b.chords.length || b.hidden !== undefined) return;
-      const y = chordRow.get(b.sys);
+      const y = chordRow.get(b.sys), csel = !plain && !S.selection.size && S.chordSel;
       b.chords.forEach((x) => {
-        const name = TC.pitch.chordName(x.ch, TC.getLang && TC.getLang() === 'de');
-        O(b).push(`<text class="chord-sym" data-bar="${i}" data-t="${x.t}" x="${f(RD.tickX(b, x.t) - 0.4 * SP)}" y="${f(y)}">${esc(name)}</text>`);
+        const name = TC.pitch.chordName(x.ch, TC.getLang && TC.getLang() === 'de'), cx = RD.tickX(b, x.t) - 0.4 * SP;
+        const sel = !!csel && csel.bar === i && csel.t === x.t;
+        O(b).push(`<text class="chord-sym${sel ? ' sel' : ''}" data-bar="${i}" data-t="${x.t}" x="${f(cx)}" y="${f(y)}">${esc(name)}</text>`);
+        // (tapped as a note: selected, tapped again it goes, dragged it moves, held: its menu - js/interaction.js)
+        if (!plain) O(b).push(`<rect class="chord-hit" data-chord="${i}|${x.t}" x="${f(cx - 0.3 * SP)}" y="${f(y - 1.5 * SP)}" width="${f([...name].length * 0.95 * SP + 0.6 * SP)}" height="${f(2 * SP)}"/>`);
       });
     });
 

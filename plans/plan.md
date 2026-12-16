@@ -192,6 +192,12 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    auch Takt und Stelle im Panel); eine P.M.-Linie entfernt: ihr „let ring“ am Ende geht mit, wenn es nur „wie vorher“ hieß (`A.removeKs`).
    Ziehen bleibt: die Anfasser einer ausgewählten Gabel / ein ausgewähltes Zeichen / Anfang und Ende einer Spielweisen-Linie; ein noch nicht
    ausgewähltes Zeichen gezogen schiebt die Ansicht. Prüfen: auf dem Tablet halten → Menü, Doppeltippen löscht nicht versehentlich.
+18. **Akkordsymbole wie Noten antippen und ziehen** (Wunsch 2026-12-17: Akkordsymbol über dem Takt verschiebbar, lange drücken = Menü).
+   `data-chord` (Tippfläche über dem Symbol), `S.chordSel`, `A.selectChordSym` (wählt Takt und Stelle im Panel - die Knöpfe ändern
+   diesen Akkord): antippen = auswählen, nochmal = entfernen, halten + loslassen / Rechtsklick = Menü (`chordSymItems`: Stufenakkorde an
+   seiner Stelle, eintippen, Vierklänge, Entfernen), Entf löscht. Ziehen (auch ohne vorher auszuwählen, Modus `chm`): rastet an den
+   freien Akkordstellen der Zeile unter dem Zeiger ein (`A.chordSnaps` - Raster des Panels, `SC.chordSlots`), gestrichelte Linie wie bei
+   der Dynamik; beim Loslassen `A.moveChordSym` (ein Undo-Schritt, bleibt ausgewählt). Prüfen: auf dem Tablet ziehen und halten.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

@@ -1094,8 +1094,15 @@ setTimeout(() => {
           ok('dynamics: hairpin "p < f" from the first selected note up to the start of the target note ' + JSON.stringify(dt.bars[0].dyn),
             !!wd0 && wd0.t === ticks0[0] && wd0.len === k2 - ticks0[0] && wd0.to === 'f' && TC.score.levelAt(S.doc, dt, 0, k2) === 5 && document.querySelectorAll('.score .hairpin').length === 2);
           // tapped in the score: selected (coloured), the panel shows it on top; the switch: up to the end of the target note
+          // (set, it is selected - tapped then it would go, as a selected note: first deselected)
+          S.dynSel = null;
+          TC.refresh();
+          const tapEl = (el, id) => {
+            el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, buttons: 1, pointerId: id, pointerType: 'mouse', clientX: 1, clientY: 1 }));
+            vp.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: id, pointerType: 'mouse', clientX: 1, clientY: 1 }));
+          };
           const hitRect = document.querySelector('.score .dyn-hit[data-dyn$="|w"]:not([data-dynh])'); // (not a handle of it: that would start dragging)
-          if (hitRect) hitRect.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse', clientX: 1, clientY: 1 }));
+          if (hitRect) tapEl(hitRect, 7);
           ok('dynamics: the hairpin tapped in the score - selected, its section on top of the panel', !!hitRect && !!S.dynSel && S.dynSel.w && document.querySelectorAll('.score .hairpin.sel').length === 2 &&
             !!document.querySelector('#panel-notes section.has-sel [data-action="setWedgeToEnd"]'));
           const endBtn = document.querySelector('#panel-notes [data-action="setWedgeToEnd"][data-value="1"]');
@@ -1131,7 +1138,7 @@ setTimeout(() => {
           TC.actions.selectDyn(dt.id, 0, ticks0[0], 'w');
           // a sign tapped: another level
           const sign = document.querySelector('.score .dyn-hit[data-dyn$="|v"]');
-          if (sign) sign.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 8, pointerType: 'mouse', clientX: 1, clientY: 1 }));
+          if (sign) tapEl(sign, 8);
           const mpBtn = document.querySelector('#panel-notes section.has-sel [data-action="setDyn"][data-value="mp"]');
           if (mpBtn) mpBtn.click();
           ok('dynamics: the p tapped in the score becomes mp from the panel', !!sign && !!mpBtn && (dt.bars[0].dyn || []).some((d) => d.v === 'mp' && d.t === ticks0[0]));
@@ -1140,6 +1147,27 @@ setTimeout(() => {
             (dt.bars[0].dyn || []).some((d) => d.v === 'mp' && d.t === ticks0[1]) && !(dt.bars[0].dyn || []).some((d) => d.v && d.t === ticks0[0]) && (dt.bars[0].dyn || []).some((d) => d.w && d.t === ticks0[0]));
           dragHandle('v', ticks0[0], '#score .dyn-hit[data-dynh="v"]');
           ok('dynamics: … and back', (dt.bars[0].dyn || []).some((d) => d.v === 'mp' && d.t === ticks0[0]));
+          // as a note: the selected sign tapped once more (a double click) - it goes (put back by hand: an undo would
+          // give the score new track objects, dt would be stale)
+          const dynBefore = JSON.stringify(dt.bars[0].dyn);
+          const mpSel = !!TC.actions.dynSelected(), mpEl = document.querySelector('#score .dyn-hit[data-dynh="v"]');
+          if (mpEl) tapEl(mpEl, 8);
+          const mpGone = !(dt.bars[0].dyn || []).some((d) => d.v === 'mp') && !TC.actions.dynSelected();
+          dt.bars[0].dyn = JSON.parse(dynBefore);
+          TC.commit();
+          ok('dynamics: the selected mp tapped again - removed (as a note)', mpSel && !!mpEl && mpGone);
+          // its menu (held and released, right click): the levels, a hairpin to the next sign, remove; a hairpin's: the level it goes to
+          const dynMenuLabels = () => [...document.querySelectorAll('#context-menu .menu-label')].map((m) => m.textContent);
+          TC.actions.selectDyn(dt.id, 0, ticks0[0], 'v');
+          TC.actions.dynMenu(10, 10);
+          const signMenu = dynMenuLabels();
+          TC.menu.close();
+          TC.actions.selectDyn(dt.id, 0, ticks0[0], 'w');
+          TC.actions.dynMenu(10, 10);
+          const wMenu = dynMenuLabels();
+          TC.menu.close();
+          ok('dynamics: the sign\'s menu - its levels, remove; the hairpin\'s - the level it goes to ' + JSON.stringify([signMenu.slice(0, 4), wMenu.slice(0, 3)]),
+            signMenu.includes('mp') && signMenu.includes('ff') && signMenu.includes('Entfernen') && wMenu.includes('< ff') && wMenu.includes('Entfernen'));
           // a note over the sign: a tap there takes the note, not the sign (pressed on the head, where both are)
           TC.actions.selectNone();
           const hd = TC.render.layout.heads.find((h) => h.track === dt && h.bar === 0);
@@ -1354,6 +1382,36 @@ setTimeout(() => {
           TC.actions.moveKsSpan(gtr2.id, 'mute', 'e', 0, 3840 + 960, 3840 + 1920);
           ok('P.M. over the selected notes (from the first, let ring after the last), grips drawn; its start dragged to beat 1 (' + ksDragged + '), its end a beat on ' + ksOver + ' → ' + JSON.stringify(gtr2.bars[1].ks),
             ksOver === '[[{"t":1440,"k":"muted"}],[{"t":960,"k":"open"}]]' && grips === 2 && ksDragShown && ksDragged === '[{"t":0,"k":"muted"}]' && JSON.stringify(gtr2.bars[1].ks) === '[{"t":1920,"k":"open"}]');
+          // a way of playing pressed as a note: tapped - selected (coloured); tapped again - it goes (its "let ring" at the end
+          // of the line too; put back by hand - an undo would give new track objects); its menu (held, right click): the other
+          // ways of its group, remove - another one chosen there takes its place
+          TC.actions.selectNone();
+          const ksBefore = JSON.stringify([gtr2.bars[0].ks, gtr2.bars[1].ks]);
+          const tapKs = () => {
+            const g = document.querySelector(`#score [data-ksh^="s|${gtr2.id}|"]`);
+            if (!g) return false;
+            const r = g.getBoundingClientRect(), pe = (type) => new PointerEvent(type, { bubbles: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 21, pointerType: 'mouse', clientX: r.left + 2, clientY: r.top + 2 });
+            g.dispatchEvent(pe('pointerdown'));
+            vp.dispatchEvent(pe('pointerup'));
+            return true;
+          };
+          const ksTap1 = tapKs(), ksSel1 = TC.actions.ksSelected(), ksColoured = !!document.querySelector('#score .ks-mark.sel');
+          const ksTap2 = tapKs(), ksGone = JSON.stringify([gtr2.bars[0].ks, gtr2.bars[1].ks]), ksUnsel = !TC.actions.ksSelected();
+          [gtr2.bars[0].ks, gtr2.bars[1].ks] = JSON.parse(ksBefore);
+          TC.commit();
+          TC.actions.selectKs(gtr2.id, 0, 0, 'muted');
+          TC.actions.dynMenu(10, 10);
+          const ksItems = [...document.querySelectorAll('#context-menu .menu-item')], ksMenu = ksItems.map((m) => m.querySelector('.menu-label').textContent);
+          const other = TC.ksw.scoreKeys(gtr2).find((o) => o.kind === 'art' && o.group === 'mute' && o.id !== 'muted' && !o.def);
+          const otherItem = other && ksItems.find((m) => m.querySelector('.menu-label').textContent === TC.tr(other.name));
+          if (otherItem) otherItem.click();
+          const ksReplaced = JSON.stringify(gtr2.bars[0].ks);
+          ok('a way of playing tapped: selected; tapped again: removed with its end; its menu: another one of its group in its place ' + JSON.stringify([ksGone, ksMenu, ksReplaced]),
+            ksTap1 && ksTap2 && !!ksSel1 && ksSel1.m.k === 'muted' && ksColoured && ksGone === '[null,null]' && ksUnsel &&
+            ksMenu.includes(TC.tr(TC.ksw.keyOf(gtr2, 'muted').name)) && ksMenu.includes('Entfernen') && !!otherItem && ksReplaced === `[{"t":0,"k":"${other.id}"}]`);
+          [gtr2.bars[0].ks, gtr2.bars[1].ks] = JSON.parse(ksBefore);
+          TC.commit();
+          TC.actions.selectNone();
           // the track's velocity range (panel → Track → Sound): ghost 40, accent 100 - the steps between spread evenly; ↺ back
           TC.panel.update(true);
           const setNum = (k, v) => { const el = document.querySelector(`input[data-velrange="${k}"]`); if (el) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } return !!el; };
@@ -1890,3 +1948,4 @@ setTimeout(() => {
   }, 700);
 }, 500);
 window.addEventListener('error', (e) => { document.title = 'ERR ' + e.message; const d = document.createElement('pre'); d.style.cssText='position:fixed;top:0;left:0;background:red;color:#fff;z-index:99999'; d.textContent = e.message + ' ' + e.filename + ':' + e.lineno; document.body.appendChild(d); });
+window.addEventListener('unhandledrejection', (e) => { const r = e.reason || {}; document.title = 'ERR ' + (r.message || r); const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:0;left:0;background:red;color:#fff;z-index:99999'; d.textContent = 'ERR ' + (r.message || r) + ' ' + (r.stack || ''); document.body.appendChild(d); });

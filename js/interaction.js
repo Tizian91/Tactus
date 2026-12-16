@@ -341,36 +341,53 @@
       return;
     }
     if (S.drag) return; // another pointer is busy (pen and finger at once)
+    // Dynamics signs, hairpins and ways of playing are pressed as notes are: tapped they are selected (changed in the
+    // panel), tapped again (a double click) they go, held still and released their menu opens; the eraser removes them.
     // the start / end of a way of playing's line (P.M. - - -┘, legato …): dragged onto the notes like a hairpin's ends
-    const kz = !A().isPerforming() && toolOf(e) !== 'erase' && e.target && e.target.closest ? e.target.closest('[data-ksh]') : null;
+    const kz = !A().isPerforming() && e.target && e.target.closest ? e.target.closest('[data-ksh]') : null;
+    if (kz && toolOf(e) === 'erase') {
+      const mk = markOf(kz);
+      if (mk) eraseMark(mk);
+      return;
+    }
     if (kz) {
       const [which, tid, a0, g, e0] = kz.getAttribute('data-ksh').split('|'), tk = S.doc.tracks.find((x) => x.id === tid);
       if (tk) {
         try { vp.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
-        S.drag = { mode: 'ksh', id: e.pointerId, sx: e.clientX, sy: e.clientY, down: e, which, track: tk, g, a0: Number(a0), e0: Number(e0), snaps: TC.render.dynSnaps(tk), to: null };
+        const mk = markOf(kz), wasSel = !!mk && markIsSel(mk);
+        if (mk && !wasSel) selectMark(mk);
+        S.drag = { mode: 'ksh', id: e.pointerId, sx: e.clientX, sy: e.clientY, down: e, which, track: tk, g, a0: Number(a0), e0: Number(e0), snaps: TC.render.dynSnaps(tk), to: null, mk, wasSel };
+        if (mk) holdTimer = setTimeout(markHeld, NOTE_HOLD_MS);
         return;
       }
     }
-    // a handle of the selected dynamics sign / hairpin: dragged, it snaps to the notes and rests of its track
+    // a handle of the selected dynamics sign / hairpin: dragged, it snaps to the notes and rests of its track (the sign
+    // itself is its handle: tapped once more it goes; a hairpin's round handles: only dragged - or held, its menu)
     const hz = !A().isPerforming() && toolOf(e) !== 'erase' && e.target && e.target.closest ? e.target.closest('[data-dynh]') : null;
     const dsel = hz && A().dynSelected();
     if (dsel) {
       try { vp.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
       const a0 = TC.score.absTick(S.doc, dsel.bar, dsel.t);
-      S.drag = { mode: 'dynh', id: e.pointerId, sx: e.clientX, sy: e.clientY, down: e, which: hz.getAttribute('data-dynh'), a0, e0: dsel.w ? a0 + dsel.d.len : null, snaps: TC.render.dynSnaps(dsel.track), to: null };
+      S.drag = { mode: 'dynh', id: e.pointerId, sx: e.clientX, sy: e.clientY, down: e, which: hz.getAttribute('data-dynh'), a0, e0: dsel.w ? a0 + dsel.d.len : null, snaps: TC.render.dynSnaps(dsel.track), to: null,
+        mk: { dyn: [dsel.track.id, dsel.bar, dsel.t, dsel.w ? 'w' : 'v'] }, wasSel: hz.hasAttribute('data-dyn') };
+      holdTimer = setTimeout(markHeld, NOTE_HOLD_MS);
       return;
     }
-    // a dynamics sign or hairpin tapped: selected (changed in the panel); the eraser removes it - a note head under the
-    // pointer wins (a sign right below a low note, a hairpin over it: the note is tapped, the sign beside it)
-    let dz = !A().isPerforming() && e.target && e.target.closest ? e.target.closest('[data-dyn]') : null;
+    // a dynamics sign, hairpin or way of playing - a note head under the pointer wins (a sign right below a low note, a
+    // hairpin over it: the note is tapped, the sign beside it)
+    let dz = !A().isPerforming() && e.target && e.target.closest ? e.target.closest('[data-dyn], [data-ks]') : null;
     if (dz) {
       const tp = target(I.toLocal(e.clientX, e.clientY), e);
       if (tp && tp.kind === 'head') dz = null;
     }
-    if (dz) {
-      const [tid, bar, t, kind] = dz.getAttribute('data-dyn').split('|');
-      A().selectDyn(tid, Number(bar), Number(t), kind);
-      if (toolOf(e) === 'erase') A().clearDyn();
+    const mk = dz && markOf(dz);
+    if (mk) {
+      if (toolOf(e) === 'erase') return eraseMark(mk);
+      try { vp.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
+      const wasSel = markIsSel(mk);
+      if (!wasSel) selectMark(mk);
+      S.drag = { mode: 'mark', id: e.pointerId, sx: e.clientX, sy: e.clientY, down: e, mk, wasSel };
+      holdTimer = setTimeout(markHeld, NOTE_HOLD_MS);
       return;
     }
     try { vp.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
@@ -408,6 +425,67 @@
     if (t && t.kind === 'place') t = { kind: 'bar', bar: t.bar };
     S.drag = Object.assign(base, { mode: 'tap', t });
     if (holdMenu) holdTimer = setTimeout(() => menuOnHold(e.pointerId, 'tap'), HOLD_MS);
+  }
+
+  // ---- Dynamics signs, hairpins, ways of playing: pressed as a note ------------------------------------------------
+  // mk: what was pressed - { dyn: [track, bar, t, 'v' | 'w'] } or { ks: [track, bar, t, key] }
+
+  /** What element el of the score stands for (data-dyn, data-ks, or a way of playing's line: the mark at its start / end), or null. */
+  function markOf(el) {
+    if (el.hasAttribute('data-dyn')) {
+      const [tid, bar, t, kind] = el.getAttribute('data-dyn').split('|');
+      return { dyn: [tid, Number(bar), Number(t), kind] };
+    }
+    if (el.hasAttribute('data-ks')) {
+      const [tid, bar, t, ...k] = el.getAttribute('data-ks').split('|');
+      return { ks: [tid, Number(bar), Number(t), k.join('|')] };
+    }
+    if (!el.hasAttribute('data-ksh') || !TC.ksw) return null;
+    const [which, tid, a0, g, e0] = el.getAttribute('data-ksh').split('|'), tk = S.doc.tracks.find((x) => x.id === tid);
+    const q = tk && TC.score.atAbs(S.doc, Number(which === 'e' ? e0 : a0));
+    const m = q && ((tk.bars[q.bar] && tk.bars[q.bar].ks) || []).find((x) => {
+      const o = TC.ksw.keyOf(tk, x.k);
+      return x.t === q.tick && o && o.kind === 'art' && (o.group || '') === g;
+    });
+    return m ? { ks: [tid, q.bar, q.tick, m.k] } : null;
+  }
+  function markIsSel(mk) {
+    if (mk.dyn) {
+      const s = A().dynSelected(), [tid, bar, t, kind] = mk.dyn;
+      return !!s && s.track.id === tid && s.bar === bar && s.t === t && s.w === (kind === 'w');
+    }
+    const s = A().ksSelected(), [tid, bar, t, k] = mk.ks;
+    return !!s && s.track.id === tid && s.bar === bar && s.t === t && s.m.k === k;
+  }
+  function selectMark(mk) {
+    if (mk.dyn) A().selectDyn(...mk.dyn);
+    else A().selectKs(...mk.ks);
+    TC.ui.status(tr('Tap again: remove · hold: menu'));
+  }
+  function eraseMark(mk) {
+    selectMark(mk);
+    if (mk.dyn) A().clearDyn();
+    else A().removeKs();
+  }
+  /** Held still on it: released, its menu opens (moved first: it is dragged / the view scrolls instead). */
+  function markHeld() {
+    const d = S.drag;
+    if (!d || !d.mk || d.far || !['mark', 'dynh', 'ksh'].includes(d.mode)) return;
+    d.held = true;
+    if (navigator.vibrate) navigator.vibrate(15);
+    TC.ui.status(tr('release: menu'));
+  }
+  /** Released without moving: held - its menu; tapped while it was selected - it goes; else it stays selected. */
+  function markUp(d, e) {
+    if (!d.mk) return;
+    if (d.held) {
+      if (!markIsSel(d.mk)) selectMark(d.mk);
+      return A().dynMenu(e.clientX, e.clientY);
+    }
+    if (d.wasSel && markIsSel(d.mk)) {
+      if (d.mk.dyn) A().clearDyn();
+      else A().removeKs();
+    }
   }
 
   /**
@@ -452,8 +530,19 @@
       case 'aim': return aimMove(e);
       case 'move': return moveMove(e);
       case 'write': return dragWrite(e);
-      case 'dynh': return dynHandleMove(e);
-      case 'ksh': return dynHandleMove(e);
+      case 'dynh':
+      case 'ksh':
+        if (moved(d, e)) {
+          clearTimeout(holdTimer); // (dragged: no menu)
+          d.far = true;
+        }
+        return dynHandleMove(e);
+      case 'mark':
+        // (a sign / hairpin / way of playing not yet selected, dragged: the view scrolls)
+        if (!moved(d, e)) return;
+        clearTimeout(holdTimer);
+        startPan(e, d);
+        return onPointerMove(e);
       case 'note':
         if (!moved(d, e) && !stepped(d, e)) return;
         clearTimeout(holdTimer);
@@ -532,12 +621,13 @@
     if (d.mode === 'alter' || d.mode === 'len') finishMelodyEdit(d);
     if (d.mode === 'dynh') {
       TC.render.drawDynDrag(null);
-      if (!cancelled && d.to && moved(d, e)) A().moveDynSel(d.which, d.to.abs);
+      if (!cancelled && d.to && d.far) A().moveDynSel(d.which, d.to.abs);
     }
     if (d.mode === 'ksh') {
       TC.render.drawDynDrag(null);
-      if (!cancelled && d.to && moved(d, e)) A().moveKsSpan(d.track.id, d.g, d.which, d.a0, d.e0, d.to.abs);
+      if (!cancelled && d.to && d.far) A().moveKsSpan(d.track.id, d.g, d.which, d.a0, d.e0, d.to.abs);
     }
+    if (!cancelled && !d.far && (d.mode === 'mark' || d.mode === 'dynh' || d.mode === 'ksh')) markUp(d, e); // (tapped / held: as a note)
     if (e.pointerType === 'touch') clearHover();
     else {
       I.hoverKey = null;
@@ -804,6 +894,7 @@
       return;
     }
     S.dynSel = null;
+    S.ksSel = null;
     if (t.kind === 'head' && e.altKey) {
       // Alt + click a note: the whole chord - every note on that beat in its staff (Shift / Ctrl: added to the selection)
       A().selectChordOf(t.head.id, e.shiftKey || e.ctrlKey || e.metaKey);
@@ -1520,13 +1611,13 @@
     e.preventDefault();
     // a finger held down opens the menu by itself (above); the browser's own long-press menu is ignored
     if (!e.fromHold && (touches.size || Date.now() - lastTouch < 1000)) return;
-    // a dynamics sign: selected, its menu (a hairpin to the next sign, remove) - a hairpin: selected (the panel changes it)
+    // a dynamics sign, a hairpin, a way of playing: selected, its menu (as when held - levels, another way, remove)
     const el = e.target && e.target.closest ? e.target : document.elementFromPoint(e.clientX, e.clientY);
-    const dz = !A().isPerforming() && el && el.closest ? el.closest('[data-dyn]') : null;
-    if (dz) {
-      const [tid, bar, t, kind] = dz.getAttribute('data-dyn').split('|');
-      A().selectDyn(tid, Number(bar), Number(t), kind);
-      if (kind !== 'w') A().dynMenu(e.clientX, e.clientY);
+    const dz = !A().isPerforming() && el && el.closest ? el.closest('[data-dyn], [data-ks], [data-ksh], [data-dynh]') : null;
+    const mk = dz && (dz.hasAttribute('data-dynh') && !dz.hasAttribute('data-dyn') ? (A().dynSelected() ? {} : null) : markOf(dz));
+    if (mk) {
+      if (mk.dyn || mk.ks) selectMark(mk); // (a hairpin's round handle: it is selected already)
+      A().dynMenu(e.clientX, e.clientY);
       return;
     }
     let p = I.toLocal(e.clientX, e.clientY);

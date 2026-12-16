@@ -305,6 +305,8 @@ input.ksw-note { width: 46px; }
 .score .ks-mark { font-size: 11px; font-style: italic; font-weight: 600; fill: var(--ink); }
 .score .ks-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; }
 .score .ks-end { stroke: var(--ink); stroke-width: 1; }
+.score .ks-mark.sel { fill: var(--accent); }
+.score .ks-hit { fill: transparent; cursor: pointer; pointer-events: all; }
 .score .ks-grip { fill: transparent; cursor: ew-resize; pointer-events: all; }
 .score .ks-grip:hover { fill: var(--accent-soft); }
 .score .tab-fret { font: 600 12px "Segoe UI", system-ui, -apple-system, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }

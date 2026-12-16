@@ -172,6 +172,8 @@
     'Louder / softer up to the next sign - drag its ends after': 'Lauter / leiser bis zum nächsten Zeichen – die Enden danach ziehen',
     'Drag: where it starts': 'Ziehen: wo es beginnt',
     'Drag: where it ends': 'Ziehen: wo es endet',
+    'Tap again: remove · hold: menu': 'Nochmal tippen: entfernen · halten: Menü',
+    'release: menu': 'loslassen: Menü',
     '{name} starts {where}': '{name} beginnt {where}',
     '{name} ends {where}': '{name} endet {where}',
     '{name} over the selected notes - drag its ends in the score': '{name} über die ausgewählten Noten – die Enden im Notenbild ziehen',

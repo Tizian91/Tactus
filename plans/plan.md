@@ -183,6 +183,15 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    Aufnahme je Lauf (ab Takt n, Schleife, Wiederholungen / Sprünge: springt in der Aufnahme mit, Einzähler still, negativer Start = Stille
    davor); „Takt 1 bei … s“ (± 10 ms) startet beim Abspielen sofort neu; Lautstärke / Stumm live, eigener Ausgang (nicht Master /
    Kompressor), Zeile im Mischpult. Noch nicht: Tempo zum Üben langsamer (Time-Stretch), Wellenform unter den Noten, Takt 1 per Tippen finden.
+17. **Dynamik und Spielweisen wie Noten antippen** (Wunsch 2026-12-17: dasselbe Tastverhalten wie bei Noten – Doppelklick löscht, lang
+   drücken öffnet nach dem Loslassen Optionen). `js/interaction.js` (`markOf` / `markUp`, Modus `mark`; `dynh` / `ksh` mit Haltezeit):
+   Zeichen, Gabel oder Spielweise antippen = auswählen (farbig, Panel); die ausgewählte nochmal antippen (= Doppelklick) = entfernen;
+   halten (350 ms, wie eine Note) und loslassen = Menü (`A.dynMenu`): Zeichen – Gabel bis zum nächsten Zeichen, die Stufen, Entfernen;
+   Gabel – die Zielstufe, Entfernen; Spielweise – die anderen ihrer Gruppe an ihrer Stelle (`A.replaceKs`), Entfernen. Rechtsklick öffnet
+   dasselbe Menü; Entf löscht das Ausgewählte. Spielweisen sind dafür im Notenbild antippbar (`data-ks`, `S.ksSel`, `A.selectKs` – wählt
+   auch Takt und Stelle im Panel); eine P.M.-Linie entfernt: ihr „let ring“ am Ende geht mit, wenn es nur „wie vorher“ hieß (`A.removeKs`).
+   Ziehen bleibt: die Anfasser einer ausgewählten Gabel / ein ausgewähltes Zeichen / Anfang und Ende einer Spielweisen-Linie; ein noch nicht
+   ausgewähltes Zeichen gezogen schiebt die Ansicht. Prüfen: auf dem Tablet halten → Menü, Doppeltippen löscht nicht versehentlich.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

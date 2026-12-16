@@ -22,6 +22,7 @@ window.TC = window.TC || {};
     dynAll: false,          // dynamics (panel): set for all tracks at once (else the one being written)
     wedgeDraft: null,       // the hairpin being set up in the panel { abs, from, to, toEnd } (js/actions.js A.wedgeDraft)
     dynSel: null,           // a dynamics sign / hairpin tapped in the score { track, bar, t, w } (js/actions.js A.selectDyn)
+    ksSel: null,            // a way of playing tapped in the score { track, bar, t, k } (js/actions.js A.selectKs)
     trackId: null,          // the track being written (null / unknown: the first one), see TC.curTrack
     tool: 'write',          // 'write' | 'select' (frame, move several) | 'erase' (note panel, keys W / V / E)
     hover: null,            // where the pointer is: { bar, tick, line, art } (render.js draws a preview)

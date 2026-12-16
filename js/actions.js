@@ -833,7 +833,12 @@
   };
 
   A.deleteSelection = function () {
-    if (!S.selection.size) return;
+    if (!S.selection.size) {
+      // (no notes: the dynamics sign / hairpin or the way of playing selected in the score)
+      if (A.dynSelected()) return A.clearDyn();
+      if (A.ksSelected()) return A.removeKs();
+      return;
+    }
     // melody: the notes tied on from a deleted one go with it (the ones before it stay)
     const ids = selectedIds();
     const n = TC.score.removeNotes(S.doc, ids.concat(TC.score.tiedOn(S.doc, ids)));
@@ -844,6 +849,7 @@
 
   A.selectNone = function () {
     S.dynSel = null;
+    S.ksSel = null;
     S.selection.clear();
     TC.selectBar(null);
     TC.refresh();
@@ -1667,6 +1673,7 @@
     if (!ids.length) return;
     S.selection = add ? new Set([...S.selection, ...ids]) : new Set(ids);
     S.dynSel = null;
+    S.ksSel = null;
     TC.selectBar(h.bar);
     TC.refresh();
     TC.ui.status(tr('Chord: {n} notes selected', { n: ids.length }) + (add ? ' · ' + tr('{n} note(s) selected', { n: S.selection.size }) : ''));
@@ -1740,6 +1747,7 @@
     S.selection.clear();
     TC.selectBar(bar);
     S.dynSel = { track: tk.id, bar, t, w: kind === 'w' };
+    S.ksSel = null;
     S.wedgeDraft = null;
     TC.refresh();
   };
@@ -1884,16 +1892,89 @@
     TC.commit();
     TC.ui.hint(L[from] + ' ' + (w === 'cresc' ? '<' : '>') + ' ' + L[next.lvl] + ' – ' + tr('tap it in the score: change it, drag its ends'));
   };
-  /** The menu of a dynamics sign (right click / held): a hairpin to the next sign, remove. */
+  /**
+   * The menu of what is selected in the score (held and released, as a note's menu; right click): a dynamics sign - its
+   * levels, a hairpin to the next sign, remove; a hairpin - the level it goes to, remove; a way of playing - the others of
+   * its kind / group instead of it, remove.
+   */
   A.dynMenu = function (x, y) {
-    const sel = A.dynSelected();
-    if (!sel || sel.w) return;
-    const next = A.nextSignFrom(), L = TC.score.DYN_LEVELS;
-    TC.menu.open([
-      { label: next ? tr('Hairpin to the next sign ({a} → {b})', { a: sel.d.v, b: L[next.lvl] }) : tr('Hairpin to the next sign'), raw: true, action: A.wedgeToNext, disabled: !next || L.indexOf(sel.d.v) === next.lvl },
-      '-',
-      { label: 'Remove', action: () => A.clearDyn('v') },
-    ], x, y);
+    const sel = A.dynSelected(), SC = TC.score, L = SC.DYN_LEVELS;
+    if (sel && !sel.w) {
+      const next = A.nextSignFrom();
+      return TC.menu.open([
+        { label: next ? tr('Hairpin to the next sign ({a} → {b})', { a: sel.d.v, b: L[next.lvl] }) : tr('Hairpin to the next sign'), raw: true, action: A.wedgeToNext, disabled: !next || L.indexOf(sel.d.v) === next.lvl },
+        '-',
+      ].concat(L.map((v) => ({ label: v, raw: true, checked: sel.d.v === v, action: () => A.setDyn(v) })), ['-', { label: 'Remove', action: () => A.clearDyn('v') }]), x, y);
+    }
+    if (sel && sel.w) {
+      // (the level it goes to)
+      const w = SC.dynEvents(S.doc, sel.track).wedges.find((z) => z.bar === sel.bar && z.t === sel.t);
+      const to = sel.d.to || (w ? L[w.to] : L[SC.levelAt(S.doc, sel.track, sel.bar, sel.t)]), sg = sel.d.w === 'cresc' ? '< ' : '> ';
+      return TC.menu.open(L.map((v) => ({ label: sg + v, raw: true, checked: to === v, action: () => A.setWedgeTo(v) })).concat(['-', { label: 'Remove', action: () => A.clearDyn('w') }]), x, y);
+    }
+    const ks = A.ksSelected();
+    if (!ks) return;
+    const KS = TC.ksw, same = KS.scoreKeys(ks.track).filter((o) => o.kind === ks.key.kind && (o.kind !== 'art' || (o.group || '') === (ks.key.group || '')));
+    TC.menu.open(same.map((o) => ({ label: tr(o.name), raw: true, checked: o.id === ks.m.k, action: () => A.replaceKs(o.id) }))
+      .concat(same.length > 1 ? ['-'] : [], [{ label: 'Remove', action: A.removeKs }]), x, y);
+  };
+
+  // ---- A way of playing tapped in the score (as a note: tapped it is selected, tapped again it goes, held: its menu) -------
+  /** The way of playing selected in the score: { track, bar, t, m (the mark), key } - or null (gone, or notes selected). */
+  A.ksSelected = function () {
+    const s = !S.selection.size && S.ksSel, tk = s && TC.ksw && S.doc.tracks.find((x) => x.id === s.track);
+    const m = tk && ((tk.bars[s.bar] && tk.bars[s.bar].ks) || []).find((x) => x.t === s.t && x.k === s.k);
+    const key = m && TC.ksw.keyOf(tk, m.k);
+    return key ? { track: tk, bar: s.bar, t: s.t, m, key } : null;
+  };
+  /** Select the way of playing k at (bar, t) of track trackId - the panel's "Way of playing" shows that place. */
+  A.selectKs = function (trackId, bar, t, k) {
+    const tk = S.doc.tracks.find((x) => x.id === trackId);
+    if (!tk) return;
+    if (tk !== TC.curTrack()) A.selectTrack(tk.id);
+    S.selection.clear();
+    S.dynSel = null;
+    TC.selectBar(bar);
+    S.chordSlot = t;
+    S.chordSlotFor = selKey();
+    S.ksSel = { track: tk.id, bar, t, k };
+    TC.refresh();
+  };
+  /**
+   * Remove the selected way of playing. A line's start taken away (P.M. - - -┘): the mark that ended it goes too when it
+   * only says "as before" (the group's own way - let ring - with none of the group before it, or that one too).
+   */
+  A.removeKs = function () {
+    const sel = A.ksSelected();
+    if (!sel) return;
+    const t = sel.track, k = sel.key, at = TC.score.tickOf(S.doc), abs = at(sel.bar, sel.t), bar = t.bars[sel.bar];
+    bar.ks = bar.ks.filter((x) => x !== sel.m);
+    if (!bar.ks.length) delete bar.ks;
+    const def = k.kind === 'art' && !k.def ? ksDefault(t, k.group || '') : null;
+    if (def) {
+      const list = [];
+      t.bars.forEach((b, bi) => ((b && b.ks) || []).forEach((m) => {
+        const o = TC.ksw.keyOf(t, m.k);
+        if (o && o.kind === 'art' && (o.group || '') === (k.group || '')) list.push({ abs: at(bi, m.t), m, b, id: o.id });
+      }));
+      list.sort((a, b) => a.abs - b.abs);
+      const before = list.filter((x) => x.abs < abs).pop(), after = list.find((x) => x.abs > abs);
+      if (after && after.id === def.id && (!before || before.id === def.id)) {
+        after.b.ks = after.b.ks.filter((x) => x !== after.m);
+        if (!after.b.ks.length) delete after.b.ks;
+      }
+    }
+    S.ksSel = null;
+    TC.commit();
+    TC.ui.hint(tr('{name} removed', { name: tr(k.name) }));
+  };
+  /** The selected way of playing becomes way id (of its kind / group) - at the same place, still selected. */
+  A.replaceKs = function (id) {
+    const sel = A.ksSelected();
+    if (!sel || sel.m.k === id || !ksPut(sel.track, id, TC.score.tickOf(S.doc)(sel.bar, sel.t))) return;
+    S.ksSel = { track: sel.track.id, bar: sel.bar, t: sel.t, k: id };
+    TC.commit();
+    TC.ui.hint(tr('{name} from here on', { name: tr(TC.ksw.keyOf(sel.track, id).name) }));
   };
   /**
    * A handle of the selected sign / hairpin dragged to the place `abs` (js/interaction.js): 'v' the sign moves there,

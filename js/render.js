@@ -1278,14 +1278,17 @@
       if (tk.kind !== 'pitched' || tk.lh || !TC.ksw) continue;
       if (z.ksY === undefined) continue;
       const y = z.ksY, at = TC.score.tickOf(doc), spans = []; // (under the staff: the stroke marks ⊓ / V stay above it)
+      const ksel = !plain && !S.selection.size && S.ksSel && S.ksSel.track === tk.id ? S.ksSel : null;
       for (const b of L.bars) {
         if (b.hidden !== undefined) continue;
         ((tk.bars[b.i] && tk.bars[b.i].ks) || []).forEach((m) => {
           const k = TC.ksw.keyOf(tk, m.k), txt = TC.ksw.markText(k);
           if (!k || !txt) return; // (staccato, tremolo …: signs at the notes, no text)
           // (a way of playing in the first row - "open" too; a slide, a stop, release in the row under it)
-          const x = RD.tickX(b, m.t) - 0.4 * SP;
-          OS(b, z).push(`<text class="ks-mark${k.kind === 'art' ? '' : ' once'}${k.noKey && !plain ? ' nokey' : ''}" x="${f(x)}" y="${f(z.ksRowOf(k))}">${esc(txt)}</text>`);
+          const x = RD.tickX(b, m.t) - 0.4 * SP, ky = z.ksRowOf(k), sel = !!ksel && ksel.bar === b.i && ksel.t === m.t && ksel.k === m.k;
+          // (tapped as a note: selected, tapped again it goes, held: its menu - data-ks: track|bar|t|key, js/interaction.js)
+          if (!plain) OS(b, z).push(`<rect class="ks-hit" data-ks="${esc(tk.id)}|${b.i}|${m.t}|${esc(m.k)}" x="${f(x - 0.2 * SP)}" y="${f(ky - 1.1 * SP)}" width="${f(txt.length * 0.6 * SP + 0.4 * SP)}" height="${f(1.5 * SP)}"/>`);
+          OS(b, z).push(`<text class="ks-mark${k.kind === 'art' ? '' : ' once'}${k.noKey && !plain ? ' nokey' : ''}${sel ? ' sel' : ''}" x="${f(x)}" y="${f(ky)}">${esc(txt)}</text>`);
         });
       }
       // the lines of the ways of playing: from each to the next (in written order), over line breaks

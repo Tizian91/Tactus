@@ -198,6 +198,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    seiner Stelle, eintippen, Vierklänge, Entfernen), Entf löscht. Ziehen (auch ohne vorher auszuwählen, Modus `chm`): rastet an den
    freien Akkordstellen der Zeile unter dem Zeiger ein (`A.chordSnaps` - Raster des Panels, `SC.chordSlots`), gestrichelte Linie wie bei
    der Dynamik; beim Loslassen `A.moveChordSym` (ein Undo-Schritt, bleibt ausgewählt). Prüfen: auf dem Tablet ziehen und halten.
+19. **Länge einer übergebundenen Note ziehen** (Rückmeldung 2026-12-17: zwei Akkorde über den Taktstrich gebunden, den zweiten gehalten und
+   seitlich gezogen – wurde nicht länger; erst Bogen weg, Länge ändern, Bogen wieder setzen). Ursache: `beginLen` / `lenMove` rechneten von der
+   ersten Note der Kette und ließen sie nicht länger als die Kette werden. Jetzt von der gehaltenen Note aus (`tieChain` ab ihr): sie wird selbst
+   länger / kürzer, der Bogen in sie bleibt; die erste Note einer Kette wie bisher. Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

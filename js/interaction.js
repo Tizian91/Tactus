@@ -1473,11 +1473,14 @@
   /**
    * Hold a melody note, then sideways: its length - up to the grid cell under the pointer, tied on into
    * the next bars, stopping at the next note. Every step starts again from the score as it was.
+   * A note tied on from one before it (Rückmeldung 2026-12-17: two chords tied over the bar line, the second one held
+   * to make it longer): its own length, from where it stands - the tie into it stays.
    */
   function beginLen(e) {
     const d = S.drag, orig = JSON.stringify(S.doc.tracks), SC = TC.score;
     // a note tied on already past its bar: it may keep that length (shorter: yes, longer than its bar: not by dragging)
-    const chain = SC.tieChain(S.doc, d.hit.note.id), first = chain[0], last = chain[chain.length - 1];
+    const chain = SC.tieChain(S.doc, d.hit.note.id), k = Math.max(0, chain.findIndex((c) => c.note.id === d.hit.note.id));
+    const first = chain[k], last = chain[chain.length - 1];
     const keep = first && last ? SC.absTick(S.doc, last.bar, last.ev.tick + last.ev.dur) - SC.absTick(S.doc, first.bar, first.ev.tick) : 0;
     // (the bars keep their widths and lines while dragging: js/render.js RD.freeze)
     S.drag = { mode: 'len', id: d.id, sx: d.sx, sy: d.sy, t: d.t, hit: d.hit, noteId: d.hit.note.id, len: null, orig, keep, freeze: TC.render.freeze(),
@@ -1487,7 +1490,7 @@
   function lenMove(e) {
     const d = S.drag, p = I.toLocal(e.clientX, e.clientY), SC = TC.score;
     d.undo(); // start again from the score as it was
-    const h = SC.tieChain(S.doc, d.noteId)[0]; // (from the first note of its chain)
+    const h = SC.tieChain(S.doc, d.noteId).find((c) => c.note.id === d.noteId); // (from the held note: a tie into it stays)
     if (!h) return;
     SC.removeNotes(S.doc, SC.tiedOn(S.doc, h.ev.notes.map((n) => n.id))); // its tied notes do not stop it
     const want = dragLength(h.track, h.bar, h.ev.tick, p, d.keep);

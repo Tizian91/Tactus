@@ -1568,6 +1568,32 @@ setTimeout(() => {
           const capEv = G().bars[0].voices[0].find((e) => e.tick === 1920);
           ok('chords: dragged on past the bar line - stops at the end of its bar, no tie into the next (' + (capEv && capEv.dur) + ', bars ' + S.doc.bars.length + ', ' + lenStatus + ')',
             lenFrozen && !!capEv && capEv.dur === 1920 && !capEv.notes.some((n) => n.tie) && notesIn1() === n1);
+          // two chords tied over the bar line, the second one held and dragged sideways (Rückmeldung 2026-12-17): it gets
+          // longer itself, the tie into it stays (before: measured from the first chord, it could not get longer)
+          {
+            const keep0 = JSON.stringify(G().bars[0]), keep1 = JSON.stringify(G().bars[1]);
+            G().bars[1].voices[0] = [];
+            TC.score.setMelodyLength(S.doc, G(), 0, 0, G().bars[0].voices[0].find((e) => e.tick === 1920), 1920 + 960);
+            TC.commit();
+            const tied0 = G().bars[1].voices[0].find((e) => e.tick === 0);
+            const th = TC.render.headsInView().find((h) => h.track && h.track.id === gtr.id && h.bar === 1 && h.tick === 0);
+            let tieOk = false, tiedLen = null;
+            if (tied0 && th) {
+              const tx = vr.left + vw.x + th.wx * vw.zoom, ty = vr.top + vw.y + th.wy * vw.zoom;
+              const tx2 = tx + (TC.render.tickX(TC.render.layout.bars[1], 2880) - TC.render.tickX(TC.render.layout.bars[1], 0)) * vw.zoom;
+              mouse('pointerdown', [tx, ty], { ctrlKey: true });
+              mouse('pointermove', [tx + 25, ty], { ctrlKey: true });
+              mouse('pointermove', [tx2, ty], { ctrlKey: true });
+              mouse('pointerup', [tx2, ty], { ctrlKey: true });
+              const ev1 = G().bars[1].voices[0].find((e) => e.tick === 0), ev0 = G().bars[0].voices[0].find((e) => e.tick === 1920);
+              tiedLen = ev1 && ev1.dur;
+              tieOk = !!ev1 && ev1.dur >= 2880 && ev1.notes.length === 5 && ev1.notes.every((n) => n.tie) && !!ev0 && ev0.dur === 1920;
+            }
+            ok('chords: tied over the bar line, the second chord held and dragged sideways - longer itself, still tied (' + tiedLen + ')', !!tied0 && !!th && tieOk);
+            G().bars[0] = JSON.parse(keep0);
+            G().bars[1] = JSON.parse(keep1);
+            TC.commit();
+          }
           S.selection.clear();
           TC.actions.setChordMode('d');
           TC.refresh();

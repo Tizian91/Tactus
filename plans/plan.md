@@ -232,6 +232,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
 23. **Akkord im Taktmenü an der ausgewählten Note** (Rückmeldung 2026-12-23: Rechtsklick → Akkord setzte immer auf die 1). Jetzt dieselbe
    Stelle wie im Panel (`A.slotOf`): ausgewählte Note im Takt, sonst die im Panel angetippte Stelle, sonst die 1; die Zeile zeigt sie
    („Akkord auf 2 und ▸“), der Akkord dort ist abgehakt, „Diesen Akkord entfernen“ dazu (`chordItems(i, t)`, `chordRow`). Klicktest.
+24. **Noten korrigieren auch im Taktmenü** (Wunsch 2026-12-23: wer einen Takt anpassen will, klickt in den Takt, nicht auf eine Note).
+   `A.fixBarScopes(i)`: dieser Takt / die ausgewählten Takte in der Spur, in die man schreibt (Klavier: beide Hände) · dieselben Takte in
+   allen Spuren · diese Spur · alle – nur wenn in den Takten etwas gefunden ist, ganz oben. Gemeinsamer Baustein `A.fixMenuItem` (Noten-
+   und Taktmenü, `fixCollector`). Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

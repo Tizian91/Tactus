@@ -1146,18 +1146,13 @@
   };
   /**
    * Found by "Check notes" (this note, its chord or the selection): "Correct notes ▸" - this note, the whole chord, the
-   * selected notes, this bar, this track, all found (A.fixScopes: only choices that differ). On the right of each
-   * choice what it does (chord tone / scale / range). Only one choice: a row of its own, without a submenu.
+   * selected notes, this bar, this track, all found (A.fixScopes: only choices that differ; the row: A.fixMenuItem, as
+   * in the bar menu).
    */
-  const FIX_SCOPES = { note: 'This note', chord: 'The whole chord ({n})', selection: 'The selected notes ({n})', bar: 'This bar ({n})', track: 'This track ({n})', all: 'All notes found ({n})' };
-  const FIX_KINDS = { chord: 'chord tone', scale: 'scale', range: 'range' };
   const fixItem = (n) => {
     const scopes = A().fixScopes(n.id);
     if (!scopes.some((s) => s.scope === 'note' || s.scope === 'chord' || s.scope === 'selection')) return [];
-    const row = (s) => ({ label: tr(FIX_SCOPES[s.scope], { n: s.ids.length }), raw: true, shortcut: '→ ' + s.kinds.map((k) => tr(FIX_KINDS[k])).join(' · '),
-      action: () => A().fixNotes(s.ids) });
-    if (scopes.length === 1) return [Object.assign(row(scopes[0]), { label: '◎ ' + tr('Correct') + ': ' + tr(FIX_SCOPES[scopes[0].scope], { n: scopes[0].ids.length }) })];
-    return [{ label: '◎ ' + tr('Correct notes'), submenu: scopes.map(row) }];
+    return [A().fixMenuItem(scopes)];
   };
   /** "Strength: normal ▸" - ghost … accent for the held note (or the selection); after: e.g. play it. */
   const strengthItem = (n, ids, choose, after) => {

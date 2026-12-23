@@ -1193,17 +1193,22 @@
    * this beat), the selection, its bar, its track, all found - each only when found notes are in it and it holds more
    * than the one before it. Empty: nothing found around this note.
    */
+  /** Collects the choices of "Correct notes": add(scope, finds, args) - skipped when empty or the same notes as one above. */
+  const fixCollector = () => {
+    const scopes = [], seen = [];
+    const add = (scope, finds, args) => {
+      const ids = [...new Set(finds.map((f) => f.id))];
+      if (!ids.length || seen.some((s) => s.size === ids.length && ids.every((x) => s.has(x)))) return; // (the same notes as a choice above)
+      seen.push(new Set(ids));
+      scopes.push({ scope, ids, kinds: [...new Set(finds.map((f) => f.kind))], args: args || {} });
+    };
+    return { scopes, add };
+  };
   A.fixScopes = function (id) {
     if (!A.checking()) return [];
     const list = A.checked().list, h = TC.score.findNote(S.doc, id);
     if (!h) return [];
-    const scopes = [], seen = [];
-    const add = (scope, finds) => {
-      const ids = [...new Set(finds.map((f) => f.id))];
-      if (!ids.length || seen.some((s) => s.size === ids.length && ids.every((x) => s.has(x)))) return; // (the same notes as a choice above)
-      seen.push(new Set(ids));
-      scopes.push({ scope, ids, kinds: [...new Set(finds.map((f) => f.kind))] });
-    };
+    const { scopes, add } = fixCollector();
     const tied = new Set(TC.score.tieChain(S.doc, id).map((c) => c.note.id).concat(id)); // (a tied note: found on another of its chain)
     add('note', list.filter((f) => tied.has(f.id)));
     const chord = new Set(A.chordOf(id));
@@ -1213,6 +1218,42 @@
     add('track', list.filter((f) => f.track === h.track));
     add('all', list);
     return scopes;
+  };
+  /**
+   * The choices of "Correct notes" for the bar menu of bar i (the selected bars, when i is one of them): in the track
+   * being written (a piano: both hands), in all tracks, the whole track, all found. Empty: nothing found in these bars.
+   */
+  A.fixBarScopes = function (i) {
+    if (!A.checking()) return [];
+    const list = A.checked().list, [a, b] = rangeAt(i), args = { a: a + 1, b: b + 1 }, one = a === b;
+    const hands = TC.score.handsOf(S.doc, TC.curTrack()), inBars = (f) => f.bar >= a && f.bar <= b;
+    const { scopes, add } = fixCollector();
+    add(one ? 'bar' : 'bars', list.filter((f) => hands.includes(f.track) && inBars(f)), args);
+    add(one ? 'barAll' : 'barsAll', list.filter(inBars), args);
+    if (!scopes.length) return [];
+    add('track', list.filter((f) => hands.includes(f.track)));
+    add('all', list);
+    return scopes;
+  };
+  const FIX_SCOPES = {
+    note: 'This note', chord: 'The whole chord ({n})', selection: 'The selected notes ({n})', bar: 'This bar ({n})',
+    bars: 'Bars {a}–{b} ({n})', barAll: 'This bar, all tracks ({n})', barsAll: 'Bars {a}–{b}, all tracks ({n})',
+    track: 'This track ({n})', all: 'All notes found ({n})',
+  };
+  const FIX_KINDS = { chord: 'chord tone', scale: 'scale', range: 'range' };
+  /**
+   * The menu row "Correct notes ▸" of these choices (A.fixScopes / A.fixBarScopes): on the right of each what it does
+   * (chord tone / scale / range); only one choice: a row of its own ("Correct: this bar (3)"), no submenu. None: null.
+   */
+  A.fixMenuItem = function (scopes) {
+    if (!scopes.length) return null;
+    const row = (s) => ({ label: tr(FIX_SCOPES[s.scope], Object.assign({ n: s.ids.length }, s.args)), raw: true,
+      shortcut: '→ ' + s.kinds.map((k) => tr(FIX_KINDS[k])).join(' · '), action: () => A.fixNotes(s.ids) });
+    if (scopes.length === 1) {
+      const r = row(scopes[0]);
+      return Object.assign(r, { label: '◎ ' + tr('Correct') + ': ' + r.label });
+    }
+    return { label: '◎ ' + tr('Correct notes'), raw: true, submenu: scopes.map(row) };
   };
   /** Panel list: select a note found and show its bar. */
   A.showCheck = function (k) {
@@ -3159,7 +3200,10 @@
       { label: 'New page from this bar', checked: !!h.pageBreak, action: () => A.togglePageBreak(i), disabled: i === 0 },
     ];
     const anyBreak = breaks.some((b) => b.checked && !b.disabled);
+    // found by "Check notes" in these bars: on top (why the bar is held, most likely)
+    const fix = A.fixMenuItem(A.fixBarScopes(i));
     TC.menu.open([
+      fix, fix && '-',
       { label: tr('Time signature') + ': ' + h.ts.join('/'), raw: true, submenu: [
         { label: 'From here', submenu: sigs('from') },
         { label: 'This bar only', submenu: sigs('only') },

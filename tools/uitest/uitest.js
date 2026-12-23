@@ -1794,6 +1794,19 @@ setTimeout(() => {
           // "Correct notes" for the held E (its tied-on half): this note, its bar (E and F♯) - the track and all are the same notes
           const ckSc = TC.actions.fixScopes(ckE2.id).map((s) => s.scope + ':' + s.ids.length + ':' + s.kinds.join('+')).join(' ');
           ok('check notes: "Correct notes" for the held E - this note, its bar: ' + ckSc, ckSc === 'note:1:chord bar:2:chord+scale');
+          // the bar menu: bar 2 (E and F♯ found) offers "Correct: this bar (2)" on top; bar 1 (nothing found) nothing
+          S.trackId = ck.id;
+          TC.selectBar(1);
+          TC.actions.barMenu(1, 200, 200);
+          const bmFirst = document.querySelector('#context-menu > .menu-item > .menu-label');
+          const bmFix = bmFirst ? bmFirst.textContent : '-';
+          TC.menu.close();
+          TC.selectBar(0);
+          TC.actions.barMenu(0, 200, 200);
+          const bm0 = [...document.querySelectorAll('#context-menu .menu-label')].some((m) => /Korrigieren|Correct/.test(m.textContent));
+          TC.menu.close();
+          ok('check notes: the bar menu of bar 2 starts with "' + bmFix + '", bar 1 (nothing found) has none',
+            /^◎ (Korrigieren: Dieser Takt|Correct: This bar) \(2\)$/.test(bmFix) && !bm0 && TC.actions.fixBarScopes(1).map((s) => s.scope).join() === 'bar');
           const ckSel = document.querySelector('#panel-settings [data-action="fixCheck"][data-value="scale"]');
           if (ckSel) ckSel.click();
           ok('check notes: "Onto the scale" - the F♯ goes up to G', !!ckSel && TC.score.findNote(S.doc, ckFis.id).note.pitch === 79);

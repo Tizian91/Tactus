@@ -256,6 +256,11 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    (2) `schedule` ließ alles weg, was > 10 ms zu spät war (Browser hängt beim Neuzeichnen); über MIDI jetzt bis 0,3 s verspätet
    gesendet, gezählt (`P.lateRun`), beim Stopp ein Hinweis. **Beim Nutzer prüfen:** sind die verschluckten Noten weg? Kommt der
    Hinweis? Falls weiter: Keyswitch-Vorlauf (`KS_LEAD` 20 ms) einstellbar machen, oder Cubase-Puffer prüfen. Klicktest.
+29. **Iron 2 schlägt einen klingenden Akkord noch einmal an** (Rückmeldung 2026-12-23, Beispiel Takt 13, Gitarre auf der 1, auf 2+ der
+   gleiche Anschlag noch einmal, in Tactus keine Note): in Takt 9/13/17/21 stand eine unsichtbare Marke „let ring“ (offen), obwohl
+   schon offen gespielt wurde. Sie ging trotzdem als A#2 raus, und Iron schlägt bei einem Spielweisen-Keyswitch den gehaltenen
+   Akkord erneut an (articulation strumming). Jetzt schickt `KS.events` keine Spielweise, die in ihrer Gruppe schon gilt (live und
+   im MIDI-Export). Test (test_keyswitch.js). Offen: „Disable articulation strumming“ (F#1) als Startkey der Iron-Vorlage?
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

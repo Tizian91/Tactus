@@ -56,6 +56,10 @@ module.exports = function (T) {
   // picking is its own group: held alongside the muting
   const gp = KS.events(doc, Object.assign({}, g, { bars: [{ ks: [{ t: 0, k: 'muted' }, { t: 0, k: 'pick1' }] }, { ks: [{ t: 0, k: 'dead' }] }, {}] }), [{ bar: 0, t0: 0 }, { bar: 1, t0: 10 }, { bar: 2, t0: 20 }], (o, k) => o.t0, 30, []);
   T.eq('groups: dead replaces muted (bar 2), picking holds on to the end', gp.filter((e) => !e.init).map((e) => [e.key, e.at, e.hold]), [[54, 0, 10], [48, 0, 30], [51, 10, 20]]);
+  // a way of playing repeated while it holds (an unseen "let ring" mark under a ringing chord): not sent again -
+  // Iron 2 would strum the chord once more on the key
+  const rep = KS.events(doc, Object.assign({}, g, { bars: [{ ks: [{ t: 0, k: 'muted' }] }, { ks: [{ t: 0, k: 'open' }] }, { ks: [{ t: 5, k: 'open' }] }] }), [{ bar: 0, t0: 0 }, { bar: 1, t0: 10 }, { bar: 2, t0: 20 }], (o, k) => o.t0 + k, 30, []);
+  T.eq('a repeated let ring: muted, then let ring once from bar 2 to the end (not again in bar 3)', rep.filter((e) => !e.init && (e.key === 54 || e.key === 58)).map((e) => [e.key, e.at, e.hold]), [[54, 0, 10], [58, 10, 20]]);
 
   // ---- MIDI export: notes an octave up, the keyswitches with their holds
   const m = TC.midi.read(TC.midi.build(doc, null, { tracks: [g] }).bytes);

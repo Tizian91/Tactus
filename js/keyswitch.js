@@ -346,6 +346,9 @@
         const at = timeOf(o, m.t), g = k.group || 'art';
         if (k.kind === 'art') {
           const before = art.get(g);
+          // the way of playing held already (an unseen mark repeating it): nothing sent - a VST that strums again on a key
+          // (Iron 2's articulation strumming) would strike the ringing chord once more
+          if (before && before.key === k.midi) continue;
           // (the start's way of playing replaced right there: not sent at all)
           if (before && !(before.def && at - before.at <= 1e-9)) out.push({ at: before.at, key: before.key, hold: Math.max(0, at - before.at) });
           art.set(g, { at, key: k.midi });

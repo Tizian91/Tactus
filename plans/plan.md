@@ -216,10 +216,19 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    die Art (Akkordton · Tonleiter · Lage). Nur eine Wahl: eine Zeile ohne Untermenü. Das Menü erscheint, wenn die Note, ihr Akkord oder die
    Auswahl gefunden ist. `A.fixNotes(ids)`: alle Arten, Akkord → Tonleiter → Lage, jede neu gesucht (ein Akkordton wird nicht nochmal für die
    Tonleiter verschoben), ein Undo-Schritt, Hinweis mit Anzahl. Klicktest.
-   **Offen (mit dem Nutzer zu entscheiden): Notenmenü allgemein verschlanken** – Vorschlag: Stärke (5 Stufen) → „Stärke: normal ▸“,
-   Anschlag (3) → „Anschlag: ↓ ▸“, ♯ / ♭ / anders schreiben / andere Hand → „Tonhöhe ▸“? Häufiges (Löschen, Liedtext, Bindebogen)
-   bleibt oben. Einwände: ein Schritt mehr auf dem Tablet (Untermenü klappt beim Tippen auf), aktueller Wert muss im Obereintrag sichtbar
-   bleiben, Gewohnheit.
+22. **Rechtsklickmenüs verschlankt** (Wunsch 2026-12-23, Vorschlag mit dem Nutzer abgestimmt). Regel: oben nur, was es gerade gibt
+   (situativ – dann ist es fast sicher der Grund für den Rechtsklick), darunter immer dieselben Gruppen (blind greifbar), Löschen unten;
+   ein Untermenü in der Regel erst ab 3 gleichartigen Einträgen (Ausnahme: Takt einfügen, abgestimmt); der Obereintrag zeigt den aktuellen Wert. Keine festen Listen je Spurtyp – die Lage
+   entscheidet. `tidy` (keine Trennlinie zuerst / zuletzt / doppelt).
+   - Melodie-Note: Noten korrigieren ▸ · Akkord auswählen · Haltebogen · andere Hand (Klavier) · Liedtext (wenn die Spur schon Liedtext
+     hat) – dann Tonhöhe ▸ (♯ · ♭ · Schreiben als) · Stärke: normal ▸ · Anschlag: ↓ ▸ (nur Akkorde oder wenn schon einer gesetzt ist) –
+     Liedtext, Löschen. Vorher bis zu 17 Zeilen, jetzt meist 6–8.
+   - Schlagzeug-Note: Akkord auswählen · Instrumente der Linie (flach, der Hauptzweck) · Stärke: normal ▸. Ghost / Akzent nicht extra
+     hervorgehoben (Nutzer: Note halten + hoch / runter ist schneller).
+   - Taktmenü: Taktart: 4/4 ▸ (Ab hier / Nur dieser Takt / … Noten rücken nach – je mit den Taktarten), Umbruch ▸ (✓ wenn einer gesetzt),
+     Takt einfügen ▸ (davor / danach); Kopieren, Einfügen, Verdoppeln, Abspielen flach (Tastenkürzel). ~25 → 15 Zeilen.
+   - Begriffe: die Stärke heißt jetzt überall „Stärke“ (vorher teils „Anschlag“), „Anschlag“ nur noch für ↓ / ↑ (und Velocity beim
+     MIDI-Import). Handbuch, Klicktests. Noch offen (gefragt, nicht entschieden): „Saite: 6 ▸“ im Menü einer Gitarren-Note mit Tabulatur.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

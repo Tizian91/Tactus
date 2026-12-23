@@ -282,7 +282,7 @@ setTimeout(() => {
     TC.timeline.build(S.doc, { from: 1, to: 4 }).bars.map((b) => b.bar + 1).join(' ') === '2 3 4 5 2 3 4');
   TC.actions.barMenu(1, 300, 300);
   ok('bar menu: Repeat submenu', /Wiederholung beginnt hier/.test(document.getElementById('context-menu').textContent));
-  ok('bar menu: time signature of this bar only / notes move along', /Taktart nur für diesen Takt/.test(document.getElementById('context-menu').textContent) && /Noten danach rücken nach/.test(document.getElementById('context-menu').textContent));
+  ok('bar menu: time signature ▸ this bar only / notes move along', /Nur dieser Takt/.test(document.getElementById('context-menu').textContent) && /Noten danach rücken nach/.test(document.getElementById('context-menu').textContent));
   ok('bar panel: "Gilt" choice', !!document.querySelector('#panel-settings select[data-action="setTsMode"]'));
   TC.menu.close();
   ok('panel: repeat controls', !!document.querySelector('#panel-settings select[data-action="setRepeatEnd"]') && !!document.querySelector('#panel-settings select[data-action="setVolta"]'));
@@ -835,6 +835,15 @@ setTimeout(() => {
     TC.selectBar(20);
     TC.actions.barMenu(5, 200, 200);
     ok('bar menu: "Jump to" with the parts', [...document.querySelectorAll('#context-menu .menu-item.has-sub')].some((m) => /UI-Chorus/.test(m.textContent)));
+    {
+      // grouped: time signature (its value shown; from here / this bar only / … each with the signatures), breaks, inserting a bar
+      const top = [...document.querySelectorAll('#context-menu > .menu-item > .menu-label')].map((m) => m.textContent);
+      const subOf = (re) => { const el = [...document.querySelectorAll('#context-menu > .menu-item.has-sub')].find((m) => re.test(m.querySelector('.menu-label').textContent)); return el ? [...el.querySelectorAll(':scope > .menu-sub > .menu-item > .menu-label')].map((m) => m.textContent) : null; };
+      const tsSub = subOf(/^(Taktart|Time signature): \d+\/\d+$/), brSub = subOf(/^(Umbruch|Line \/ page break)$/), insSub = subOf(/^(Takt einfügen|Insert bar)$/);
+      const tsNested = [...document.querySelectorAll('#context-menu > .menu-item.has-sub')].some((m) => m.querySelectorAll(':scope > .menu-sub > .menu-item.has-sub').length === 3 && /4\/4/.test(m.textContent));
+      ok('bar menu grouped: time signature ▸ (3 ways, each with the signatures), break ▸ (3), insert bar ▸ (2) - ' + top.length + ' rows: ' + top.join(' | '),
+        !!tsSub && tsSub.length === 3 && tsNested && !!brSub && brSub.length === 3 && !!insSub && insSub.length === 2 && !top.some((t) => /^(Takt davor|Insert bar before|Neue Seite|New page)/.test(t)));
+    }
     TC.menu.close();
     TC.actions.undo();
     TC.actions.undo();
@@ -956,6 +965,10 @@ setTimeout(() => {
         const menu = document.getElementById('context-menu');
         const open = [...menu.querySelectorAll('.menu-item')].find((el) => el.textContent.trim() === TC.drums.label(TC.drums.byId(46)));
         ok('hold + release a hi-hat: menu with closed / half / open and ghost / accent', TC.menu.isOpen() && !!open && /Akzent/.test(menu.textContent));
+        const drTop = [...menu.querySelectorAll(':scope > .menu-item > .menu-label')].map((m) => m.textContent);
+        const drStr = [...menu.querySelectorAll(':scope > .menu-item.has-sub')].find((m) => /^(Stärke|Strength): /.test(m.querySelector('.menu-label').textContent));
+        ok('drum note menu: the instruments of the line flat, the strength one row "Strength: …" ▸ with its 5 levels: ' + drTop.join(' | '),
+          !!drStr && drStr.querySelectorAll(':scope > .menu-sub > .menu-item').length === 5 && !drTop.some((t) => /^(Akzent|Accent|Ghost)$/.test(t)) && drTop.includes(TC.drums.label(TC.drums.byId(46))));
         if (open) open.click();
         ok('menu: open hi-hat chosen ' + voice(0, 0)[0], voice(0, 0)[0].startsWith('0:') && voice(0, 0)[0].includes('46') && !TC.menu.isOpen());
         TC.actions.undo();
@@ -1777,7 +1790,8 @@ setTimeout(() => {
             const hx = r.left + v.x + ckHead.x * v.zoom, hy = r.top + v.y + (z.dy + ckHead.y) * v.zoom;
             const realOpen = TC.menu.open;
             let ckMenu = false;
-            TC.menu.open = (items) => { ckMenu = items.find((it) => it && it.label && /Correct|Korrigieren/.test(it.label)); };
+            let ckItems = [];
+            TC.menu.open = (items) => { ckItems = items; ckMenu = items.find((it) => it && it.label && /Correct|Korrigieren/.test(it.label)); };
             const pe = (type) => new PointerEvent(type, { clientX: hx, clientY: hy, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 13, pointerType: 'mouse' });
             vp.dispatchEvent(pe('pointermove'));
             vp.dispatchEvent(pe('pointerdown'));
@@ -1787,6 +1801,14 @@ setTimeout(() => {
               // (the F♯ set right already: only this note is left - one row, no submenu)
               ok('check notes: the note menu of a note found offers "Correct: this note" (one row, → chord tone): ' + (ckMenu && ckMenu.label + ' ' + ckMenu.shortcut),
                 !!ckMenu && !ckMenu.submenu && /chord tone|Akkordton/.test(ckMenu.shortcut));
+              // the melody note menu grouped: on top what fits now, then pitch ▸ / strength: … ▸ (a single tone: no stroke),
+              // delete at the bottom; no separator first, last or twice
+              const lab = (it) => (it === '-' ? '-' : it.label + (it.submenu ? ' ▸' + it.submenu.filter(Boolean).length : ''));
+              const ckLabs = ckItems.map(lab);
+              const sepOk = ckItems[0] !== '-' && ckItems[ckItems.length - 1] !== '-' && !ckItems.some((it, k) => it === '-' && ckItems[k + 1] === '-');
+              ok('check notes: the melody note menu grouped - ' + ckLabs.join(' | '),
+                sepOk && ckLabs[0] === lab(ckMenu) && ckLabs.some((l) => /^(Tonhöhe|Pitch) ▸[23]$/.test(l)) && ckLabs.some((l) => /^(Stärke|Strength): .+ ▸5$/.test(l)) &&
+                !ckLabs.some((l) => /^(Anschlag|Stroke)/.test(l)) && /🗑/.test(ckLabs[ckLabs.length - 1]) && ckItems.length <= 9);
               const ckUndo2 = TC.history.undoStack.length;
               if (ckMenu && ckMenu.action) ckMenu.action();
               const ckE2Now = TC.score.findNote(S.doc, ckE2.id);

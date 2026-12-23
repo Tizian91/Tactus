@@ -3139,10 +3139,21 @@
       label: g.join('+') + (k === 0 ? ' ' + tr('(default)') : ''), checked: g.join('+') === cur,
       action: () => A.setBeam(k === 0 ? 'default' : g.join('+'), i),
     }));
+    // grouped (Rückmeldung 2026-12-23: keep the menu short): time signature, breaks and inserting a bar each one row
+    // with a submenu; copy / paste / duplicate / play stay flat (often used, their keys shown)
+    const nextBar = S.doc.bars[i + 1];
+    const breaks = [
+      { label: 'Line break after this bar', checked: !!(nextBar && nextBar.lineBreak), action: () => A.toggleBreakAfter(i), disabled: i === S.doc.bars.length - 1 },
+      { label: 'New line from this bar', checked: !!h.lineBreak, action: () => A.toggleLineBreak(i), disabled: i === 0 },
+      { label: 'New page from this bar', checked: !!h.pageBreak, action: () => A.togglePageBreak(i), disabled: i === 0 },
+    ];
+    const anyBreak = breaks.some((b) => b.checked && !b.disabled);
     TC.menu.open([
-      { label: 'Time signature from here', submenu: sigs('from') },
-      { label: 'Time signature of this bar only', submenu: sigs('only') },
-      { label: 'Time signature of this bar, the notes after it move along', submenu: sigs('shift') },
+      { label: tr('Time signature') + ': ' + h.ts.join('/'), raw: true, submenu: [
+        { label: 'From here', submenu: sigs('from') },
+        { label: 'This bar only', submenu: sigs('only') },
+        { label: 'This bar only, the notes after it move along', submenu: sigs('shift') },
+      ] },
       beamItems.length ? { label: 'Beam groups', submenu: beamItems } : null,
       { label: 'Repeat & jump', submenu: repeatItems(i) },
       '-',
@@ -3162,12 +3173,12 @@
       { label: TC.tr('Tempo from here…') + (i > 0 && h.tempo ? ` (${h.tempo})` : ''), action: () => A.editBarTempo(i) },
       { label: 'Text above the bar…', action: () => A.editMarker(i) },
       { label: 'Chord', submenu: chordItems(i) },
-      { label: 'Line break after this bar', checked: !!(S.doc.bars[i + 1] && S.doc.bars[i + 1].lineBreak), action: () => A.toggleBreakAfter(i), disabled: i === S.doc.bars.length - 1 },
-      { label: 'New line from this bar', checked: !!h.lineBreak, action: () => A.toggleLineBreak(i), disabled: i === 0 },
-      { label: 'New page from this bar', checked: !!h.pageBreak, action: () => A.togglePageBreak(i), disabled: i === 0 },
+      { label: 'Line / page break', checked: anyBreak, submenu: breaks },
       '-',
-      { label: 'Insert bar before', action: () => A.insertBarBefore(i) },
-      { label: 'Insert bar after', action: () => A.insertBarAfter(i) },
+      { label: 'Insert bar', submenu: [
+        { label: 'Before this bar', action: () => A.insertBarBefore(i) },
+        { label: 'After this bar', action: () => A.insertBarAfter(i) },
+      ] },
       { label: many ? tr('Clear bars {a}–{b}', ab) : 'Clear bar', action: () => A.clearBar(i) },
       { label: many ? tr('Delete bars {a}–{b}', ab) : 'Delete bar', action: () => A.deleteBar(i), disabled: S.doc.bars.length < 2 },
     ].filter(Boolean), x, y);

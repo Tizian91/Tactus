@@ -1142,7 +1142,7 @@
   /** The note menu's first entry: the whole chord of the note (on a phone / tablet - finger or pen - the way to it; mouse: Alt + click). */
   const chordItem = (n) => {
     const ids = A().chordOf(n.id);
-    return ids.length > 1 ? [{ label: tr('Select the chord ({n} notes on this beat)', { n: ids.length }), raw: true, action: () => A().selectChordOf(n.id, false) }, '-'] : [];
+    return ids.length > 1 ? [{ label: tr('Select the chord ({n} notes on this beat)', { n: ids.length }), raw: true, action: () => A().selectChordOf(n.id, false) }] : [];
   };
   /**
    * Found by "Check notes" (this note, its chord or the selection): "Correct notes ▸" - this note, the whole chord, the
@@ -1156,9 +1156,23 @@
     if (!scopes.some((s) => s.scope === 'note' || s.scope === 'chord' || s.scope === 'selection')) return [];
     const row = (s) => ({ label: tr(FIX_SCOPES[s.scope], { n: s.ids.length }), raw: true, shortcut: '→ ' + s.kinds.map((k) => tr(FIX_KINDS[k])).join(' · '),
       action: () => A().fixNotes(s.ids) });
-    if (scopes.length === 1) return [Object.assign(row(scopes[0]), { label: '◎ ' + tr('Correct') + ': ' + tr(FIX_SCOPES[scopes[0].scope], { n: scopes[0].ids.length }) }), '-'];
-    return [{ label: '◎ ' + tr('Correct notes'), submenu: scopes.map(row) }, '-'];
+    if (scopes.length === 1) return [Object.assign(row(scopes[0]), { label: '◎ ' + tr('Correct') + ': ' + tr(FIX_SCOPES[scopes[0].scope], { n: scopes[0].ids.length }) })];
+    return [{ label: '◎ ' + tr('Correct notes'), submenu: scopes.map(row) }];
   };
+  /** "Strength: normal ▸" - ghost … accent for the held note (or the selection); after: e.g. play it. */
+  const strengthItem = (n, ids, choose, after) => {
+    const lv = levelOf(n);
+    return { label: tr('Strength') + ': ' + tr(LEVELS[lv]), raw: true, submenu: LEVELS.map((s, k) => ({
+      label: tr(s), raw: true, checked: lv === k,
+      action: choose(() => {
+        ids.forEach((id) => { const h = TC.score.findNote(S.doc, id); if (h) setLevel(h.note, k); });
+        TC.commit();
+        if (after) after();
+      }),
+    })) };
+  };
+  /** No separator first, last or twice in a row. */
+  const tidy = (items) => items.filter(Boolean).filter((it, k, a) => it !== '-' || (k > 0 && k < a.length - 1 && a[k + 1] !== '-'));
   function noteMenu(d, e) {
     if (d.hit.note.pitch !== undefined) return melodyMenu(d, e);
     const n = d.hit.note, a = TC.drums.byId(n.art);
@@ -1170,23 +1184,15 @@
       TC.selectBar(d.t.bar);
       fn();
     };
-    const items = chordItem(n).concat(arts.length > 1 ? arts.map((x) => ({
+    // the instruments of its line stay flat (why a drum note is held); the strength in a submenu (also: hold + up / down)
+    const items = chordItem(n).concat('-', arts.length > 1 ? arts.map((x) => ({
       label: TC.drums.label(x), checked: x.id === n.art,
       action: choose(() => {
         A().setArt(x.id);
         if (S.settings.sound) TC.audio.preview(n);
       }),
-    })).concat('-') : []);
-    const lv = levelOf(n);
-    LEVELS.forEach((s, k) => items.push({
-      label: tr(s), checked: lv === k,
-      action: choose(() => {
-        ids.forEach((id) => { const h = TC.score.findNote(S.doc, id); if (h) setLevel(h.note, k); });
-        TC.commit();
-        if (S.settings.sound) TC.audio.preview(n);
-      }),
-    }));
-    TC.menu.open(items, e.clientX + 14, e.clientY - 24);
+    })).concat('-') : [], strengthItem(n, ids, choose, () => { if (S.settings.sound) TC.audio.preview(n); }));
+    TC.menu.open(tidy(items), e.clientX + 14, e.clientY - 24);
   }
 
   // ---- Tools: select and eraser (note panel, keys W / V / E) ---------------------------------------
@@ -1537,15 +1543,10 @@
     };
     const sp = P.noteSpell(n, TC.score.scaleAt(d.hit.track, d.hit.bar));
     const alt = P.enharmonics(n.pitch, sp.dia)[0];
-    const items = fixItem(n).concat(chordItem(n), [
-      { label: '♯ ' + tr('a semitone higher'), action: choose(() => A().alterSelection(1)) },
-      { label: '♭ ' + tr('a semitone lower'), action: choose(() => A().alterSelection(-1)) },
-    ]);
-    if (alt) items.push({ label: tr('Write as {name}', { name: P.name(((alt.dia % 7) + 7) % 7, alt.a, de()) }), action: choose(() => A().respell()) });
-    // a piano: into the other hand (the tone stays exactly; the selected notes of this hand too)
-    if (TC.score.isPiano(S.doc, d.hit.track)) {
-      items.push({ label: (d.hit.track.lh ? '↑ ' : '↓ ') + tr(d.hit.track.lh ? 'Into the right hand' : 'Into the left hand'), action: choose(() => A().toOtherHand()) });
-    }
+    // On top only what this note offers just now (found by "Check notes", a chord, a tie, a piano's other hand, lyrics
+    // where the track has them); then always the same groups (pitch, strength, stroke), so the hand finds them blind;
+    // lyrics, delete at the bottom.
+    const items = fixItem(n).concat(chordItem(n));
     // a tie to the next note, when it is the same tone and starts where this one ends (also in the next bar) - or after
     // a rest: this note then fills it
     const next = TC.score.chordTies(S.doc, d.hit.track, d.hit.bar, d.hit.voice, d.hit.ev); // (a chord: all its tones the next one has)
@@ -1562,27 +1563,37 @@
         TC.commit();
       } });
     }
-    items.push('-');
-    const lv = levelOf(n);
-    LEVELS.forEach((s, k) => items.push({
-      label: tr(s), checked: lv === k,
-      action: choose(() => {
-        ids.forEach((id) => { const h = TC.score.findNote(S.doc, id); if (h) setLevel(h.note, k); });
-        TC.commit();
-      }),
-    }));
-    // a stroke (strummed chord): down / up / none - for the whole chord
-    const sk = (d.hit.ev.notes.find((x) => x.stroke) || {}).stroke || '';
-    items.push('-', ...[['d', '↓ ' + tr('Down stroke')], ['u', '↑ ' + tr('Up stroke')], ['', '– ' + tr('No stroke')]].map(([v, l]) => ({
-      label: l, checked: sk === v, action: choose(() => { S.selection = new Set(ids); A().setStroke(v); }),
-    })));
-    // lyrics: type the syllable of this note (and on from there)
-    items.push('-', { label: '✎ ' + tr('Lyrics (Ctrl+L)'), action: () => {
+    // a piano: into the other hand (the tone stays exactly; the selected notes of this hand too)
+    if (TC.score.isPiano(S.doc, d.hit.track)) {
+      items.push({ label: (d.hit.track.lh ? '↑ ' : '↓ ') + tr(d.hit.track.lh ? 'Into the right hand' : 'Into the left hand'), action: choose(() => A().toOtherHand()) });
+    }
+    // lyrics: type the syllable of this note (and on from there) - on top when the track has lyrics already
+    const lyrics = { label: '✎ ' + tr('Lyrics (Ctrl+L)'), action: () => {
       S.selection = new Set([n.id]);
       A().startLyrics();
-    } });
-    items.push('-', { label: '🗑 ' + tr('Delete'), action: () => { S.selection = new Set(ids); A().deleteSelection(); } });
-    TC.menu.open(items, e.clientX + 14, e.clientY - 24);
+    } };
+    const sung = d.hit.track.bars.some((b) => b.voices.some((v) => v.some((ev) => ev.notes.some((x) => x.lyr && x.lyr.some(Boolean)))));
+    if (sung) items.push(lyrics);
+    items.push('-');
+    // pitch: ♯ / ♭, written the other way
+    items.push({ label: tr('Pitch'), submenu: [
+      { label: '♯ ' + tr('a semitone higher'), action: choose(() => A().alterSelection(1)) },
+      { label: '♭ ' + tr('a semitone lower'), action: choose(() => A().alterSelection(-1)) },
+      alt && { label: tr('Write as {name}', { name: P.name(((alt.dia % 7) + 7) % 7, alt.a, de()) }), action: choose(() => A().respell()) },
+    ] });
+    items.push(strengthItem(n, ids, choose));
+    // a stroke (strummed chord): down / up / none - for the whole chord (a single tone: only to take one away)
+    const sk = (d.hit.ev.notes.find((x) => x.stroke) || {}).stroke || '';
+    if (d.hit.ev.notes.length > 1 || sk) {
+      const strokes = [['d', '↓', 'Down stroke'], ['u', '↑', 'Up stroke'], ['', '–', 'No stroke']];
+      items.push({ label: tr('Stroke') + ': ' + strokes.find((s) => s[0] === sk)[1], raw: true, submenu: strokes.map(([v, sym, l]) => ({
+        label: sym + ' ' + tr(l), raw: true, checked: sk === v, action: choose(() => { S.selection = new Set(ids); A().setStroke(v); }),
+      })) });
+    }
+    items.push('-');
+    if (!sung) items.push(lyrics);
+    items.push({ label: '🗑 ' + tr('Delete'), action: () => { S.selection = new Set(ids); A().deleteSelection(); } });
+    TC.menu.open(tidy(items), e.clientX + 14, e.clientY - 24);
   }
 
   function beginRow(e) {

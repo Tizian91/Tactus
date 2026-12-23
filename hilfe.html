@@ -122,19 +122,19 @@ oder – praktischer für den Weg nach Hause – <span class="ui">In Dropbox spe
   <tr><td>Tippen</td><td>auf eine Note</td><td>Note auswählen (zum Ändern im Noten-Panel) bzw. – im Werkzeug Radieren – löschen.</td></tr>
   <tr><td>Ziehen</td><td>eine Note</td><td>Verschieben: seitwärts in der Zeit, hoch / runter auf ein anderes Instrument.</td></tr>
   <tr><td>Halten, dann seitwärts ziehen</td><td>eine Note</td><td><b>Notenreihe</b>: z. B. eine ganze Hi-Hat-Achtelreihe in einem Zug.</td></tr>
-  <tr><td>Halten, dann hoch / runter</td><td>eine Note</td><td><b>Anschlag</b>: Ghost · leise · normal · kräftig · Akzent. Neben der Note erscheint eine kleine Skala.</td></tr>
-  <tr><td>Halten und loslassen</td><td>eine Note</td><td><b>Menü</b>: die anderen Spielweisen der Linie (Hi-Hat zu / halb / offen, Snare / Rimshot / Sidestick …) und der Anschlag – ganz oben
+  <tr><td>Halten, dann hoch / runter</td><td>eine Note</td><td><b>Stärke</b>: Ghost · leise · normal · kräftig · Akzent. Neben der Note erscheint eine kleine Skala.</td></tr>
+  <tr><td>Halten und loslassen</td><td>eine Note</td><td><b>Menü</b>: die anderen Spielweisen der Linie (Hi-Hat zu / halb / offen, Snare / Rimshot / Sidestick …), darunter <span class="ui">Stärke: normal ▸</span> – ganz oben
     <span class="ui">Akkord auswählen</span>: alle Noten auf dieser Zählzeit im Notensystem (Finger und Stift).</td></tr>
   <tr><td><kbd>Alt</kbd> + Klick</td><td>eine Note</td><td><b>Ganzer Akkord</b>: alle Noten, die auf dieser Zählzeit beginnen – in allen Stimmen dieses Notensystems (Hi-Hat, Snare
-    und Bassdrum; beim Klavier die eine Hand). Mit <kbd>Alt</kbd> + <kbd>Shift</kbd> kommt er zur Auswahl dazu. Dann z. B. verschieben, Anschlag, Spielweise, Dynamik.</td></tr>
-  <tr><td>Halten</td><td>leere Stelle / neben den Linien</td><td><b>Taktmenü</b>: Takt einfügen, löschen, kopieren, Taktart, Wiederholung, Text, neue Zeile …</td></tr>
+    und Bassdrum; beim Klavier die eine Hand). Mit <kbd>Alt</kbd> + <kbd>Shift</kbd> kommt er zur Auswahl dazu. Dann z. B. verschieben, Stärke, Spielweise, Dynamik.</td></tr>
+  <tr><td>Halten</td><td>leere Stelle / neben den Linien</td><td><b>Taktmenü</b>: Taktart ▸, Wiederholung, kopieren / einfügen, Text, Akkord, Umbruch ▸, Takt einfügen ▸, leeren, löschen …</td></tr>
   <tr><td>Tippen</td><td>neben den Linien (darüber / darunter)</td><td>Takt auswählen (für Panel, Schleife, Kopieren).</td></tr>
   <tr><td>Ziehen</td><td>neben den Linien</td><td>Ansicht verschieben.</td></tr>
   <tr><td>Zwei Finger</td><td>überall</td><td>Verschieben und zoomen.</td></tr>
   <tr><td>Stift-Radierer</td><td>auf Noten</td><td>Das Radierer-Ende eines Stifts löscht immer – antippen oder darüberwischen.</td></tr>
 </table>
 <figure><img src="help/img/notenmenue.png" alt="Menü einer gehaltenen Hi-Hat-Note: geschlossen, halb offen, offen und die fünf Anschlagstufen">
-  <figcaption>Note halten und loslassen: die Spielweisen der Linie und der Anschlag – der schnelle Weg von „Hi-Hat zu“ nach „offen“.</figcaption></figure>
+  <figcaption>Note halten und loslassen: die Spielweisen der Linie und die Stärke – der schnelle Weg von „Hi-Hat zu“ nach „offen“.</figcaption></figure>
 <figure><img src="help/img/anschlag.png" alt="Gehaltene Snare-Note mit Anschlagsskala, oberste Stufe Akzent">
   <figcaption>Note halten und nach oben ziehen: lauter bis zum Akzent; nach unten: leiser bis zur Ghost Note.</figcaption></figure>
 
@@ -221,8 +221,8 @@ Das geht in <b>Chrome und Edge am PC</b>.</p>
     Mit ASIO-Treiber sind das wenige Millisekunden, ein Standalone-VST ohne ASIO braucht oft 100–250 ms.</li>
 </ol>
 <p>Der Knopf <span class="ui">MIDI / Tactus</span> in der Werkzeugleiste schaltet MIDI mit einem Tipp vorübergehend aus (alles mit Tactus-Klängen) und wieder an – die Ausgänge der Spuren bleiben eingestellt. Kommt bei einem Port nichts an, meldet Tactus das; ein loopMIDI-Port, der angelegt wurde, während der Browser lief, geht erst nach einem Neustart des Browsers (alle Fenster schließen).</p>
-<p id="anschlag-velocity"><b>Anschlag als Velocity:</b> Die fünf Stufen spielen ohne Einstellung 28 · 70 · 91 · 110 · 127. Reagiert ein VST anders (die Ghost Notes zu
-leise, die Akzente zu hart), stellst du im Panel <span class="ui">Spur → Klang → Anschlag</span> die Velocity für <b>Ghost</b> und <b>Akzent</b> ein – die drei Stufen
+<p id="anschlag-velocity"><b>Stärke als Velocity:</b> Die fünf Stufen spielen ohne Einstellung 28 · 70 · 91 · 110 · 127. Reagiert ein VST anders (die Ghost Notes zu
+leise, die Akzente zu hart), stellst du im Panel <span class="ui">Spur → Klang → Stärke</span> die Velocity für <b>Ghost</b> und <b>Akzent</b> ein – die drei Stufen
 dazwischen verteilen sich gleichmäßig (Ghost 40, Akzent 100: 40 · 55 · 70 · 85 · 100). Das gilt pro Spur, für das Abspielen (auch mit den Tactus-Klängen)
 und den MIDI-Export, und wird mit dem Stück gespeichert; <span class="ui">↺</span> geht zurück zu den Tactus-Stufen.</p>
 
@@ -274,7 +274,7 @@ bzw. <span class="ui">Diese Wiederholung ausschreiben</span>. Zum Einfügen blei
 <p><b>Selbst entscheiden:</b> Panel <span class="ui">Takt · Stück → Wiederholungen finden → Gleiche Takte markieren</span> färbt die Funde ein –
 grün / lila die Abschnitte (der erste Durchgang gestrichelt, „2/3“ = zweiter von drei Durchgängen), orange Takte wie der davor
 („= 5“: wie Takt 5). Die Liste darunter hat je Fund einen Knopf (<span class="ui">|: :| 3×</span> bzw. <span class="ui">%</span>), dazu
-<span class="ui">Alle als %</span> und <span class="ui">Alle setzen</span>. <span class="ui">Anschlag nicht beachten</span> findet auch Takte, die
+<span class="ui">Alle als %</span> und <span class="ui">Alle setzen</span>. <span class="ui">Stärke nicht beachten</span> findet auch Takte, die
 sich nur in Ghost / Akzent unterscheiden (eingespielte Dateien). Das geht mit jedem Stück, nicht nur nach einem Import. Abschnitte mit 1./2. Haus
 erkennt Tactus noch nicht.</p>
 
@@ -341,7 +341,7 @@ von selbst: sie reicht bis zur nächsten Note, höchstens bis zum Ende ihres Sch
 <p>Note auswählen (antippen), dann im Noten-Panel: <b>Flam</b> / <b>Drag</b> (Vorschläge), <b>Wirbel</b> mit 1–3 Strichen, <b>Sticking</b> R / L
 unter der Note. Alles wird beim Abspielen und im MIDI-Export ausgespielt.</p>
 <h3>Mehrere Noten auf einmal</h3>
-<p>Werkzeug <span class="ui">Auswählen</span>: Rahmen ziehen, dann gemeinsam verschieben, Instrument oder Anschlag ändern.
+<p>Werkzeug <span class="ui">Auswählen</span>: Rahmen ziehen, dann gemeinsam verschieben, Instrument oder Stärke ändern.
 <kbd>Strg</kbd>+<kbd>A</kbd> wählt alle Noten (bzw. die der ausgewählten Takte).</p>
 <h3>Drum-Kit, Darstellung, Notenhälse</h3>
 <ul>
@@ -361,7 +361,7 @@ unter der Note. Alles wird beim Abspielen und im MIDI-Export ausgespielt.</p>
 <p>Ein Takt wird ausgewählt, indem du neben die Linien (darüber oder darunter) tippst. Rechts im Panel stehen dann seine Einstellungen,
 <b>Halten</b> bzw. Rechtsklick öffnet das Taktmenü.</p>
 <ul>
-  <li><b>Taktart</b> und <b>Balkengruppen</b> (7/8 = 2+2+3 …) gelten ab diesem Takt bis zur nächsten Änderung. Im Panel unter <span class="ui">Gilt</span> bzw. im Taktmenü geht die Taktart auch <b>nur für diesen Takt</b>, die Takte danach behalten ihre. Mit <b>„Noten danach rücken nach“</b> wandert die Musik ab diesem Takt mit: Ein kürzerer Takt zieht sie nach vorn, ein längerer schiebt sie nach hinten. Das hilft z. B. nach einem MIDI-Import ohne Taktwechsel: Ein 2/4-Takt, der in 4/4-Takte geschrieben wurde, wird mit 2/4 + nachrücken wieder richtig. Akkorde rücken mit, Texte und Wiederholungszeichen bleiben an ihren Takten, %-Takte danach werden ausgeschrieben, eine Melodienote über dem neuen Taktstrich wird geteilt und übergebunden.</li>
+  <li><b>Taktart</b> und <b>Balkengruppen</b> (7/8 = 2+2+3 …) gelten ab diesem Takt bis zur nächsten Änderung. Im Panel unter <span class="ui">Gilt</span> bzw. im Taktmenü (<span class="ui">Taktart: 4/4 ▸</span> → <span class="ui">Ab hier</span> / <span class="ui">Nur dieser Takt</span> / …) geht die Taktart auch <b>nur für diesen Takt</b>, die Takte danach behalten ihre. Mit <b>„Noten danach rücken nach“</b> wandert die Musik ab diesem Takt mit: Ein kürzerer Takt zieht sie nach vorn, ein längerer schiebt sie nach hinten. Das hilft z. B. nach einem MIDI-Import ohne Taktwechsel: Ein 2/4-Takt, der in 4/4-Takte geschrieben wurde, wird mit 2/4 + nachrücken wieder richtig. Akkorde rücken mit, Texte und Wiederholungszeichen bleiben an ihren Takten, %-Takte danach werden ausgeschrieben, eine Melodienote über dem neuen Taktstrich wird geteilt und übergebunden.</li>
   <li><b>Tempo ab hier</b>: Tempowechsel; alle Wechsel stehen im Panel <span class="ui">Stück</span> als Liste.</li>
   <li><b>Text</b> über dem Takt (Intro, Strophe, Refrain …) – erscheint als Marker in Cubase. Diese Texte sind die <b>Teile</b> des Stücks: <span class="ui">Teile ▾</span> in der Kopfzeile (erscheint, sobald es einen gibt), <span class="ui">Springe zu</span> im Rechtsklick-Menü eines Takts und ≡ in der Bühnenansicht listen sie auf; ein Klick springt hin – der Takt wird ausgewählt und steht oben links, beim Abspielen geht es dort weiter. Auch <b>angehalten</b>: Teil wählen, und das nächste ▶ beginnt dort (auch wenn das Stück vorher bis zum Ende lief). Ist der <b>Einzähler</b> an, wird nach jedem Sprung neu eingezählt – auch mitten im Abspielen. Mit <span class="ui">⟳ Schleife</span> wird der ganze Teil ausgewählt (bis zum nächsten Teil) und immer wieder gespielt – zum Üben einzelner Abschnitte. In der Bühnenansicht mit Timer: läuft er, geht es ab diesem Takt weiter; angehalten startet das nächste ▶ dort (der Strich zeigt den Takt; blätterst du von Hand um, gilt wieder die Seite).</li>
   <li><b>Kopieren / Einfügen / Verdoppeln / Leeren / Löschen</b> – auch für mehrere Takte: <kbd>Shift</kbd>+Tippen neben die Linien oder <span class="ui">bis Takt</span> im Panel. Bei mehreren Spuren kopiert <kbd>Strg</kbd>+<kbd>C</kbd> den Takt aller Spuren (mit den Akkordsymbolen); <b>nur die Spur, in die du gerade schreibst</b>: <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, <span class="ui">Nur diese Spur kopieren</span> im Panel oder im Taktmenü. Eingefügt wird so ein Takt in die Spur, die beim Einfügen gewählt ist – die anderen Spuren und die Akkordsymbole bleiben. Töne gehen in jede Melodie-Spur (auch eine andere, z. B. Gitarre 1 → Gitarre 2), Schlagzeug nur in eine Schlagzeug-Spur.</li>
@@ -457,7 +457,7 @@ dem Stück gespeichert. In der Tabulatur selbst schreiben kommt als Nächstes.</
   <tr><td>Note ziehen</td><td>verschieben: seitlich in der Zeit, hoch / runter auf eine andere Linie</td></tr>
   <tr><td>Note halten, dann hoch / runter</td><td><b>♯ / ♭</b> – einen Halbton höher / tiefer, bewusst raus aus der Tonleiter (<kbd>Esc</kbd> nimmt es zurück)</td></tr>
   <tr><td>Note halten, dann seitlich</td><td>ihre Länge, bis zum Taktende (eine schon übergebundene Note behält ihre Länge, wenn sie nicht kürzer gezogen wird; die Note hinter einem Haltebogen – z. B. der Akkord im nächsten Takt – wird selbst länger oder kürzer, der Bogen bleibt)</td></tr>
-  <tr><td>Note halten und loslassen</td><td>Menü: ♯ / ♭, <span class="ui">Schreiben als …</span> (Fis ↔ Ges), <span class="ui">Haltebogen zur nächsten Note</span> (ein Akkord: alle Töne, die der nächste Akkord auch hat; <span class="ui">Nur diesen Ton binden</span>: einer allein, die anderen werden neu angeschlagen; steht eine Pause dazwischen, füllt die Note sie), Anschlag, Löschen</td></tr>
+  <tr><td>Note halten und loslassen</td><td>Menü – oben nur, was gerade passt: <span class="ui">Noten korrigieren ▸</span> (markiert von <a href="#noten-pruefen">Noten prüfen</a>), <span class="ui">Akkord auswählen</span>, <span class="ui">Haltebogen zur nächsten Note</span> (ein Akkord: alle Töne, die der nächste Akkord auch hat; <span class="ui">Nur diesen Ton binden</span>: einer allein, die anderen werden neu angeschlagen; steht eine Pause dazwischen, füllt die Note sie), beim Klavier <span class="ui">In die andere Hand</span>, hat die Spur schon Liedtext: <span class="ui">Liedtext</span>. Darunter immer gleich: <span class="ui">Tonhöhe ▸</span> (♯ / ♭, <span class="ui">Schreiben als …</span> – Fis ↔ Ges), <span class="ui">Stärke: normal ▸</span>, bei Akkorden <span class="ui">Anschlag: ↓ ▸</span>. Ganz unten Liedtext und Löschen.</td></tr>
   <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>nächste Linie (Ton der Tonleiter)</td></tr>
   <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Halbton (♯ / ♭)</td></tr>
   <tr><td><kbd>Strg</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Oktave (auch im Noten-Panel: <span class="ui">Oktave höher / tiefer</span>)</td></tr>
@@ -652,7 +652,7 @@ Welcher Akkord es ist, bestimmst du im Akkord-Panel rechts (Stufenknopf oder ein
   <li><b>Oktave:</b> wie bei Tönen – den Akkord auswählen, <span class="ui">8↑ Oktave hoch</span> / <span class="ui">8↓ Oktave runter</span>
     (<kbd>Strg</kbd>+<kbd>↑</kbd> <kbd>↓</kbd>).</li>
   <li><b>Anschlag:</b> einen als Akkord gesetzten Akkord <b>halten und nach unten ziehen</b> = Abschlag ↓, <b>nach oben</b> = Aufschlag ↑
-    (zurück zur Mitte: wie vorher). Oder im Menü (halten / Rechtsklick) <span class="ui">↓ Abschlag · ↑ Aufschlag · – Kein Anschlag</span>, oder
+    (zurück zur Mitte: wie vorher). Oder im Menü (halten / Rechtsklick) <span class="ui">Anschlag ▸</span> → <span class="ui">↓ Abschlag · ↑ Aufschlag · – Kein Anschlag</span> (nur bei Akkorden), oder
     bei ausgewähltem Akkord im Panel <span class="ui">Anschlag</span>. Ohne Anschlag klingen alle Töne zugleich.</li>
   <li>Ab- und Aufschläge stehen als ⊓ / V über dem Akkord und klingen wie ein echter Anschlag leicht nacheinander (abwärts von tief nach
     hoch, aufwärts umgekehrt) – auch über MIDI und im MIDI-Export; MusicXML schreibt sie für Guitar Pro / MuseScore mit.</li>
@@ -812,7 +812,7 @@ welcher Taste deines VSTs sie liegt.</p>
   <figcaption>Kompakt für den Bandraum: Häuser, %-Takte zusammengefasst, Sprünge – und die Coda beginnt eine neue Zeile.</figcaption></figure>
 <p>Einstellungen unter <span class="ui">⚙ → Notenbild &amp; Seite → Seite</span>:</p>
 <ul>
-  <li><b>Takte pro Zeile</b> (automatisch oder fest), <b>neue Zeile</b> ab einem Takt über das Taktmenü.</li>
+  <li><b>Takte pro Zeile</b> (automatisch oder fest), <b>neue Zeile</b> ab einem Takt über das Taktmenü (<span class="ui">Umbruch ▸</span>).</li>
   <li><b>Neue Seite</b> ab einem Takt (Taktmenü oder Panel <span class="ui">Takt · Stück</span>): z. B. am Anfang eines Refrains, damit er nicht durch
     ein Umblättern getrennt wird. Im Notenbild steht dann ↡ hinter dem Takt davor (nicht im PDF). Gilt auch für die Bühnenansicht, das
     Umblättern und den MusicXML-Export.</li>

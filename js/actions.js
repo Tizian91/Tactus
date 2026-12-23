@@ -1168,12 +1168,51 @@
     else TC.refresh();
     TC.ui.hint(r.skipped ? tr('{n} notes set right, {m} left as they are (no fitting tone free)', { n: r.done, m: r.skipped }) : tr('{n} notes set right', { n: r.done }));
   };
-  /** Note menu: this note (and the selected ones found) to the nearest chord tone. */
-  A.noteToChord = function (id) {
-    const list = A.checked().list.filter((f) => f.kind === 'chord' && (f.id === id || (S.selection.has(id) && S.selection.has(f.id))));
-    if (!list.length) return;
-    const r = TC.check.fix(S.doc, list, 'chord');
-    if (r.done) TC.commit();
+  /**
+   * Note menu "Correct notes": the notes found among these ids set right - every kind found, chord first (nearest chord
+   * tone), then scale, then range (octaves keep the tone): each kind found anew after the one before, so a note set onto
+   * a chord tone is not moved again for the scale. One undo step; a hint says how many.
+   */
+  A.fixNotes = function (ids) {
+    const want = new Set(ids), opts = checkOpts();
+    let done = 0, skipped = 0;
+    ['chord', 'scale', 'range'].forEach((kind) => {
+      if (!opts[kind]) return;
+      const list = TC.check.find(S.doc, opts).filter((f) => f.kind === kind && want.has(f.id));
+      if (!list.length) return;
+      const r = TC.check.fix(S.doc, list, kind);
+      done += r.done;
+      skipped += r.skipped;
+    });
+    if (done) TC.commit();
+    else TC.refresh();
+    if (done || skipped) TC.ui.hint(skipped ? tr('{n} notes set right, {m} left as they are (no fitting tone free)', { n: done, m: skipped }) : tr('{n} notes set right', { n: done }));
+  };
+  /**
+   * The choices of "Correct notes" for note id (its menu): [{ scope, ids, kinds }] - this note, its chord (all notes on
+   * this beat), the selection, its bar, its track, all found - each only when found notes are in it and it holds more
+   * than the one before it. Empty: nothing found around this note.
+   */
+  A.fixScopes = function (id) {
+    if (!A.checking()) return [];
+    const list = A.checked().list, h = TC.score.findNote(S.doc, id);
+    if (!h) return [];
+    const scopes = [], seen = [];
+    const add = (scope, finds) => {
+      const ids = [...new Set(finds.map((f) => f.id))];
+      if (!ids.length || seen.some((s) => s.size === ids.length && ids.every((x) => s.has(x)))) return; // (the same notes as a choice above)
+      seen.push(new Set(ids));
+      scopes.push({ scope, ids, kinds: [...new Set(finds.map((f) => f.kind))] });
+    };
+    const tied = new Set(TC.score.tieChain(S.doc, id).map((c) => c.note.id).concat(id)); // (a tied note: found on another of its chain)
+    add('note', list.filter((f) => tied.has(f.id)));
+    const chord = new Set(A.chordOf(id));
+    if (chord.size > 1) add('chord', list.filter((f) => chord.has(f.id)));
+    if (S.selection.has(id) && S.selection.size > 1) add('selection', list.filter((f) => S.selection.has(f.id) || chord.has(f.id) || tied.has(f.id)));
+    add('bar', list.filter((f) => f.track === h.track && f.bar === h.bar));
+    add('track', list.filter((f) => f.track === h.track));
+    add('all', list);
+    return scopes;
   };
   /** Panel list: select a note found and show its bar. */
   A.showCheck = function (k) {

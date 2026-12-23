@@ -1761,6 +1761,9 @@ setTimeout(() => {
           const ckUndo = TC.history.undoStack.length;
           TC.actions.undo();
           ok('check notes: one undo step brings it back', TC.history.undoStack.length === ckUndo - 1 && TC.score.findNote(S.doc, ckE.id).note.pitch === 76);
+          // "Correct notes" for the held E (its tied-on half): this note, its bar (E and F♯) - the track and all are the same notes
+          const ckSc = TC.actions.fixScopes(ckE2.id).map((s) => s.scope + ':' + s.ids.length + ':' + s.kinds.join('+')).join(' ');
+          ok('check notes: "Correct notes" for the held E - this note, its bar: ' + ckSc, ckSc === 'note:1:chord bar:2:chord+scale');
           const ckSel = document.querySelector('#panel-settings [data-action="fixCheck"][data-value="scale"]');
           if (ckSel) ckSel.click();
           ok('check notes: "Onto the scale" - the F♯ goes up to G', !!ckSel && TC.score.findNote(S.doc, ckFis.id).note.pitch === 79);
@@ -1774,14 +1777,20 @@ setTimeout(() => {
             const hx = r.left + v.x + ckHead.x * v.zoom, hy = r.top + v.y + (z.dy + ckHead.y) * v.zoom;
             const realOpen = TC.menu.open;
             let ckMenu = false;
-            TC.menu.open = (items) => { ckMenu = items.some((it) => it && it.label && /chord tone|Akkordton/.test(it.label)); };
+            TC.menu.open = (items) => { ckMenu = items.find((it) => it && it.label && /Correct|Korrigieren/.test(it.label)); };
             const pe = (type) => new PointerEvent(type, { clientX: hx, clientY: hy, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 13, pointerType: 'mouse' });
             vp.dispatchEvent(pe('pointermove'));
             vp.dispatchEvent(pe('pointerdown'));
             setTimeout(() => {
               vp.dispatchEvent(pe('pointerup'));
               TC.menu.open = realOpen;
-              ok('check notes: the note menu of a note found offers "To the nearest chord tone"', ckMenu);
+              // (the F♯ set right already: only this note is left - one row, no submenu)
+              ok('check notes: the note menu of a note found offers "Correct: this note" (one row, → chord tone): ' + (ckMenu && ckMenu.label + ' ' + ckMenu.shortcut),
+                !!ckMenu && !ckMenu.submenu && /chord tone|Akkordton/.test(ckMenu.shortcut));
+              const ckUndo2 = TC.history.undoStack.length;
+              if (ckMenu && ckMenu.action) ckMenu.action();
+              const ckE2Now = TC.score.findNote(S.doc, ckE2.id);
+              ok('check notes: corrected from the menu - the held E becomes C, one undo step', !!ckE2Now && ckE2Now.note.pitch === 72 && TC.history.undoStack.length === ckUndo2 + 1);
               ['chord', 'scale'].forEach((k) => { if (S.settings['check' + k[0].toUpperCase() + k.slice(1)]) TC.actions.toggleCheck(k); });
               while (TC.history.undoStack.length > undoCk) TC.actions.undo();
               S.trackId = S.doc.tracks[0].id;

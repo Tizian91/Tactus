@@ -209,6 +209,17 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    Grundton: /Bass), `SC.trackChords` (alle Stimmen einer Stelle, übergebundene schlagen nicht neu an; einmal bis zur Änderung oder bis zum
    nächsten Stück-Symbol). Gezeichnet über der Notenzeile (eigene Reihe, Platz darüber; über der ersten Notenzeile unter den Stück-Symbolen),
    kleiner und kursiv. Noch nicht: im MusicXML-Export (dort nur die Stück-Symbole), Klavier (beide Hände zusammen).
+21. **Gefundene Noten im Notenmenü korrigieren** (Wunsch 2026-12-23: Rechtsklick auf eine markierte Note → „Noten korrigieren ▸“ mit
+   einzelner Note, ganzem Akkord usw. – das erste Menü nicht überladen). Ersetzt den Eintrag „Auf den nächsten Akkordton“.
+   `A.fixScopes(id)`: Diese Note (auch eine andere Note ihrer Bindebogen-Kette) · Ganzer Akkord (`A.chordOf`, alle Töne auf dem Schlag) ·
+   Ausgewählte Noten · Dieser Takt · Diese Spur · Alle – nur Wahlen mit gefundenen Noten, die andere Noten treffen als eine darüber; rechts
+   die Art (Akkordton · Tonleiter · Lage). Nur eine Wahl: eine Zeile ohne Untermenü. Das Menü erscheint, wenn die Note, ihr Akkord oder die
+   Auswahl gefunden ist. `A.fixNotes(ids)`: alle Arten, Akkord → Tonleiter → Lage, jede neu gesucht (ein Akkordton wird nicht nochmal für die
+   Tonleiter verschoben), ein Undo-Schritt, Hinweis mit Anzahl. Klicktest.
+   **Offen (mit dem Nutzer zu entscheiden): Notenmenü allgemein verschlanken** – Vorschlag: Stärke (5 Stufen) → „Stärke: normal ▸“,
+   Anschlag (3) → „Anschlag: ↓ ▸“, ♯ / ♭ / anders schreiben / andere Hand → „Tonhöhe ▸“? Häufiges (Löschen, Liedtext, Bindebogen)
+   bleibt oben. Einwände: ein Schritt mehr auf dem Tablet (Untermenü klappt beim Tippen auf), aktueller Wert muss im Obereintrag sichtbar
+   bleiben, Gewohnheit.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

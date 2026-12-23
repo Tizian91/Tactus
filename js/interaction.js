@@ -1144,6 +1144,21 @@
     const ids = A().chordOf(n.id);
     return ids.length > 1 ? [{ label: tr('Select the chord ({n} notes on this beat)', { n: ids.length }), raw: true, action: () => A().selectChordOf(n.id, false) }, '-'] : [];
   };
+  /**
+   * Found by "Check notes" (this note, its chord or the selection): "Correct notes ▸" - this note, the whole chord, the
+   * selected notes, this bar, this track, all found (A.fixScopes: only choices that differ). On the right of each
+   * choice what it does (chord tone / scale / range). Only one choice: a row of its own, without a submenu.
+   */
+  const FIX_SCOPES = { note: 'This note', chord: 'The whole chord ({n})', selection: 'The selected notes ({n})', bar: 'This bar ({n})', track: 'This track ({n})', all: 'All notes found ({n})' };
+  const FIX_KINDS = { chord: 'chord tone', scale: 'scale', range: 'range' };
+  const fixItem = (n) => {
+    const scopes = A().fixScopes(n.id);
+    if (!scopes.some((s) => s.scope === 'note' || s.scope === 'chord' || s.scope === 'selection')) return [];
+    const row = (s) => ({ label: tr(FIX_SCOPES[s.scope], { n: s.ids.length }), raw: true, shortcut: '→ ' + s.kinds.map((k) => tr(FIX_KINDS[k])).join(' · '),
+      action: () => A().fixNotes(s.ids) });
+    if (scopes.length === 1) return [Object.assign(row(scopes[0]), { label: '◎ ' + tr('Correct') + ': ' + tr(FIX_SCOPES[scopes[0].scope], { n: scopes[0].ids.length }) }), '-'];
+    return [{ label: '◎ ' + tr('Correct notes'), submenu: scopes.map(row) }, '-'];
+  };
   function noteMenu(d, e) {
     if (d.hit.note.pitch !== undefined) return melodyMenu(d, e);
     const n = d.hit.note, a = TC.drums.byId(n.art);
@@ -1522,7 +1537,7 @@
     };
     const sp = P.noteSpell(n, TC.score.scaleAt(d.hit.track, d.hit.bar));
     const alt = P.enharmonics(n.pitch, sp.dia)[0];
-    const items = chordItem(n).concat([
+    const items = fixItem(n).concat(chordItem(n), [
       { label: '♯ ' + tr('a semitone higher'), action: choose(() => A().alterSelection(1)) },
       { label: '♭ ' + tr('a semitone lower'), action: choose(() => A().alterSelection(-1)) },
     ]);
@@ -1531,9 +1546,6 @@
     if (TC.score.isPiano(S.doc, d.hit.track)) {
       items.push({ label: (d.hit.track.lh ? '↑ ' : '↓ ') + tr(d.hit.track.lh ? 'Into the right hand' : 'Into the left hand'), action: choose(() => A().toOtherHand()) });
     }
-    // found by "Check notes" (does not fit the chord): to the nearest chord tone
-    const found = A().checking() && A().checked().byNote.get(n.id);
-    if (found && found.includes('chord')) items.push({ label: '◎ ' + tr('To the nearest chord tone'), action: choose(() => A().noteToChord(n.id)) });
     // a tie to the next note, when it is the same tone and starts where this one ends (also in the next bar) - or after
     // a rest: this note then fills it
     const next = TC.score.chordTies(S.doc, d.hit.track, d.hit.bar, d.hit.voice, d.hit.ev); // (a chord: all its tones the next one has)

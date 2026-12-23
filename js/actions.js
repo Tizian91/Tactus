@@ -2565,7 +2565,7 @@
     TC.commit();
   };
   A.editMarker = function (i = curBar()) {
-    const v = prompt(tr('Text above bar {n} (e.g. Verse, Chorus) – empty: remove', { n: i + 1 }), S.doc.bars[i].marker || '');
+    const v = prompt(tr('Part / text above bar {n} (e.g. Verse, Chorus) – empty: remove', { n: i + 1 }), S.doc.bars[i].marker || '');
     if (v !== null) A.setMarker(v, i);
   };
 
@@ -2585,7 +2585,7 @@
   A.sectionMenu = function (el) {
     if (TC.menu.isOpen()) return TC.menu.close();
     const items = sectionItems();
-    if (!items.length) return TC.ui.hint(tr('No parts yet: right-click a bar → "Text above the bar…" (e.g. Verse, Chorus)'));
+    if (!items.length) return TC.ui.hint(tr('No parts yet: right-click a bar → "Part / text above the bar…" (e.g. Verse, Chorus)'));
     const b = el && el.getBoundingClientRect ? el : document.getElementById(performing() ? 'perform-bar' : 'section-btn');
     const r = b ? b.getBoundingClientRect() : { left: 20, bottom: 40 };
     TC.menu.open(items, r.left, r.bottom + 2);
@@ -3226,7 +3226,7 @@
       TC.score.repeatAround(S.doc, i) ? { label: tr('Write this repeat out (bars {a}–{b}, {n}×)', (() => { const r = TC.score.repeatAround(S.doc, i); return { a: r.from + 1, b: r.to + 1, n: r.times }; })()), action: () => A.unfoldSection(i) } : null,
       '-',
       { label: TC.tr('Tempo from here…') + (i > 0 && h.tempo ? ` (${h.tempo})` : ''), action: () => A.editBarTempo(i) },
-      { label: 'Text above the bar…', action: () => A.editMarker(i) },
+      { label: 'Part / text above the bar…', action: () => A.editMarker(i) },
       chordRow(i),
       { label: 'Line / page break', checked: anyBreak, submenu: breaks },
       '-',

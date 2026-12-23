@@ -241,6 +241,8 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    Jetzt wird die Textreihe pro Zeile gesammelt (`texts`) und zuletzt gezeichnet, nach oben geschoben über Akkordzeile, Klammern 1. / 2.
    (`voltaRow`) und höchste Noten (`s.textY`, `<g class="text-row">`). Offen: Seitenansicht rechnet den Platz über der Zeile
    (`s.above`) noch ohne hohe Noten – sehr hohe Noten können dort an die Zeile darüber stoßen. Klicktest.
+26. **„Teil / Text“ statt „Text“** (Wunsch 2026-12-23: wo legt man Abschnitte an?). Taktmenü „Teil / Text über dem Takt …“, Panel-Feld
+   „Teil / Text“, die Abfrage und der Hinweis bei „Teile ▾“ ohne Teile heißen so; nur die Beschriftung, das Verhalten bleibt.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

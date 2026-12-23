@@ -252,8 +252,9 @@
         if (!track.ksw) return;
         const ch = melodyCh(track);
         TC.ksw.events(doc, track, starts, (o, k) => o.t + sw(k), t0, null).forEach((x) => {
-          const on = Math.max(0, Math.round(x.at - KS_TICKS));
-          noteEv[ti].push({ t: on, order: 0, bytes: [0x90 | ch, x.key, 100] }, { t: Math.max(on + 1, Math.round(x.at + (x.hold || NOTE_LEN) - KS_TICKS - 1)), order: 1, bytes: [0x80 | ch, x.key, 0] });
+          // (a slide right on its note - before it at the same tick, order 0; Iron slides the tone sounding when it comes)
+          const lead = x.once ? 0 : KS_TICKS, on = Math.max(0, Math.round(x.at - lead));
+          noteEv[ti].push({ t: on, order: 0, bytes: [0x90 | ch, x.key, 100] }, { t: Math.max(on + 1, Math.round(x.at + (x.hold || NOTE_LEN) - lead - 1)), order: 1, bytes: [0x80 | ch, x.key, 0] });
         });
         // dynamics through a controller (profile.dyn - Iconica: the modulation wheel), before the notes at its place
         if (track.ksw.dyn) TC.ksw.dynCC(doc, track, starts, (o, k) => o.t + sw(k)).forEach((x) => {

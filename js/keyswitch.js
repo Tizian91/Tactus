@@ -357,7 +357,9 @@
           const n = notes().find((x) => x.at >= at - 1e-6), next = n && notes().find((x) => x.at > n.at + 1e-6);
           // (span 'note': only over the note here - Rowdy's pre-intro slides)
           const upTo = k.span === 'note' ? n : next || n;
-          out.push({ at, key: k.midi, hold: upTo ? Math.max(0, upTo.end - at) : 0 });
+          // (once: on the note itself, no lead - Iron slides the tone sounding when the key comes: 20 ms early it slid
+          // the end of the note before, Rückmeldung 2026-12-23)
+          out.push({ at, key: k.midi, hold: upTo ? Math.max(0, upTo.end - at) : 0, once: true });
         } else out.push({ at, key: k.midi, hold: 0 });
       }
     }

@@ -265,6 +265,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    bei 80 … 120 gehen die Ghosts verloren). Spur → Klang → Stärke: Ghost · **Normal** · Akzent – leise und kräftig jeweils in der Mitte
    dazwischen (`velRange.mid`, `TC.velMid`, `TC.levelVel`; ohne Normal wie bisher gleichmäßig). Live, Tactus-Klänge, MIDI-Export.
    Ein Ende über Normal hinaus nimmt Normal mit. Handbuch, Tests (test_playback.js), Klicktest.
+31. **Iron 2: Slides ohne Vorlauf** (Rückmeldung 2026-12-23, Takt 26: „sl.“ auf der 1 gleitet nicht; in Cubase nur, wenn der Slide-Key
+   genau auf dem Taktanfang liegt – mit Vorlauf gleitet schon die Note davor). Slides (`once`, `KS.events` → `once: true`) kommen live
+   1 ms vor ihrer Note (`T.SLIDE_LEAD`: nach dem Loslassen der Note davor, 5 ms vorher), im Export auf demselben Tick vor der Note; die
+   Spielweisen weiter 20 ms / 12 Ticks vorher. Handbuch, Tests (test_keyswitch.js). **Beim Nutzer prüfen:** gleitet Takt 26 jetzt live?
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

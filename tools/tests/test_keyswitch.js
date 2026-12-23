@@ -39,7 +39,7 @@ module.exports = function (T) {
   const L0 = TC.timeline.LEAD;
   const muted = hits.find((h) => h.ks === 54), open = hits.find((h) => h.ks === 58), slide = hits.find((h) => h.ks === 38);
   T.eq('muted (F#2) held from bar 1 to bar 2 beat 3, just before', [Math.round((muted.t - L0) * 1000), Math.round(muted.dur * 100) / 100], [-20, 3]);
-  T.eq('let ring then, to the end; the slide at the same place - held over the next note too (to the end of bar 3, beat 2)', [Math.round((open.t - L0) * 100) / 100, Math.round(open.dur * 100) / 100, Math.round((slide.t - L0) * 100) / 100, Math.round(slide.dur * 100) / 100], [2.98, 3, 2.98, 2]);
+  T.eq('let ring then, to the end; the slide on its note (no lead: Iron slides the tone sounding when the key comes) - held over the next note too (to the end of bar 3, beat 2)', [Math.round((open.t - L0) * 100) / 100, Math.round(open.dur * 100) / 100, Math.round((slide.t - L0) * 1000) / 1000, Math.round(slide.dur * 100) / 100], [2.98, 3, 2.999, 2]);
   T.eq('Iron 2: open is called let ring', [keyOf('open').short, KS.clean(Object.assign(KS.fromTemplate('ujam-iron2'), { v: 1, keys: [{ id: 'open', name: 'Open', short: 'open', note: 'A#2', kind: 'art' }], init: ['trigOn'] })).keys.find((k) => k.id === 'open').short], ['let ring', 'let ring']);
   T.eq('let ring (and legato off) not written - the usual way, it only ends the line of P.M. / legato; P.M. and ord. stay', [KS.markText(KS.keyOf(g, 'open')), KS.markText(KS.keyOf(g, 'muted')), KS.markText(KS.catKey('legOff', 'C#0')), KS.markText(KS.catKey('legOn', 'F#0')), KS.markText(KS.catKey('sus', 'C0'))], ['', 'P.M.', '', 'legato', 'ord.']);
   T.eq('trigger mode on (D#1 = 39) at the start, before everything', hits.filter((h) => h.ks === 39).map((h) => Math.round((h.t - L0) * 1000)), [-20]);
@@ -64,6 +64,9 @@ module.exports = function (T) {
   // ---- MIDI export: notes an octave up, the keyswitches with their holds
   const m = TC.midi.read(TC.midi.build(doc, null, { tracks: [g] }).bytes);
   T.eq('MIDI: the notes two octaves up (C3 48 → 72, E3 52 → 76, the low E 40 → 64 - its E3), none on a keyswitch (40, 52); the keys as they are (F#2 54, A#2 58, D1 38, B1 47, D#1 39)', [[64, 72, 76].every((p) => m.notes.some((n) => n.note === p)), m.notes.some((n) => n.note === 40 || n.note === 52), [54, 58, 38, 47, 39].every((k) => m.notes.some((n) => n.note === k))], [true, false, true]);
+  // the slide (D1 = 38) right on its note (bar 2, beat 3: tick 3840 + 1920), the way of playing (let ring A#2 = 58) before it
+  const slideOn = m.notes.find((n) => n.note === 38), openOn = m.notes.find((n) => n.note === 58);
+  T.eq('MIDI: the slide on its note (no lead), let ring 12 ticks before', [slideOn && slideOn.t, openOn && openOn.t], [5760, 5748]);
   const mutedOn = m.notes.find((n) => n.note === 54);
   T.eq('MIDI: muted just before bar 1', mutedOn.t, 0);
   void sev;

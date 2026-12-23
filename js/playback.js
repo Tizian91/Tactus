@@ -75,6 +75,12 @@
   T.STRUM = 0.012;
   /** A keyswitch goes this much (seconds) before the notes it is for. */
   T.KS_LEAD = 0.02;
+  /**
+   * A slide's key (kind 'once') goes only this much before its note: Iron slides the tone sounding when the key comes -
+   * 20 ms early it slid the note before (Rückmeldung 2026-12-23); 1 ms: after the note before has ended (its release
+   * 5 ms before, js/midiout.js), still before its own note.
+   */
+  T.SLIDE_LEAD = 0.001;
   /** A controller value of the dynamics (profile.dyn) goes this much (seconds) before the notes at its place. */
   T.CC_LEAD = 0.01;
   T.strum = function (ev, n) {
@@ -208,7 +214,7 @@
       for (const track of doc.tracks) {
         if (!track.ksw || !T.audible(doc, track) || !order.length) continue;
         TC.ksw.events(doc, track, order, (o, k) => o.t0 + st(k) * o.spt, t, TC.ksw.artBefore(track, from))
-          .forEach((e) => hits.push({ t: e.at - T.KS_LEAD, ks: e.key, dur: e.hold || 0.05, trk: track }));
+          .forEach((e) => hits.push({ t: e.at - (e.once ? T.SLIDE_LEAD : T.KS_LEAD), ks: e.key, dur: (e.hold || 0.05) + (e.once ? T.SLIDE_LEAD : 0), trk: track }));
       }
       // dynamics through a controller (profile.dyn - Iconica: the modulation wheel), a little before the notes
       for (const track of doc.tracks) {

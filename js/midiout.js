@@ -141,13 +141,41 @@
   /** Lead in seconds: the receiving program's own delay (audio buffer), set in the panel (0 … 500 ms). */
   MO.lead = () => TC.clamp(Number(S.settings.midiLead) || 0, 0, 500) / 1000;
 
+  /**
+   * The moment (performance.now() time) a message for audio time `when` goes out - in time with Tactus' own sound
+   * (metronome, cursor): its output delay, minus the lead that makes up for the delay of the VST.
+   * One clock for a whole run (Rückmeldung 2026-12-23: notes swallowed live, not from the MIDI export): worked out anew
+   * for each message, the audio clock (on Windows it moves in steps of ~10 ms) and its reported output delay (it
+   * wanders) shifted a keyswitch and its note - handed over in two scheduler beats, 20 ms apart - against each other,
+   * until the note could come before its keyswitch. Now the offset between the two clocks is taken once and only
+   * followed slowly (a jump of more than 40 ms: taken anew - the audio device changed); and on each output nothing
+   * starts before what was handed over before it (a keyswitch before its note, as played). Releases are not held to it.
+   */
+  let clock = null;
+  const lastOn = new Map(); // output -> the latest start handed over
+  MO.resetClock = () => { clock = null; lastOn.clear(); };
+  function timeAt(o, when, ctx, release) {
+    const now = performance.now();
+    if (!ctx) return now;
+    const off = now - ctx.currentTime * 1000, lat = TC.audio.outputDelay() * 1000;
+    if (!clock || Math.abs(off - clock.off) > 40 || Math.abs(lat - clock.lat) > 40) clock = { off, lat };
+    else {
+      clock.off += (off - clock.off) * 0.02;
+      clock.lat += (lat - clock.lat) * 0.02;
+    }
+    let at = Math.max(now, clock.off + when * 1000 + clock.lat - MO.lead() * 1000);
+    if (o && !release) {
+      at = Math.max(at, lastOn.get(o) || 0);
+      lastOn.set(o, at);
+    }
+    return at;
+  }
+  MO.timeAt = timeAt; // (the tests)
+
   MO.hit = function (art, when, vel, ctx, track) {
     const o = portOf(track), k = key(art, track);
     if (!o || !k) return;
-    // in time with Tactus' own sound (metronome, cursor): its output delay, minus the lead that
-    // makes up for the delay of the drum VST
-    const lat = ctx ? TC.audio.outputDelay() : 0;
-    const at = performance.now() + Math.max(0, (ctx ? when - ctx.currentTime : 0) + lat - MO.lead()) * 1000;
+    const at = timeAt(o, when, ctx);
     // the strength as written (and its dynamics) - the track's fader only as the channel volume CC 7
     const v = Math.max(1, Math.min(127, Math.round(vel * 127)));
     volume(o, k.ch, track, at, true);
@@ -169,8 +197,7 @@
     // range an octave up (not onto a keyswitch) - not its keyswitches (raw)
     if (!raw && track && track.ksw && TC.ksw) pitch = TC.ksw.sendPitch(track, pitch);
     const ch = track && Number.isInteger(track.midiCh) ? track.midiCh : track ? track.channel || 0 : 0;
-    const lat = ctx ? TC.audio.outputDelay() : 0;
-    const at = performance.now() + Math.max(0, (ctx ? when - ctx.currentTime : 0) + lat - MO.lead()) * 1000;
+    const at = timeAt(o, when, ctx);
     const v = Math.max(1, Math.min(127, Math.round(vel * 127)));
     if (!programSent.has(o)) programSent.set(o, new Map());
     const prog = track ? track.program || 0 : 0;
@@ -191,8 +218,7 @@
     const o = portOf(track);
     if (!o) return;
     const ch = Number.isInteger(track.midiCh) ? track.midiCh : track.channel || 0;
-    const lat = ctx ? TC.audio.outputDelay() : 0;
-    const at = performance.now() + Math.max(0, (ctx ? when - ctx.currentTime : 0) + lat - MO.lead()) * 1000;
+    const at = timeAt(o, when, ctx);
     send(o, TC.ksw.dynMsg(ctl, ch, val), at); // (a controller, or pitch bend)
   };
   /**

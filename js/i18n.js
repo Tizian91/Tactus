@@ -333,6 +333,7 @@
     'Melody track added - tap a line: the tone of the scale there': 'Melodie-Spur hinzugefügt – Tippen auf eine Linie: der Ton der Tonleiter dort',
     'Piano': 'Klavier',
     'The MIDI output "{name}" takes no notes ({err}). Close the browser completely (all windows) and open it again - a new loopMIDI port is only seen then.': 'Der MIDI-Ausgang „{name}“ nimmt keine Noten an ({err}). Den Browser ganz schließen (alle Fenster) und neu öffnen – einen neuen loopMIDI-Port sieht er erst dann.',
+    'MIDI: the browser hung while playing - {late} notes went out late, {dropped} were left out. Fewer other programs, "Follow" off or the window in front help.': 'MIDI: Der Browser hing beim Abspielen – {late} Noten gingen verspätet raus, {dropped} fielen weg. Weniger andere Programme, „Folgen“ aus oder das Fenster im Vordergrund helfen.',
     'left hand': 'linke Hand',
     'Write into this track (two staves: tap the lower one for the left hand)': 'In diese Spur schreiben (zwei Notenzeilen: in die untere tippen für die linke Hand)',
     'Two staves: right hand (treble clef), left hand (bass clef)': 'Zwei Notenzeilen: rechte Hand (Violinschlüssel), linke Hand (Bassschlüssel)',

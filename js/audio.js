@@ -460,6 +460,7 @@
 
   const P = (TC.player = { playing: false });
   const AHEAD = 0.15;
+  let lateRun = { late: 0, dropped: 0 }; // this run: strokes handed over late (MIDI) / left out (js/audio.js schedule)
   let shownN = 0, tl = null, idx = 0, t0 = 0, timer = 0, raf = 0, rev = -1, tempo = 0, range = null, loopLen = 0, lap = 0, until = -1, bus = null, cbus = null;
   // the backing track (js/backing.js): the pieces of the recording this run plays (timeline.backingSegments), its output
   // (straight out - not under the master volume, not pressed by the drums' compressor) and the sources handed over
@@ -559,7 +560,16 @@
       const at = h.t + lap * loopLen;
       if (at > horizon) break;
       const when = t0 + at;
-      if (when >= ctx.currentTime - 0.01) {
+      // the browser hung (redrawing, another program busy): a stroke whose time is past - Tactus' own sound: left out
+      // after 10 ms (it would only clatter); through MIDI it still goes, up to 0.3 s late (Rückmeldung 2026-12-23: notes
+      // swallowed live) - counted, and said when the run stops
+      const viaMidi = !!(h.trk && TC.midiOut && TC.midiOut.trackActive(h.trk)) || (h.chord && !!chordOut);
+      const late = ctx.currentTime - when;
+      if (late > 0.01) {
+        if (viaMidi && late <= 0.3) lateRun.late++;
+        else lateRun.dropped++;
+      }
+      if (late <= (viaMidi ? 0.3 : 0.01)) {
         if (h.click) { if (h.t < tl.start || S.settings.metronome) AU.click(when, h.click, h.vel, cbus); } // (the click switched on / off while playing: heard at once; the count-in always)
         else if (h.ks !== undefined) { if (TC.midiOut && TC.midiOut.trackActive(h.trk)) TC.midiOut.note(h.ks, when, h.dur, 0.8, ctx, h.trk, true); } // (a keyswitch: MIDI only)
         else if (h.cc !== undefined) { if (TC.midiOut && TC.midiOut.trackActive(h.trk)) TC.midiOut.cc(h.cc, h.val, when, ctx, h.trk); } // (dynamics as a controller: MIDI only)
@@ -714,6 +724,8 @@
     secHeld = false;
     aim = null;
     t0 = ctx.currentTime + 0.05 + (TC.midiOut && TC.midiOut.anyActive(S.doc) ? TC.midiOut.lead() : 0); // room for the MIDI lead
+    lateRun = { late: 0, dropped: 0 };
+    if (TC.midiOut && TC.midiOut.resetClock) TC.midiOut.resetClock(); // (one clock for the run: js/midiout.js)
     bus = ctx.createGain(); // this run's own output: stop() fades it without touching the next run
     bus.connect(master);
     cbus = AU.clickBus(); // (the clicks: their own output, not under the volume slider)
@@ -754,6 +766,10 @@
     P.playing = false;
     tick(false);
     if (TC.midiOut) TC.midiOut.stop();
+    // the browser hung while playing through MIDI: say so (a hint for "notes swallowed")
+    if (!quiet && (lateRun.late || lateRun.dropped) && TC.midiOut && TC.midiOut.anyActive(S.doc)) {
+      TC.ui.hint(TC.tr('MIDI: the browser hung while playing - {late} notes went out late, {dropped} were left out. Fewer other programs, "Follow" off or the window in front help.', lateRun));
+    }
     stopBacking();
     cancelAnimationFrame(raf);
     TC.render.drawCursor(null);
@@ -788,6 +804,8 @@
   P.backingPieces = () => ({ segs, sources: bkSrc.length });
   /** The bars being played [first, last] (for the tests). */
   P.range = () => range;
+  /** This run: strokes handed over late through MIDI / left out (for the tests). */
+  P.lateRun = () => lateRun;
 
   /** Start again at the bar that is playing now (after a tempo or loop change). */
   P.restartHere = function () {

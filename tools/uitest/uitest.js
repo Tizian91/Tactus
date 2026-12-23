@@ -1017,6 +1017,19 @@ setTimeout(() => {
             ok('MIDI output: the fader of a drum track (64) - CC 7 64 on channel 10, the strength as written (91) ' + JSON.stringify(sent),
               cc7d.length === 1 && cc7d[0].join() === [0xb9, 7, 64].join() && notesD.length === 1 && notesD[0][2] === Math.round(0.72 * 127));
             dr.volume = 100;
+            {
+              // one clock for a run (notes swallowed live): the audio clock moving in a step of 12 ms between a keyswitch and
+              // its note (two scheduler beats) - they stay 20 ms apart (worked out anew each time: 8 ms); and nothing starts
+              // before what was handed over before it on that output
+              TC.midiOut.resetClock();
+              const p0 = performance.now(), c0 = 10;
+              const ctxAt = (skew) => ({ currentTime: c0 + (performance.now() - p0) / 1000 - skew });
+              const aKs = TC.midiOut.timeAt(port, c0 + 0.5, ctxAt(0)), aNote = TC.midiOut.timeAt(port, c0 + 0.52, ctxAt(0.012));
+              const aEarly = TC.midiOut.timeAt(port, c0 + 0.3, ctxAt(0));
+              ok('MIDI clock: a keyswitch and its note 20 ms apart, though the audio clock stepped 12 ms between them (' + (aNote - aKs).toFixed(1) + ' ms); nothing earlier after them',
+                Math.abs(aNote - aKs - 20) < 1.5 && aEarly >= aNote && typeof TC.player.lateRun === 'function');
+              TC.midiOut.resetClock();
+            }
             TC.actions.setMidiLead(200);
             ok('MIDI output: lead 200 ms set in the panel', TC.midiOut.lead() === 0.2 && document.querySelector('input[data-midilead]').value === '200');
             // two outputs: a melody track on its own (Test Port 2), the drums on theirs, a track without one: Tactus' sounds

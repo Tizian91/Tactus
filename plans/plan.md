@@ -248,6 +248,14 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    live (`MO.hit` → `volume(…, noPan)`) und im MIDI-Export (`drumVol`: CC 7 je Kanal der Spur) nur noch Kanal-Lautstärke CC 7, wie bei
    Melodie-Spuren; die Velocity kommt nur aus Stärke (Ghost … Akzent) und Dynamik. Tactus' eigene Klänge: der Regler wirkt weiter als Lautstärke.
    Ein Drum-VST, das CC 7 überhört, wird in der DAW / im VST eingepegelt. Tests (test_dynamics.js), Klicktest.
+28. **Live über MIDI verschluckte Noten** (Rückmeldung 2026-12-23: aus dem MIDI-Export in Cubase sauber, live aus Tactus nicht immer –
+   Vermutung des Nutzers: Keyswitch kommt nach der Note). Zwei Ursachen gefunden: (1) jede Nachricht rechnete Audio-Uhr → MIDI-Zeit neu
+   (Windows: Audio-Uhr in ~10-ms-Stufen, gemeldete Ausgabeverzögerung wandert); Keyswitch und Note gehen in zwei Planungsschritten
+   (25 ms) raus, ihre 20 ms Vorsprung konnten schrumpfen oder sich umdrehen. Jetzt `MO.timeAt`: eine Uhr pro Wiedergabe (Versatz und
+   Verzögerung einmal genommen, langsam nachgeführt, Sprung > 40 ms: neu), pro Ausgang startet nichts vor dem zuvor Übergebenen.
+   (2) `schedule` ließ alles weg, was > 10 ms zu spät war (Browser hängt beim Neuzeichnen); über MIDI jetzt bis 0,3 s verspätet
+   gesendet, gezählt (`P.lateRun`), beim Stopp ein Hinweis. **Beim Nutzer prüfen:** sind die verschluckten Noten weg? Kommt der
+   Hinweis? Falls weiter: Keyswitch-Vorlauf (`KS_LEAD` 20 ms) einstellbar machen, oder Cubase-Puffer prüfen. Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

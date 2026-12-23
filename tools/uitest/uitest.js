@@ -1852,6 +1852,31 @@ setTimeout(() => {
               ok('tablature: the note panel offers the strings that can play it (5, 6)', !!s4 && !document.querySelector('[data-action="setNoteStr"][data-value="4"]'));
               if (s4) s4.click();
               ok('tablature: on string 6 its fret is 8', hit && hit.note.str === 6 && TC.tab.fingering(S.doc.tracks[0]).get(hit.note.id).fret === 8);
+              // the note menu (held): "String: 6 ▸" - Auto, the strings that can play it with their frets; Auto chosen there
+              const LH = TC.render.layout, zh = LH.staves[0], head = hit && LH.heads.find((h) => h.id === hit.note.id);
+              if (!head || !zh) { ok('tablature: the head of the C3 is drawn', false); return done(); }
+              const v = S.doc.view, rr = vp.getBoundingClientRect();
+              const hx = rr.left + v.x + head.x * v.zoom, hy = rr.top + v.y + (zh.dy + head.y) * v.zoom;
+              const realOpen = TC.menu.open;
+              let strItem = null;
+              TC.menu.open = (items) => { strItem = items.find((it) => it && it !== '-' && /^(Saite|String): /.test(it.label)); };
+              const pe = (type) => new PointerEvent(type, { clientX: hx, clientY: hy, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 14, pointerType: 'mouse' });
+              vp.dispatchEvent(pe('pointermove'));
+              vp.dispatchEvent(pe('pointerdown'));
+              setTimeout(() => {
+                try {
+                  vp.dispatchEvent(pe('pointerup'));
+                  TC.menu.open = realOpen;
+                  const subs = strItem ? strItem.submenu.filter((x) => x && x !== '-') : [];
+                  ok('tablature: the note menu has "String: 6 ▸" - Auto, string 5 (fret 3), string 6 (fret 8; ✓): ' + (strItem ? strItem.label + ' ▸ ' + subs.map((x) => (x.checked ? '✓' : '') + x.label).join(' | ') : '-'),
+                    !!strItem && /: 6$/.test(strItem.label) && subs.length === 3 && /(Bund|fret) 3/.test(subs[1].label) && /(Bund|fret) 8/.test(subs[2].label) && subs[2].checked && !subs[0].checked);
+                  if (subs[0]) subs[0].action();
+                  const now = TC.score.findNote(S.doc, hit.note.id);
+                  ok('tablature: "Auto" from the menu - the string chosen by Tactus again (5, fret 3)', !!now && !now.note.str && TC.tab.fingering(S.doc.tracks[0]).get(hit.note.id).str === 5);
+                } catch (err) { ok('tablature menu: ' + err.message, false); }
+                done();
+              }, 500);
+              return;
             } catch (err) { ok('tablature: ' + err.message, false); }
             done();
           };

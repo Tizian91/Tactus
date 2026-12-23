@@ -1171,6 +1171,24 @@
       }),
     })) };
   };
+  /**
+   * A guitar / bass with its tablature shown: "String: 6 ▸" (the string it is played on; "· Auto": Tactus chose it) - Auto,
+   * then each string that can play the tone with its fret (as the note panel). None can play it: no row.
+   */
+  const stringItem = (hit, choose) => {
+    const TB = TC.tab, t = hit.track;
+    if (!TB || !TB.shown(t) || hit.note.pitch === undefined) return null;
+    const open = TB.strings(t), max = TB.frets(t), names = TB.names(t), own = TB.cleanStr(hit.note.str);
+    const fr = TB.fingering(t).get(hit.note.id) || {};
+    const can = open.map((_, k) => k + 1).filter((s) => TB.fretOn(open, s, hit.note.pitch, max) !== null);
+    if (!can.length) return null;
+    return { label: tr('String') + ': ' + (fr.str || '–') + (own ? '' : ' · ' + tr('Auto')), raw: true, submenu: [
+      { label: tr('Auto'), raw: true, checked: !own, action: choose(() => A().setNoteStr(0)) },
+      '-',
+      ...can.map((s) => ({ label: tr('String {s} ({name}), fret {f}', { s, name: names[s - 1], f: TB.fretOn(open, s, hit.note.pitch, max) }), raw: true,
+        checked: own === s, action: choose(() => A().setNoteStr(s)) })),
+    ] };
+  };
   /** No separator first, last or twice in a row. */
   const tidy = (items) => items.filter(Boolean).filter((it, k, a) => it !== '-' || (k > 0 && k < a.length - 1 && a[k + 1] !== '-'));
   function noteMenu(d, e) {
@@ -1581,7 +1599,7 @@
       { label: '♭ ' + tr('a semitone lower'), action: choose(() => A().alterSelection(-1)) },
       alt && { label: tr('Write as {name}', { name: P.name(((alt.dia % 7) + 7) % 7, alt.a, de()) }), action: choose(() => A().respell()) },
     ] });
-    items.push(strengthItem(n, ids, choose));
+    items.push(stringItem(d.hit, choose), strengthItem(n, ids, choose));
     // a stroke (strummed chord): down / up / none - for the whole chord (a single tone: only to take one away)
     const sk = (d.hit.ev.notes.find((x) => x.stroke) || {}).stroke || '';
     if (d.hit.ev.notes.length > 1 || sk) {

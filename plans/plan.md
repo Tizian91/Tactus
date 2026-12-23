@@ -228,7 +228,7 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    - Taktmenü: Taktart: 4/4 ▸ (Ab hier / Nur dieser Takt / … Noten rücken nach – je mit den Taktarten), Umbruch ▸ (✓ wenn einer gesetzt),
      Takt einfügen ▸ (davor / danach); Kopieren, Einfügen, Verdoppeln, Abspielen flach (Tastenkürzel). ~25 → 15 Zeilen.
    - Begriffe: die Stärke heißt jetzt überall „Stärke“ (vorher teils „Anschlag“), „Anschlag“ nur noch für ↓ / ↑ (und Velocity beim
-     MIDI-Import). Handbuch, Klicktests. Noch offen (gefragt, nicht entschieden): „Saite: 6 ▸“ im Menü einer Gitarren-Note mit Tabulatur.
+     MIDI-Import). Handbuch, Klicktests. „Saite: 6 ▸“ (· Auto, wenn Tactus wählt) im Menü einer Gitarren- / Bass-Note mit Tabulatur, nach Tonhöhe: Auto, dann jede Saite, die den Ton spielen kann, mit Bund (`stringItem`, `A.setNoteStr`).
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

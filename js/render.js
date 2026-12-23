@@ -834,6 +834,10 @@
     // … and of each staff of each line, in its own staff coordinates (drawn at translate(0, dy))
     const staffOut = L.systems.map(() => L.staves.map(() => []));
     const OS = (b, z) => staffOut[b.sys][z.k];
+    // … and the row of texts above each line (tempo, text above the bar, 𝄋 / ⊕, scale, D.S. / Fine): drawn last, moved
+    // up where the chord symbols or the ending brackets of that line stand higher (Rückmeldung 2026-12-23: they overlapped)
+    const texts = L.systems.map(() => []);
+    const T = (b) => texts[b.sys];
     const top = -3.5 * SP, bottom = 7.5 * SP;
     const cur = TC.curTrack(), many = L.staves.length > 1;
 
@@ -878,8 +882,8 @@
     // swing / shuffle next to the tempo ("Shuffle", "Swing (16ths)")
     const swingText = (meta.swing || 50) !== 50 ? TC.tr(RD.swingName(meta.swing)) + (meta.swingUnit === 16 ? ' ' + TC.tr('(16ths)') : '') : '';
     const swingW = swingText ? swingText.length * 7.2 + 1.2 * SP : 0;
-    if (swingText) lines[0].push(`<text class="tempo swing" x="${f(s0.ox + 0.4 * SP + TEMPO_W)}" y="${f(TEXT_Y)}">${esc(swingText)}</text>`);
-    lines[0].push(`<text class="tempo" x="${f(s0.ox + 0.4 * SP)}" y="${f(TEXT_Y)}"><tspan class="mus-sm"></tspan> = ${esc(meta.tempo)}</text>`);
+    if (swingText) texts[0].push(`<text class="tempo swing" x="${f(s0.ox + 0.4 * SP + TEMPO_W)}" y="${f(TEXT_Y)}">${esc(swingText)}</text>`);
+    texts[0].push(`<text class="tempo" x="${f(s0.ox + 0.4 * SP)}" y="${f(TEXT_Y)}"><tspan class="mus-sm"></tspan> = ${esc(meta.tempo)}</text>`);
 
     // selected bar, selected instrument's line
     const R = !plain && TC.barRange();
@@ -1068,12 +1072,12 @@
         const nx = page && lineStart ? s.ox + 0.3 * SP : b.x + 0.25 * SP;
         o.push(`<text class="barno" x="${f(nx)}" y="${f(-2.9 * SP)}">${i + 1}</text>`);
       }
-      if (b.tempo) o.push(`<text class="tempo" x="${f(b.x + 0.4 * SP)}" y="${f(TEXT_Y)}"><tspan class="mus-sm"></tspan> = ${esc(b.tempo)}</text>`);
+      if (b.tempo) T(b).push(`<text class="tempo" x="${f(b.x + 0.4 * SP)}" y="${f(TEXT_Y)}"><tspan class="mus-sm"></tspan> = ${esc(b.tempo)}</text>`);
       // text above the bar (Verse, Chorus …), in a box
       if (b.marker) {
         const x = b.x + 0.2 * SP + (i === 0 ? TEMPO_W + swingW : b.tempo ? TEMPO_W : 0);
         const w = markerW(b.marker);
-        o.push(`<g class="marker">${rect(x, TEXT_Y - 1.4 * SP, w, 1.95 * SP, 'marker-box')}` +
+        T(b).push(`<g class="marker">${rect(x, TEXT_Y - 1.4 * SP, w, 1.95 * SP, 'marker-box')}` +
           `<text class="marker-text" x="${f(x + 0.5 * SP)}" y="${f(TEXT_Y)}">${esc(b.marker)}</text></g>`);
       }
       // 𝄋 / ⊕ at the start of the bar (after tempo and text)
@@ -1082,25 +1086,25 @@
         const x = b.x + 0.2 * SP + gap + (i === 0 ? TEMPO_W + swingW : b.tempo ? TEMPO_W : 0) + (b.marker ? markerW(b.marker) + 0.6 * SP : 0);
         // 𝄋 / ⊕, doubled for Segno Segno / Double Coda
         const g = /^segno/.test(b.mark) ? '' : '', n = b.mark === 'segnoSegno' || b.mark === 'doubleCoda' ? 2 : 1;
-        o.push(`<text class="mus-sm jump-sign" x="${f(x)}" y="${f(TEXT_Y + 0.3 * SP)}"><title>${esc(TC.tr(RD.markName(b.mark)))}</title>${n > 1 ? g + `<tspan dx="${f(0.3 * SP)}">${g}</tspan>` : g}</text>`);
+        T(b).push(`<text class="mus-sm jump-sign" x="${f(x)}" y="${f(TEXT_Y + 0.3 * SP)}"><title>${esc(TC.tr(RD.markName(b.mark)))}</title>${n > 1 ? g + `<tspan dx="${f(0.3 * SP)}">${g}</tspan>` : g}</text>`);
       }
       // the scale (bar 1, a change): after tempo, text and 𝄋 / ⊕
       if (b.scaleText) {
         const x = b.x + 0.2 * SP + (i === 0 ? TEMPO_W + swingW : b.tempo ? TEMPO_W : 0) + (b.marker ? markerW(b.marker) + 0.6 * SP : 0) +
           (b.mark ? (b.mark === 'segnoSegno' || b.mark === 'doubleCoda' ? 3.6 : 2.2) * SP : 0);
-        o.push(`<text class="scale-name" x="${f(x)}" y="${f(TEXT_Y)}">${esc(b.scaleText)}</text>`);
+        T(b).push(`<text class="scale-name" x="${f(x)}" y="${f(TEXT_Y)}">${esc(b.scaleText)}</text>`);
       }
       // at the end of the bar: D.C. / D.S. …, Fine, To Coda ⊕ (right-aligned, the jump rightmost)
       let ex = end - 0.3 * SP;
       if (b.jump) {
         const t = RD.jumpText(b.jump);
-        o.push(`<text class="jump-text" x="${f(ex)}" y="${f(TEXT_Y)}">${esc(t)}</text>`);
+        T(b).push(`<text class="jump-text" x="${f(ex)}" y="${f(TEXT_Y)}">${esc(t)}</text>`);
         ex -= jumpW(t) + 0.8 * SP;
       }
-      if (b.end === 'fine') o.push(`<text class="jump-text" x="${f(ex)}" y="${f(TEXT_Y)}">Fine</text>`);
+      if (b.end === 'fine') T(b).push(`<text class="jump-text" x="${f(ex)}" y="${f(TEXT_Y)}">Fine</text>`);
       if (b.end === 'toCoda' || b.end === 'toDoubleCoda') {
         const two = b.end === 'toDoubleCoda'; // To Coda ⊕⊕: on to the double coda
-        o.push(`<text class="mus-sm jump-sign end" x="${f(ex)}" y="${f(TEXT_Y + 0.3 * SP)}">${two ? '' : ''}</text>` +
+        T(b).push(`<text class="mus-sm jump-sign end" x="${f(ex)}" y="${f(TEXT_Y + 0.3 * SP)}">${two ? '' : ''}</text>` +
           `<text class="jump-text" x="${f(ex - (two ? 4.6 : 2.3) * SP)}" y="${f(TEXT_Y)}">To Coda</text>`);
       }
     });
@@ -1382,6 +1386,7 @@
 
     // endings (1. / 2.): a bracket over the bars of one ending, per line; open at the right after the last one
     const vkey = (b) => (b && b.volta ? b.volta.join(',') : '');
+    const voltaRow = new Map(); // system -> its ending brackets' line
     L.bars.forEach((b, i) => {
       if (!b.volta || (i > 0 && vkey(L.bars[i - 1]) === vkey(b) && L.bars[i - 1].sys === b.sys)) return;
       let j = i;
@@ -1399,10 +1404,25 @@
       // (chord symbols on this line: the bracket above them, its "1." clear of a chord at the bar start)
       const cy = chordRow.get(b.sys);
       const VY = Math.min(VOLTA_Y, top - 1.7 * SP, cy !== undefined ? cy - 2.6 * SP : Infinity);
+      voltaRow.set(b.sys, Math.min(voltaRow.has(b.sys) ? voltaRow.get(b.sys) : Infinity, VY));
       let d = `M${f(x1)},${f(VY + (startsHere ? hook : 0))} L${f(x1)},${f(VY)} L${f(x2)},${f(VY)}`;
       if (more || last.re) d += ` L${f(x2)},${f(VY + hook)}`;
       O(b).push(`<path class="volta" d="${d}"/>`);
       if (startsHere) O(b).push(`<text class="volta-text" x="${f(x1 + 0.4 * SP)}" y="${f(VY + 1.15 * SP)}">${b.volta.join('., ')}.</text>`);
+    });
+
+    // the row of texts of each line: above its chord symbols (their ink reaches ~1.5 spaces above the baseline), its
+    // ending brackets (the "1." hangs below the line) and its highest notes - else where it always is (TEXT_Y)
+    L.systems.forEach((s) => {
+      if (!texts[s.i].length) return;
+      let ty = TEXT_Y, high = 0;
+      for (let i = s.first; i <= s.last; i++) if (L.bars[i].hidden === undefined) high = Math.min(high, L.bars[i].top || 0);
+      const cy = chordRow.get(s.i), vy = voltaRow.get(s.i);
+      if (cy !== undefined) ty = Math.min(ty, cy - 2.3 * SP);
+      if (vy !== undefined) ty = Math.min(ty, vy - 0.9 * SP);
+      ty = Math.min(ty, high - 1.0 * SP);
+      s.textY = ty;
+      lines[s.i].push(ty === TEXT_Y ? texts[s.i].join('') : `<g class="text-row" transform="translate(0,${f(ty - TEXT_Y)})">${texts[s.i].join('')}</g>`);
     });
 
     // "+" after the last bar

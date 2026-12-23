@@ -1903,6 +1903,23 @@ setTimeout(() => {
                   if (subs[0]) subs[0].action();
                   const now = TC.score.findNote(S.doc, hit.note.id);
                   ok('tablature: "Auto" from the menu - the string chosen by Tactus again (5, fret 3)', !!now && !now.note.str && TC.tab.fingering(S.doc.tracks[0]).get(hit.note.id).str === 5);
+                  // text above the bar and chord symbols (Rückmeldung 2026-12-23: they overlapped): very high notes push the
+                  // chord row up - the text row goes above it; without them it stays where it always is
+                  const textVsChord = (pitch) => {
+                    const dd = TC.emptyScore(2), mt = TC.score.addTrack(dd, 'Hoch', null, 'pitched');
+                    dd.tracks.splice(0, 1);
+                    [0, 960, 1920, 2880].forEach((tk) => TC.score.place(dd, mt, 0, 0, tk, 960, TC.newPitchNote(pitch, null, {})));
+                    dd.bars[0].marker = 'Refrain';
+                    TC.score.setChord(dd, 0, 0, { name: 'C' });
+                    TC.storage.setDoc(TC.normalizeDoc(JSON.parse(JSON.stringify(dd))), 'Text.tactus.json');
+                    TC.refresh();
+                    const SPx = TC.render.SP, box = document.querySelector('#score .marker-box'), cs = document.querySelector('#score .chord-sym');
+                    const row = box && box.closest('.text-row'), dy = row ? Number(/translate\(0,(-?[\d.]+)\)/.exec(row.getAttribute('transform'))[1]) : 0;
+                    return box && cs ? { gap: Number(cs.getAttribute('y')) - 1.5 * SPx - (Number(box.getAttribute('y')) + Number(box.getAttribute('height')) + dy), moved: !!row } : null;
+                  };
+                  const hi = textVsChord(100), lo = textVsChord(72);
+                  ok('text above the bar: above the chord symbol over very high notes (moved up), in its place over normal ones: ' + JSON.stringify([hi, lo]),
+                    !!hi && hi.gap >= 0 && hi.moved && !!lo && lo.gap >= 0 && !lo.moved);
                 } catch (err) { ok('tablature menu: ' + err.message, false); }
                 done();
               }, 500);

@@ -236,6 +236,11 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    `A.fixBarScopes(i)`: dieser Takt / die ausgewählten Takte in der Spur, in die man schreibt (Klavier: beide Hände) · dieselben Takte in
    allen Spuren · diese Spur · alle – nur wenn in den Takten etwas gefunden ist, ganz oben. Gemeinsamer Baustein `A.fixMenuItem` (Noten-
    und Taktmenü, `fixCollector`). Klicktest.
+25. **Text über dem Takt und Akkordsymbole überlagerten sich** (Rückmeldung 2026-12-23). Ursache: die Textreihe (Tempo, Text, 𝄋 / ⊕,
+   Tonleiter, D.S. / Fine) stand fest auf `TEXT_Y`, die Akkordzeile wandert über hohen Noten (und über eigenen Spur-Akkorden) nach oben.
+   Jetzt wird die Textreihe pro Zeile gesammelt (`texts`) und zuletzt gezeichnet, nach oben geschoben über Akkordzeile, Klammern 1. / 2.
+   (`voltaRow`) und höchste Noten (`s.textY`, `<g class="text-row">`). Offen: Seitenansicht rechnet den Platz über der Zeile
+   (`s.above`) noch ohne hohe Noten – sehr hohe Noten können dort an die Zeile darüber stoßen. Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

@@ -783,9 +783,10 @@
     const own = TC.velRange(t), r = own || { lo: TC.STRENGTHS[0].vel, hi: TC.STRENGTHS[4].vel };
     const steps = [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, t)).join(' · ');
     return `<div class="row"><label>${tr('Strength')}</label><span class="vel-range">${tr('Ghost')} <input type="number" min="1" max="123" value="${r.lo}" data-velrange="lo" class="narrow"
-        title="${esc(tr('Velocity of a ghost note (the softest step)'))}"> ${tr('to')} ${tr('Accent')} <input type="number" min="5" max="127" value="${r.hi}" data-velrange="hi" class="narrow"
+        title="${esc(tr('Velocity of a ghost note (the softest step)'))}"> ${tr('Normal')} <input type="number" min="3" max="125" value="${Math.round(TC.levelVel(2, t))}" data-velrange="mid" class="narrow"
+        title="${esc(tr('Velocity of a normal stroke - soft and strong lie halfway to ghost and accent'))}"> ${tr('Accent')} <input type="number" min="5" max="127" value="${r.hi}" data-velrange="hi" class="narrow"
         title="${esc(tr('Velocity of an accent (the loudest step)'))}"></span>${own ? btn('resetTrackVel', undefined, '↺', false, tr('Back to Tactus\' own steps (28 · 70 · 91 · 110 · 127)'), 'icon') : ''}</div>
-      <p class="hint tight">${esc(steps)} <span class="muted">(${esc(tr('Ghost · soft · normal · strong · accent'))})</span>${own ? '' : ' · ' + esc(tr('Tactus\' own steps - set ghost and accent: the steps between spread evenly'))}</p>`;
+      <p class="hint tight">${esc(steps)} <span class="muted">(${esc(tr('Ghost · soft · normal · strong · accent'))})</span>${own ? '' : ' · ' + esc(tr('Tactus\' own steps - set ghost, normal and accent: soft and strong lie halfway between'))}</p>`;
   }
   function trackSoundRows(t) {
     const K = TC.kits, scoreP = K.current(S.doc);
@@ -1379,7 +1380,7 @@
       if (el.value === 'other') TC.actions.customTimeSig();
       else TC.actions.setTimeSig(el.value);
     } else if (el.matches('input[data-velrange]')) {
-      TC.actions.setTrackVel(el.dataset.velrange, el.value); // (the track's velocity range: ghost 'lo', accent 'hi')
+      TC.actions.setTrackVel(el.dataset.velrange, el.value); // (the track's velocity range: ghost 'lo', normal 'mid', accent 'hi')
     } else if (el.matches('input[data-midilead]')) {
       TC.actions.setMidiLead(el.value);
     } else if (el.matches('input[data-audiodelay]')) {

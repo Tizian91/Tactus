@@ -1474,6 +1474,13 @@ setTimeout(() => {
           const velHint = (document.querySelector('input[data-velrange="hi"]') || { closest: () => null }).closest('.row');
           const velTxt = velHint && velHint.nextElementSibling ? velHint.nextElementSibling.textContent : '';
           const velSet = JSON.stringify(gtr2.velRange);
+          // its normal stroke: 90 - soft / strong halfway (40 · 65 · 90 · 95 · 100); an accent set below it takes it along
+          const midOk = setNum('mid', 90);
+          TC.panel.update(true);
+          const midSteps = [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, gtr2)).join(' · ');
+          setNum('hi', 80);
+          TC.panel.update(true);
+          ok('velocity range: normal 90 → ' + midSteps + '; accent 80 → normal ' + gtr2.velRange.mid, midOk && midSteps === '40 · 65 · 90 · 95 · 100' && gtr2.velRange.hi === 80 && gtr2.velRange.mid === 78);
           const velReset = document.querySelector('[data-action="resetTrackVel"]');
           if (velReset) velReset.click();
           ok('velocity range in the panel: ghost 40, accent 100 → 40 · 55 · 70 · 85 · 100 (' + velTxt.slice(0, 40) + '); ↺ back to Tactus\' steps',

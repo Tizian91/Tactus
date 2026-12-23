@@ -59,5 +59,11 @@ module.exports = function (T) {
   T.eq('velocity: Tactus\' own steps without a range (accent a little louder than 127)', velsOf(), [28, 70, 91, 110, 146]);
   vt.velRange = { lo: 40, hi: 100 };
   T.eq('velocity: ghost 40 … accent 100 - 40 · 55 · 70 · 85 · 100', [velsOf(), [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, vt))], [[40, 55, 70, 85, 100], [40, 55, 70, 85, 100]]);
+  // its own normal stroke (Wunsch 2026-12-23, Superior Drummer): soft / strong halfway to the ends
+  vt.velRange = { lo: 30, hi: 120, mid: 95 };
+  T.eq('velocity: ghost 30, normal 95, accent 120 - 30 · 63 · 95 · 108 · 120 (played too); kept when loaded; a normal outside the ends: halfway',
+    [velsOf(), TC.normalizeDoc(JSON.parse(JSON.stringify(vd))).tracks[0].velRange, TC.levelVel(2, { velRange: { lo: 40, hi: 100, mid: 120 } })],
+    [[30, 63, 95, 108, 120], { lo: 30, hi: 120, mid: 95 }, 70]);
+  vt.velRange = { lo: 40, hi: 100 };
   T.eq('velocity range: kept when loaded, a broken one dropped', [TC.normalizeDoc(JSON.parse(JSON.stringify(vd))).tracks[0].velRange, TC.velRange({ velRange: { lo: 90, hi: 40 } })], [{ lo: 40, hi: 100 }, null]);
 };

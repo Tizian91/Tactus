@@ -409,14 +409,22 @@
   /**
    * The velocity range of the track being written (panel → Track → Sound): 'lo' the ghost's, 'hi' the accent's (1 … 127) -
    * the five steps spread between them (TC.velRange); the other end follows when they would cross. '' / reset: Tactus' own.
+   * 'mid' the normal stroke's (soft / strong halfway to the ends): kept between them (the ends move away if needed).
    */
   A.setTrackVel = function (which, v) {
     const t = TC.curTrack();
     if (!t) return;
     const now = TC.velRange(t) || { lo: TC.STRENGTHS[0].vel, hi: TC.STRENGTHS[4].vel };
     const n = TC.clamp(Math.round(Number(v) || 0), 1, 127);
-    const r = which === 'hi' ? { lo: Math.min(now.lo, n - 4), hi: Math.max(n, 5) } : { lo: Math.min(n, 123), hi: Math.max(now.hi, n + 4) };
+    let mid = Number.isInteger(now.mid) ? now.mid : null;
+    let r;
+    if (which === 'mid') {
+      mid = TC.clamp(n, 3, 125);
+      r = { lo: Math.min(now.lo, mid - 2), hi: Math.max(now.hi, mid + 2) };
+    } else r = which === 'hi' ? { lo: Math.min(now.lo, n - 4), hi: Math.max(n, 5) } : { lo: Math.min(n, 123), hi: Math.max(now.hi, n + 4) };
     t.velRange = { lo: TC.clamp(r.lo, 1, 123), hi: TC.clamp(r.hi, 5, 127) };
+    // (a normal stroke of its own: kept inside the ends - one moved past it takes it along)
+    if (mid !== null) t.velRange.mid = TC.clamp(mid, t.velRange.lo + 2, t.velRange.hi - 2);
     sync(t);
     TC.commit();
     TC.ui.status(tr('Velocity: {v}', { v: [0, 1, 2, 3, 4].map((k) => TC.levelVel(k, t)).join(' · ') }));

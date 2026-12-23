@@ -261,6 +261,10 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    schon offen gespielt wurde. Sie ging trotzdem als A#2 raus, und Iron schlägt bei einem Spielweisen-Keyswitch den gehaltenen
    Akkord erneut an (articulation strumming). Jetzt schickt `KS.events` keine Spielweise, die in ihrer Gruppe schon gilt (live und
    im MIDI-Export). Test (test_keyswitch.js). Offen: „Disable articulation strumming“ (F#1) als Startkey der Iron-Vorlage?
+30. **Stärke: ein eigener Wert für „normal“** (Wunsch 2026-12-23, Superior Drummer: bei 40 … 120 sind normale Schläge sehr sanft,
+   bei 80 … 120 gehen die Ghosts verloren). Spur → Klang → Stärke: Ghost · **Normal** · Akzent – leise und kräftig jeweils in der Mitte
+   dazwischen (`velRange.mid`, `TC.velMid`, `TC.levelVel`; ohne Normal wie bisher gleichmäßig). Live, Tactus-Klänge, MIDI-Export.
+   Ein Ende über Normal hinaus nimmt Normal mit. Handbuch, Tests (test_playback.js), Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

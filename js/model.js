@@ -501,7 +501,10 @@
       out.profileName = str(t.profileName);
       out.midiOut = str(t.midiOut);
       out.midiCh = Number.isInteger(t.midiCh) && t.midiCh >= 0 && t.midiCh <= 15 ? t.midiCh : null;
-      if (TC.velRange(t)) out.velRange = { lo: t.velRange.lo, hi: t.velRange.hi }; // its own velocity range (ghost … accent)
+      if (TC.velRange(t)) { // its own velocity range (ghost … accent, maybe its normal stroke)
+        out.velRange = { lo: t.velRange.lo, hi: t.velRange.hi };
+        if (TC.velMid(t.velRange) === t.velRange.mid) out.velRange.mid = t.velRange.mid;
+      }
       if (kind === 'pitched') {
         if (TC.pitch && TC.pitch.CLEFS[t.clef]) out.clef = t.clef;
         out.scale = TC.pitch ? TC.pitch.cleanScale(t.scale) : out.scale;
@@ -1828,13 +1831,22 @@
    * A track's own velocity range (Wunsch 2026-12-01): track.velRange = { lo: ghost, hi: accent } (MIDI 1 … 127, lo < hi) -
    * the five steps spread evenly between them (40 … 100: 40 · 55 · 70 · 85 · 100), for a drum VST / instrument that answers
    * softer or harder. null: Tactus' own steps (TC.STRENGTHS; accent a little louder than 127 in its own sounds).
+   * mid (optional, Wunsch 2026-12-23): the velocity of a normal stroke - soft and strong then halfway to ghost and accent
+   * (Superior Drummer: normal strokes need 90+, ghosts must stay soft - 30 · 95 · 120).
    */
   TC.velRange = (track) => {
     const r = track && track.velRange;
     return r && Number.isInteger(r.lo) && Number.isInteger(r.hi) && r.lo >= 1 && r.hi <= 127 && r.lo < r.hi ? r : null;
   };
+  /** The normal stroke's velocity of a range: its own mid (between lo and hi), else halfway. */
+  TC.velMid = (r) => (Number.isInteger(r.mid) && r.mid > r.lo && r.mid < r.hi ? r.mid : (r.lo + r.hi) / 2);
   /** The MIDI velocity of step lv (0 … 4) in a track's range. */
-  TC.levelVel = (lv, track) => { const r = TC.velRange(track); return r ? Math.round(r.lo + ((r.hi - r.lo) * lv) / 4) : TC.STRENGTHS[lv].vel; };
+  TC.levelVel = (lv, track) => {
+    const r = TC.velRange(track);
+    if (!r) return TC.STRENGTHS[lv].vel;
+    const m = TC.velMid(r);
+    return Math.round(lv <= 2 ? r.lo + ((m - r.lo) * lv) / 2 : m + ((r.hi - m) * (lv - 2)) / 2);
+  };
   /** Step of a MIDI velocity: the middle between two steps divides (middle = only soft / normal / strong). */
   TC.levelOfVelocity = function (v, middle) {
     const lv = v < 49 ? 0 : v < 81 ? 1 : v < 101 ? 2 : v < 119 ? 3 : 4;

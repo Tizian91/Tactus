@@ -1758,6 +1758,23 @@ setTimeout(() => {
           const ckE = ckNote(0, 1920, 1920, 76), ckE2 = ckNote(1, 0, 960, 76, true), ckFis = ckNote(1, 1440, 480, 78); // (bar 2 may be 3/4 here)
           S.trackId = ck.id;
           TC.commit();
+          {
+            // bar menu → chord: at the selected note (the F♯ on "2 +"), not on beat 1 (Rückmeldung 2026-12-23); one undo step
+            S.selection = new Set([ckFis.id]);
+            TC.selectBar(1);
+            TC.actions.barMenu(1, 200, 200);
+            const chRow = [...document.querySelectorAll('#context-menu > .menu-item.has-sub')].find((m) => /^(Akkord auf|Chord on) /.test(m.querySelector('.menu-label').textContent));
+            const chLab = chRow ? chRow.querySelector('.menu-label').textContent : '-';
+            const chFirst = chRow && chRow.querySelector(':scope > .menu-sub > .menu-item');
+            const undoCh = TC.history.undoStack.length;
+            if (chFirst) chFirst.click();
+            const at = (S.doc.bars[1].chords || []).map((c) => c.t);
+            ok('bar menu: "' + chLab + '" - the chord goes to the selected note (tick 1440), beat 1 keeps its F: ' + at.join(','),
+              /2 (und|\+)$/.test(chLab) && at.includes(1440) && at.includes(0) && TC.history.undoStack.length === undoCh + 1);
+            TC.menu.close();
+            if (at.includes(1440)) { TC.score.setChord(S.doc, 1, 1440, null); TC.commit(); } // (no undo: the test holds the note objects)
+            S.selection = new Set();
+          }
           const ckBox = (v) => document.querySelector(`#panel-settings input[data-action="toggleCheck"][data-value="${v}"]`);
           ok('check notes: a section in the right panel, all off - no rings', !!ckBox('chord') && !ckBox('chord').checked && !document.querySelector('.score .chk'));
           ckBox('chord').click();

@@ -3103,18 +3103,29 @@
     TC.ui.hint(a === b ? tr('Bar {n} selected', { n: a + 1 }) : tr('Bars {a}–{b} selected', { a: a + 1, b: b + 1 }));
   };
 
-  /** Bar menu → Chord: the scale-degree chords for the start of bar i, typing one, removing. */
-  function chordItems(i) {
+  /** Bar menu → Chord: the scale-degree chords for a place of bar i, typing one, removing. */
+  /**
+   * The bar menu's chords, at the place chosen in bar i as in the panel (A.slotOf - Rückmeldung 2026-12-23: at the
+   * selected note, not always on beat 1): a selected note's place, else a place tapped in the panel, else beat 1.
+   */
+  function chordItems(i, t = chordTick(i)) {
     const P = TC.pitch, sc = TC.score.harmonyScale(S.doc, i), sev = !!S.settings.chordSev;
-    const cur = (S.doc.bars[i].chords || []).find((c) => c.t === 0);
+    const cur = (S.doc.bars[i].chords || []).find((c) => c.t === t);
     const items = P.degreeChords(sc, sev).map((c) => ({
       label: `${P.chordName(c, de())}   ${c.roman}`, checked: !!(cur && cur.deg === c.deg && !!cur.sev === sev),
-      action: () => A.setChordDeg(c.deg, i, 0),
+      action: () => A.setChordDeg(c.deg, i, t),
     }));
-    return items.concat(['-', { label: 'Type a chord…', action: () => A.editChord(i, 0) },
+    return items.concat(['-', { label: 'Type a chord…', action: () => A.editChord(i, t) },
       { label: 'Seventh chords', checked: sev, action: A.toggleChordSev },
+      '-',
+      cur ? { label: 'Remove this chord', action: () => A.clearChord(t, i) } : null,
       { label: 'Remove the chords of this bar', action: () => A.clearBarChords(i), disabled: !S.doc.bars[i].chords }]);
   }
+  /** "Chord on 1 ▸" / "Chord on 2+ ▸": where the bar menu's chords go. */
+  const chordRow = (i) => {
+    const t = chordTick(i);
+    return { label: tr('Chord on {at}', { at: TC.rhythm.countLabel(t, S.doc.bars[i].ts) }), raw: true, submenu: chordItems(i, t) };
+  };
 
   /** Right-click / long press on bar i; before: the bar selected until then (offers "bars before … to i"). */
   A.barMenu = function (i, x, y, before) {
@@ -3172,7 +3183,7 @@
       '-',
       { label: TC.tr('Tempo from here…') + (i > 0 && h.tempo ? ` (${h.tempo})` : ''), action: () => A.editBarTempo(i) },
       { label: 'Text above the bar…', action: () => A.editMarker(i) },
-      { label: 'Chord', submenu: chordItems(i) },
+      chordRow(i),
       { label: 'Line / page break', checked: anyBreak, submenu: breaks },
       '-',
       { label: 'Insert bar', submenu: [

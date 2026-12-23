@@ -368,6 +368,7 @@
     'Four-note chords: Cmaj7, Dm7, G7 …': 'Akkorde mit Septime: Cmaj7, Dm7, G7 …',
     Remove: 'Entfernen',
     'Remove this chord': 'Diesen Akkord entfernen',
+    'Chord on {at}': 'Akkord auf {at}',
     Own: 'Eigener',
     'e.g. C7, Fadd9, G/B': 'z. B. C7, Fadd9, G/H',
     'no chord': 'kein Akkord',

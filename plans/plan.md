@@ -229,6 +229,9 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
      Takt einfügen ▸ (davor / danach); Kopieren, Einfügen, Verdoppeln, Abspielen flach (Tastenkürzel). ~25 → 15 Zeilen.
    - Begriffe: die Stärke heißt jetzt überall „Stärke“ (vorher teils „Anschlag“), „Anschlag“ nur noch für ↓ / ↑ (und Velocity beim
      MIDI-Import). Handbuch, Klicktests. „Saite: 6 ▸“ (· Auto, wenn Tactus wählt) im Menü einer Gitarren- / Bass-Note mit Tabulatur, nach Tonhöhe: Auto, dann jede Saite, die den Ton spielen kann, mit Bund (`stringItem`, `A.setNoteStr`).
+23. **Akkord im Taktmenü an der ausgewählten Note** (Rückmeldung 2026-12-23: Rechtsklick → Akkord setzte immer auf die 1). Jetzt dieselbe
+   Stelle wie im Panel (`A.slotOf`): ausgewählte Note im Takt, sonst die im Panel angetippte Stelle, sonst die 1; die Zeile zeigt sie
+   („Akkord auf 2 und ▸“), der Akkord dort ist abgehakt, „Diesen Akkord entfernen“ dazu (`chordItems(i, t)`, `chordRow`). Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

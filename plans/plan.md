@@ -243,6 +243,11 @@ Die Einzelheiten stehen bei den Abschnitten weiter unten; hier nur, was noch zu 
    (`s.above`) noch ohne hohe Noten – sehr hohe Noten können dort an die Zeile darüber stoßen. Klicktest.
 26. **„Teil / Text“ statt „Text“** (Wunsch 2026-12-23: wo legt man Abschnitte an?). Taktmenü „Teil / Text über dem Takt …“, Panel-Feld
    „Teil / Text“, die Abfrage und der Hinweis bei „Teile ▾“ ohne Teile heißen so; nur die Beschriftung, das Verhalten bleibt.
+27. **Lautstärkeregler ändert nie die Velocity eines VSTs** (Rückmeldung 2026-12-23: der Regler einer Spur bestimmte die Anschlagsdynamik
+   im angeschlossenen VST). Betraf Schlagzeug-Spuren: ihr Regler wurde in die Velocity gerechnet (weil EZDrummer CC 7 überhört). Jetzt
+   live (`MO.hit` → `volume(…, noPan)`) und im MIDI-Export (`drumVol`: CC 7 je Kanal der Spur) nur noch Kanal-Lautstärke CC 7, wie bei
+   Melodie-Spuren; die Velocity kommt nur aus Stärke (Ghost … Akzent) und Dynamik. Tactus' eigene Klänge: der Regler wirkt weiter als Lautstärke.
+   Ein Drum-VST, das CC 7 überhört, wird in der DAW / im VST eingepegelt. Tests (test_dynamics.js), Klicktest.
 
 ### Als Nächstes (Vorschläge, Reihenfolge offen)
 

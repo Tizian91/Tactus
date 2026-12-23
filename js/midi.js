@@ -105,7 +105,7 @@
     tracks.forEach((track, ti) => {
       if (track.kind === 'pitched' && !track.lh) addTo(noteEv[ti])(0, 0, [0xc0 | melodyCh(track), track.program || 0]);
       // a melody track's volume (fader, 100 = as before): channel volume CC 7 at the start - its strengths stay
-      // (a drum track's fader: its strengths, below - drum VSTs mostly ignore CC 7)
+      // (a drum track's fader: CC 7 too, on the channels of its keys - below)
       const vol = Number.isInteger(track.volume) ? track.volume : 100;
       if (vol !== 100 && track.kind === 'pitched' && !track.lh) addTo(noteEv[ti])(0, 0, [0xb0 | melodyCh(track), 7, TC.clamp(vol, 0, 127)]);
       // its place left / right (pan, CC 10) - a melody track; a drum VST pans its instruments itself
@@ -113,6 +113,7 @@
     });
     // dynamics (ppp … fff, hairpins) of each track: the strengths of its notes (as heard)
     const dynOf = tracks.map((t) => TC.score.dynFactor(doc, t));
+    const drumVol = tracks.map(() => new Set()); // drum tracks: the channels their CC 7 went to
     // lyrics: a lyric event per syllable (karaoke: the word ends with a space); verse n on the n-th pass of a repeat
     const lyrOf = tracks.map((t) => (TC.score.lyricVerses(t) ? TC.score.lyricInfo(doc, t) : null));
 
@@ -189,13 +190,20 @@
               if (!art) continue;
               const k = keyFor(art, tgt, report);
               if (!k) continue;
+              // the drum track's fader: the channel volume CC 7 at the start of each channel it plays on - not its strengths
+              // (Rückmeldung 2026-12-23: Tactus' fader must not change how hard a VST is struck)
+              const vol = Number.isInteger(track.volume) ? track.volume : 100;
+              if (vol !== 100 && !drumVol[ti].has(k.ch)) {
+                drumVol[ti].add(k.ch);
+                addTo(noteEv[ti])(0, 0, [0xb0 | k.ch, 7, TC.clamp(vol, 0, 127)]);
+              }
               const hit = (t, vel) => {
                 const v = Math.max(1, Math.min(127, Math.round(vel * 127)));
                 put(t, 2, [0x90 | k.ch, k.note, v]);
                 put(t + NOTE_LEN, 1, [0x80 | k.ch, k.note, 0]);
               };
-              // (the dynamics, and the drum track's fader)
-              const f = df(bi, e.tick) * (Number.isInteger(track.volume) ? track.volume / 100 : 1), at = t0 + sw(e.tick), vel = T.velocity(n, track) * f; // swing: an offbeat comes later
+              // (the dynamics)
+              const f = df(bi, e.tick), at = t0 + sw(e.tick), vel = T.velocity(n, track) * f; // swing: an offbeat comes later
               if (n.orn === 'flam') hit(at - msTicks(30), 0.35 * f);
               if (n.orn === 'drag') {
                 hit(at - msTicks(60), 0.33 * f);

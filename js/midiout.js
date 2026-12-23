@@ -100,13 +100,16 @@
   MO.missing = () => !S.settings.midiOff && S.doc.tracks.some((t) => t.midiOut && !byName(t.midiOut));
 
   /**
-   * A melody track's fader (track.volume, 100 = as before): the channel volume CC 7, sent once per output and channel
-   * (a synth keeps its sound). Drum tracks: the strength instead (MO.hit) - drum VSTs mostly ignore CC 7.
+   * A track's fader (track.volume, 100 = as before): the channel volume CC 7, sent once per output and channel - never
+   * the strength of its notes (Rückmeldung 2026-12-23: Tactus' fader must not change how hard a VST is struck; a drum
+   * VST that ignores CC 7 is set in the DAW / the VST). Melody tracks also get their pan (CC 10); a drum VST pans its
+   * instruments itself (noPan).
    */
   const volSent = new Map(), panSent = new Map();
-  function volume(o, ch, track, at) {
+  function volume(o, ch, track, at, noPan) {
     const vol = track && Number.isInteger(track.volume) ? TC.clamp(track.volume, 0, 127) : 100, k = o.name + ':' + ch;
     if (volSent.get(k) !== vol && send(o, [0xb0 | ch, 7, vol], at)) volSent.set(k, vol);
+    if (noPan) return;
     // its place left / right (track.pan -100 … 100): the pan CC 10 (64 = middle), like the volume once per run and channel
     const pan = MO.panValue(track);
     if (panSent.get(k) !== pan && send(o, [0xb0 | ch, 10, pan], at)) panSent.set(k, pan);
@@ -145,8 +148,9 @@
     // makes up for the delay of the drum VST
     const lat = ctx ? TC.audio.outputDelay() : 0;
     const at = performance.now() + Math.max(0, (ctx ? when - ctx.currentTime : 0) + lat - MO.lead()) * 1000;
-    // (a drum track's fader: the strength - drum VSTs mostly ignore the channel volume CC 7, e.g. EZDrummer)
-    const v = Math.max(1, Math.min(127, Math.round(vel * TC.audio.trackGain(track) * 127)));
+    // the strength as written (and its dynamics) - the track's fader only as the channel volume CC 7
+    const v = Math.max(1, Math.min(127, Math.round(vel * 127)));
+    volume(o, k.ch, track, at, true);
     if (send(o, [0x90 | k.ch, k.note, v], at)) {
       send(o, [0x80 | k.ch, k.note, 0], at + NOTE_MS);
       remember(o, k.ch);

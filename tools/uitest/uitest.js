@@ -1013,7 +1013,9 @@ setTimeout(() => {
             dr.volume = 64;
             sent.length = 0;
             TC.audio.preview(TC.newDrumNote(38, {}));
-            ok('MIDI output: the fader of a drum track (64) - softer strength, no CC 7 (drum VSTs ignore it) ' + JSON.stringify(sent), sent.length === 2 && sent[0][2] === Math.round(0.72 * 0.64 * 127));
+            const cc7d = sent.filter((m) => (m[0] & 0xf0) === 0xb0 && m[1] === 7), notesD = sent.filter((m) => (m[0] & 0xf0) === 0x90);
+            ok('MIDI output: the fader of a drum track (64) - CC 7 64 on channel 10, the strength as written (91) ' + JSON.stringify(sent),
+              cc7d.length === 1 && cc7d[0].join() === [0xb9, 7, 64].join() && notesD.length === 1 && notesD[0][2] === Math.round(0.72 * 127));
             dr.volume = 100;
             TC.actions.setMidiLead(200);
             ok('MIDI output: lead 200 ms set in the panel', TC.midiOut.lead() === 0.2 && document.querySelector('input[data-midilead]').value === '200');

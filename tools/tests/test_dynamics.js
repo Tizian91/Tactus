@@ -48,9 +48,9 @@ module.exports = function (T) {
   dr.volume = 80;
   const m = TC.midi.read(TC.midi.build(doc, null, {}).bytes);
   const v = (k) => m.notes.filter((n) => n.t >= k * 3840 && n.t < (k + 1) * 3840).map((n) => n.vel);
-  T.eq('MIDI: mf, p softer, f louder (times the fader 0.8)', [v(1)[0] === Math.round(0.72 * F[2] * 0.8 * 127), v(4)[0] === Math.round(0.72 * F[5] * 0.8 * 127)], [true, true]);
+  T.eq('MIDI: mf, p softer, f louder - the fader (0.8) does not change them', [v(1)[0] === Math.round(0.72 * F[2] * 127), v(4)[0] === Math.round(0.72 * F[5] * 127)], [true, true]);
   const cc7 = (bytes) => { for (let i = 0; i < bytes.length - 2; i++) if ((bytes[i] & 0xf0) === 0xb0 && bytes[i + 1] === 7) return bytes[i + 2]; return null; };
-  T.eq('MIDI: the fader of a drum track (80): its strengths, no CC 7 (drum VSTs ignore it)', [v(0)[0], cc7(TC.midi.build(doc, null, {}).bytes)], [Math.round(0.72 * 0.8 * 127), null]);
+  T.eq('MIDI: the fader of a drum track (80): CC 7 on its channel (10), its strengths as written', [v(0)[0], cc7(TC.midi.build(doc, null, {}).bytes)], [Math.round(0.72 * 127), 80]);
   dr.volume = 100;
   const md = TC.emptyScore(1), mt = SC.addTrack(md, 'Synth', null, 'pitched');
   SC.place(md, mt, 0, 0, 0, 960, TC.newPitchNote(60, null, {}));
